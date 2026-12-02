@@ -58,10 +58,15 @@
     outline-offset: -2px;
   }
 
-  // Activo: fondo, texto blanco y el indicador de 3 px (no solo color).
+  // Activo: fondo verde suave, texto blanco, icono verde y el indicador de 3 px (no solo color).
   &.ns-nav__enlace--activo {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--ns-brand-bg);
     color: var(--ns-text-inverse);
+    font-weight: 600;
+
+    .ns-nav__icono {
+      color: var(--ns-brand);
+    }
 
     &::before {
       content: '';
@@ -78,15 +83,46 @@
 
 .ns-nav__icono {
   flex-shrink: 0;
+  transition: color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-nav__enlace:hover .ns-nav__icono {
+  color: var(--ns-brand);
+}
+
+// Accesos que cuelgan de otro (Lista de compra bajo Planificador): sangrados, con una guía.
+.ns-nav__hijos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0 calc(var(--ns-space-3) + 9px);
+  padding: 0 0 0 var(--ns-space-3);
+  border-left: 1px solid var(--ns-border);
+  list-style: none;
+}
+
+.ns-nav__enlace--hijo {
+  min-height: 34px;
+  font-size: 0.8125rem;
+
+  &.ns-nav__enlace--activo::before {
+    display: none;
+  }
 }
 
 .ns-nav__etiqueta {
   @include m.truncate;
 }
 
-// Colapsada: solo iconos, centrados, con tooltip.
+// Colapsada: solo iconos, centrados, con tooltip; los accesos hijos, como uno más.
 :host(.ns-nav--colapsada) {
   gap: var(--ns-space-3);
+
+  .ns-nav__hijos {
+    margin: 2px 0 0;
+    padding: 0;
+    border-left: 0;
+  }
 
   .ns-nav__enlace {
     justify-content: center;

@@ -1,16 +1,30 @@
-<nav class="migas ns-text-body-sm" aria-label="Ruta de navegación">
-  <a routerLink="/recetas">Recetas</a>
+<nav class="migas" aria-label="Ruta de navegación">
+  <a class="migas__volver" routerLink="/recetas">
+    <svg lucideIcon="chevron-left" [size]="16" aria-hidden="true"></svg>
+    Recetas
+  </a>
   @if (receta(); as r) {
-    <svg lucideIcon="chevron-right" [size]="14" aria-hidden="true"></svg>
-    <span aria-current="page">{{ r.nombre }}</span>
+    <span class="ns-sr-only" aria-current="page">{{ r.nombre }}</span>
   }
 </nav>
 
 @switch (estado()) {
   @case ('cargando') {
     <div class="cargando" aria-busy="true" aria-label="Cargando la receta">
-      <ns-skeleton shape="rect" height="320px" />
-      <ns-skeleton shape="rect" height="480px" />
+      <div class="cargando__cabecera">
+        <ns-skeleton shape="rect" height="280px" />
+        <div class="cargando__info">
+          <ns-skeleton shape="line" width="30%" />
+          <ns-skeleton shape="line" width="80%" />
+          <ns-skeleton shape="line" width="60%" />
+          <ns-skeleton shape="rect" height="44px" />
+          <ns-skeleton shape="rect" height="48px" />
+        </div>
+      </div>
+      <div class="columnas">
+        <ns-skeleton shape="rect" height="420px" />
+        <ns-skeleton shape="rect" height="420px" />
+      </div>
     </div>
   }
   @case ('no-encontrada') {
@@ -35,66 +49,93 @@
     @if (receta(); as r) {
       <!-- Cabecera -->
       <header class="tarjeta cabecera">
+        <img class="cabecera__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
         <div class="cabecera__media">
-          @if (r.imagenUrl) {
-            <img [src]="r.imagenUrl" [alt]="r.nombre" />
-          } @else {
-            <div class="cabecera__sin-imagen"><svg lucideIcon="utensils" [size]="40" aria-hidden="true"></svg></div>
-          }
+          <ns-recipe-image
+            [src]="r.imagenUrl"
+            [nombre]="r.nombre"
+            [categoria]="r.categoria"
+            [credito]="r.creditoImagen"
+            tamano="grande"
+          />
         </div>
 
         <div class="cabecera__info">
+          @if (meta()) {
+            <p class="cabecera__overline">{{ meta() }}</p>
+          }
+          <h2 class="titulo">{{ r.nombre }}</h2>
           <div class="badges">
             <ns-source-badge [fuente]="r.origen" />
             @if (enIngles()) {
               <ns-badge variant="info" icon="info">Receta original en inglés</ns-badge>
             }
           </div>
-          <h2 class="ns-text-h1 titulo">{{ r.nombre }}</h2>
-          @if (meta() || r.descripcion) {
-            <p class="ns-text-secondary">
-              {{ meta() }}
-              @if (meta() && r.descripcion) {
-                ·
-              }
-              {{ r.descripcion }}
-            </p>
+          @if (r.descripcion) {
+            <p class="cabecera__descripcion">{{ r.descripcion }}</p>
           }
 
-          <ul class="datos ns-text-body-sm" role="list">
+          <ul class="datos" role="list" aria-label="Datos de la receta">
             @if (resumen(); as s) {
-              <li class="ns-tnum">
-                <strong class="kcal">{{ s.kcal }}</strong> kcal/ración
+              <li class="dato dato--kcal">
+                <span class="dato__icono" aria-hidden="true"><svg lucideIcon="flame" [size]="16"></svg></span>
+                <span class="dato__textos">
+                  <strong class="dato__valor ns-tnum">{{ s.kcal }}</strong>
+                  <span class="dato__etiqueta">kcal/ración</span>
+                </span>
               </li>
-              <li class="ns-tnum proteina">{{ s.proteina }} g proteína</li>
+              <li class="dato dato--proteina">
+                <span class="dato__icono" aria-hidden="true"><svg lucideIcon="dumbbell" [size]="16"></svg></span>
+                <span class="dato__textos">
+                  <strong class="dato__valor ns-tnum">{{ s.proteina }} g</strong>
+                  <span class="dato__etiqueta">proteína</span>
+                </span>
+              </li>
             }
-            <li class="ns-text-secondary">{{ textoRaciones() }}</li>
             @if (r.tiempoPreparacionMin) {
-              <li class="ns-text-secondary">
-                <svg lucideIcon="clock" [size]="14" aria-hidden="true"></svg>
-                <span class="ns-sr-only">Tiempo: </span>{{ r.tiempoPreparacionMin }} min
+              <li class="dato">
+                <span class="dato__icono" aria-hidden="true"><svg lucideIcon="timer" [size]="16"></svg></span>
+                <span class="dato__textos">
+                  <strong class="dato__valor ns-tnum">{{ r.tiempoPreparacionMin }} min</strong>
+                  <span class="dato__etiqueta">tiempo</span>
+                </span>
               </li>
             }
             @if (dificultad(); as d) {
-              <li class="ns-text-secondary"><span class="ns-sr-only">Dificultad: </span>{{ d }}</li>
+              <li class="dato">
+                <span class="dato__icono" aria-hidden="true"><svg lucideIcon="cooking-pot" [size]="16"></svg></span>
+                <span class="dato__textos">
+                  <strong class="dato__valor">{{ d }}</strong>
+                  <span class="dato__etiqueta">dificultad</span>
+                </span>
+              </li>
             }
+            <li class="dato">
+              <span class="dato__icono" aria-hidden="true"><svg lucideIcon="utensils" [size]="16"></svg></span>
+              <span class="dato__textos">
+                <strong class="dato__valor ns-tnum">{{ r.raciones }}</strong>
+                <span class="dato__etiqueta"
+                  >{{ r.raciones === 1 ? 'ración' : 'raciones' }}{{ r.racionesSupuestas ? ' · supuestas' : '' }}</span
+                >
+              </span>
+            </li>
           </ul>
 
           @if (r.etiquetas.length) {
-            <ul class="badges" role="list" aria-label="Etiquetas">
+            <ul class="etiquetas" role="list" aria-label="Etiquetas">
               @for (e of r.etiquetas; track e) {
-                <li>
-                  <ns-badge>{{ e }}</ns-badge>
-                </li>
+                <li>#{{ e }}</li>
               }
             </ul>
           }
 
-          <div class="acciones">
+          <div class="acciones" role="group" aria-label="Acciones de la receta">
             <button
               nsButton
               type="button"
-              icon="plus"
+              size="lg"
+              icon="circle-check"
+              class="accion accion--principal"
               [disabled]="!!motivoBloqueo()"
               [attr.aria-describedby]="motivoBloqueo() ? 'motivo-bloqueo' : null"
               aria-haspopup="dialog"
@@ -105,8 +146,10 @@
             <button
               nsButton
               type="button"
+              size="lg"
               variant="secondary"
               icon="calendar"
+              class="accion accion--secundaria"
               [disabled]="!!motivoBloqueo()"
               [attr.aria-describedby]="motivoBloqueo() ? 'motivo-bloqueo' : null"
               (click)="planificar()"
@@ -116,8 +159,10 @@
             <button
               nsButton
               type="button"
-              variant="secondary"
+              size="lg"
+              variant="ghost"
               icon="shopping-basket"
+              class="accion accion--terciaria"
               aria-haspopup="dialog"
               (click)="anadirALista()"
             >
@@ -126,9 +171,10 @@
             <button
               nsButton
               type="button"
-              variant="secondary"
+              size="lg"
+              variant="ghost"
               icon="heart"
-              class="favorita"
+              class="accion accion--terciaria favorita"
               [class.favorita--activa]="r.favorita"
               [attr.aria-pressed]="r.favorita"
               [disabled]="guardandoFavorita()"
@@ -145,7 +191,7 @@
 
       <!-- Contenido -->
       @if (movil()) {
-        <ns-tabs [pestanas]="pestanas" [(seleccionada)]="pestana" etiqueta="Detalle de la receta">
+        <ns-tabs class="pestanas" [pestanas]="pestanas" [(seleccionada)]="pestana" etiqueta="Detalle de la receta">
           <section nsTabPanel="ingredientes" class="tarjeta">
             <ng-container *ngTemplateOutlet="ingredientes" />
           </section>
@@ -163,7 +209,7 @@
             <section class="tarjeta"><ng-container *ngTemplateOutlet="ingredientes" /></section>
             <section class="tarjeta"><ng-container *ngTemplateOutlet="pasos" /></section>
           </div>
-          <div class="columna">
+          <div class="columna columna--lateral">
             <section class="tarjeta"><ng-container *ngTemplateOutlet="nutricion" /></section>
           </div>
         </div>
@@ -171,7 +217,7 @@
       }
 
       @if (deTheMealDb()) {
-        <p class="atribucion ns-text-caption ns-text-secondary">
+        <p class="atribucion">
           <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
           <span>
             Receta e imagen:
@@ -197,10 +243,19 @@
         <div class="pasos">
           <header class="pasos__cabecera">
             <div>
-              <h3 class="ns-text-card-title">Instrucciones</h3>
-              @if (enIngles()) {
-                <p class="ns-text-body-sm ns-text-secondary">Texto original de la receta (en inglés)</p>
-              }
+              <h3 class="pasos__titulo">
+                <span class="pasos__icono" aria-hidden="true"><svg lucideIcon="list-ordered" [size]="16"></svg></span>
+                Preparación
+                @if (r.instrucciones.length) {
+                  <span class="pasos__contador ns-tnum">{{ hechos().size }}/{{ r.instrucciones.length }}</span>
+                }
+              </h3>
+              <p class="pasos__ayuda">
+                @if (enIngles()) {
+                  Texto original de la receta (en inglés).
+                }
+                Toca un paso para marcarlo como hecho.
+              </p>
             </div>
             @if (enIngles()) {
               <ns-badge><abbr title="Inglés">EN</abbr></ns-badge>
@@ -209,14 +264,25 @@
           @if (r.instrucciones.length) {
             <ol class="pasos__lista" [attr.lang]="enIngles() ? 'en' : null">
               @for (p of r.instrucciones; track p.orden) {
-                <li>
-                  <span class="pasos__numero" aria-hidden="true">{{ $index + 1 }}</span>
-                  <p>{{ p.texto }}</p>
+                @let hecho = hechos().has($index);
+                <li [class.pasos__paso--hecho]="hecho">
+                  <button type="button" class="pasos__paso" [attr.aria-pressed]="hecho" (click)="alternarPaso($index)">
+                    <span class="pasos__numero" aria-hidden="true">
+                      @if (hecho) {
+                        <svg lucideIcon="check" [size]="16" [strokeWidth]="3"></svg>
+                      } @else {
+                        {{ $index + 1 }}
+                      }
+                    </span>
+                    <span class="pasos__texto"
+                      ><span class="ns-sr-only">Paso {{ $index + 1 }}: </span>{{ p.texto }}</span
+                    >
+                  </button>
                 </li>
               }
             </ol>
           } @else {
-            <p class="ns-text-secondary">Esta receta no tiene instrucciones.</p>
+            <p class="pasos__vacio">Esta receta no tiene instrucciones.</p>
           }
         </div>
       </ng-template>
@@ -231,7 +297,10 @@
 <ng-template #relacionadasTpl>
   @if (relacionadas().length) {
     <section class="relacionadas" aria-labelledby="titulo-relacionadas">
-      <h3 id="titulo-relacionadas" class="ns-text-h4">Recetas relacionadas</h3>
+      <h3 id="titulo-relacionadas" class="relacionadas__titulo">
+        <svg lucideIcon="chef-hat" [size]="18" aria-hidden="true"></svg>
+        Recetas relacionadas
+      </h3>
       <ul class="rejilla" role="list">
         @for (rel of relacionadas(); track clave(rel)) {
           <li>

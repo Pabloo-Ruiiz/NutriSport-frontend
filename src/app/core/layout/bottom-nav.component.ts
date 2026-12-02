@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { filter, map, startWith } from 'rxjs';
 
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
-import { BARRA_INFERIOR } from './navegacion';
-import { RegistrarSheetComponent } from './registrar-sheet.component';
+import { BARRA_INFERIOR, type ElementoNav, rutaDentroDe } from './navegacion';
+import { type DatosHojaOpciones, RegistrarSheetComponent } from './registrar-sheet.component';
 
 /**
- * Barra inferior en móvil (DESIGN.md §6.4): Inicio · Comidas · [Registrar] · Actividad · Perfil.
- * El botón central (círculo de 56 px green-700 con la cámara) abre el bottom sheet de registro.
- * Respeta el safe-area inferior. El activo se marca con color, texto en negrita y una barra
- * superior de 3 px (no solo color).
+ * Barra inferior fija en móvil (DESIGN.md §6.4): Inicio · Comidas · [acceso rápido] · Actividad ·
+ * Perfil. El botón central, en verde, abre Foto del plato y Escanear código; los
+ * elementos con hijos (Actividad) abren una hoja con ellos (Entrenamientos y Estadísticas) y se
+ * marcan como activos en cualquiera de sus rutas.
  */
 @Component({
   selector: 'ns-bottom-nav',
@@ -35,7 +37,7 @@ import { RegistrarSheetComponent } from './registrar-sheet.component';
           <button
             type="button"
             class="ns-bottom-nav__registrar"
-            aria-label="Registrar comida"
+            aria-label="Registrar: foto del plato o escanear código"
             aria-haspopup="dialog"
             (click)="abrirRegistro()"
           >
@@ -44,15 +46,29 @@ import { RegistrarSheetComponent } from './registrar-sheet.component';
         </li>
         @for (elemento of barra.derecha; track elemento.ruta) {
           <li>
-            <a
-              class="ns-bottom-nav__enlace"
-              [routerLink]="elemento.ruta"
-              routerLinkActive="ns-bottom-nav__enlace--activo"
-              ariaCurrentWhenActive="page"
-            >
-              <svg [lucideIcon]="elemento.icono" [size]="22" aria-hidden="true"></svg>
-              <span>{{ elemento.etiqueta }}</span>
-            </a>
+            @if (elemento.hijos?.length) {
+              <button
+                type="button"
+                class="ns-bottom-nav__enlace"
+                [class.ns-bottom-nav__enlace--activo]="activo(elemento)"
+                [attr.aria-current]="activo(elemento) ? 'page' : null"
+                aria-haspopup="dialog"
+                (click)="abrirHijos(elemento)"
+              >
+                <svg [lucideIcon]="elemento.icono" [size]="22" aria-hidden="true"></svg>
+                <span>{{ elemento.etiqueta }}</span>
+              </button>
+            } @else {
+              <a
+                class="ns-bottom-nav__enlace"
+                [routerLink]="elemento.ruta"
+                routerLinkActive="ns-bottom-nav__enlace--activo"
+                ariaCurrentWhenActive="page"
+              >
+                <svg [lucideIcon]="elemento.icono" [size]="22" aria-hidden="true"></svg>
+                <span>{{ elemento.etiqueta }}</span>
+              </a>
+            }
           </li>
         }
       </ul>
@@ -63,9 +79,32 @@ import { RegistrarSheetComponent } from './registrar-sheet.component';
 })
 export class BottomNavComponent {
   private readonly dialogos = inject(NsDialogService);
+  private readonly router = inject(Router);
   protected readonly barra = BARRA_INFERIOR;
 
+  /** URL actual, para marcar «Actividad» en Entrenamientos y Estadísticas. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected activo(elemento: ElementoNav): boolean {
+    return rutaDentroDe(this.url(), elemento.hijos ?? [elemento]);
+  }
+
   protected abrirRegistro(): void {
-    this.dialogos.open(RegistrarSheetComponent, { titulo: 'Registrar comida', size: 'sm' });
+    this.dialogos.open(RegistrarSheetComponent, { titulo: 'Registrar', size: 'sm' });
+  }
+
+  protected abrirHijos(elemento: ElementoNav): void {
+    this.dialogos.open<RegistrarSheetComponent, unknown, DatosHojaOpciones>(RegistrarSheetComponent, {
+      titulo: elemento.etiqueta,
+      size: 'sm',
+      data: { acciones: elemento.hijos ?? [] },
+    });
   }
 }

@@ -83,7 +83,7 @@ const COLOR_BARRA: Record<(typeof MACROS)[number]['clave'], NsColorDato> = {
     .ns-reparto__titulo {
       margin: var(--ns-space-4) 0 var(--ns-space-2);
       padding-top: var(--ns-space-4);
-      border-top: 1px solid var(--ns-border);
+      border-top: 1px solid var(--ns-border-tinted);
       color: var(--ns-text-tertiary);
     }
     .ns-reparto__barras {

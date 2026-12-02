@@ -1,0 +1,363 @@
+// Ficha nutricional de un alimento (DESIGN.md «Mis alimentos» › «Ficha nutricional»): cuatro bloques
+// sobre superficie verdosa. Alérgenos y aptitudes, en ficha-alimento-alergenos.scss. Solo tokens --ns-*.
+:host {
+  container: ns-fa / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+.ns-fa__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+
+  p {
+    margin: 0;
+  }
+}
+
+.ns-fa__bloque--general {
+  gap: var(--ns-space-2);
+  border-color: var(--ns-brand-border);
+  background: var(--ns-gradient-hero);
+}
+
+.ns-fa__nombre {
+  font: 800 1.25rem/1.75rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.ns-fa__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-fa__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
+}
+
+.ns-fa__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  font: 700 1rem/1.375rem var(--ns-font-display);
+}
+
+.ns-fa__titulo-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-fa__subtitulo {
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Estados (verificación, revisión, restricciones) ---------- */
+
+.ns-fa__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid;
+  border-radius: var(--ns-radius-lg);
+  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.ns-fa__estado--ok {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-fa__estado--info {
+  border-color: var(--ns-info-border);
+  background: var(--ns-info-bg);
+  color: var(--ns-info);
+}
+
+.ns-fa__estado--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+.ns-fa__estado--error {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+/* ---------- Energía y macros destacados ---------- */
+
+.ns-fa__destacados {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+
+  @container ns-fa (min-width: 560px) {
+    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ns-fa__energia {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+
+  @container ns-fa (min-width: 560px) {
+    flex-direction: column;
+    grid-column: auto;
+    justify-content: center;
+  }
+}
+
+.ns-fa__energia-etiqueta {
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ns-fa__energia-valor,
+.ns-fa__macro-valor {
+  font: 800 1.75rem/1 var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  small {
+    margin-left: 3px;
+    color: var(--ns-text-secondary);
+    font: 600 0.8125rem/1 var(--ns-font-body);
+    letter-spacing: 0;
+  }
+}
+
+.ns-fa__macro {
+  --ns-fa-dato: var(--ns-data-protein);
+  --ns-fa-dato-bg: var(--ns-data-protein-bg);
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-top: 2px solid var(--ns-fa-dato);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(180deg, var(--ns-fa-dato-bg), transparent 80%), var(--ns-surface-tile);
+}
+
+.ns-fa__macro--hc {
+  --ns-fa-dato: var(--ns-data-carbs);
+  --ns-fa-dato-bg: var(--ns-data-carbs-bg);
+}
+
+.ns-fa__macro--g {
+  --ns-fa-dato: var(--ns-data-fat);
+  --ns-fa-dato-bg: var(--ns-data-fat-bg);
+}
+
+.ns-fa__macro-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-1);
+  color: var(--ns-fa-dato);
+}
+
+.ns-fa__macro-nombre {
+  min-width: 0;
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+}
+
+.ns-fa__macro-valor {
+  font-size: 1.375rem;
+}
+
+.ns-fa__barra {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-fa-dato);
+  }
+}
+
+.ns-fa__macro-pct {
+  color: var(--ns-text-tertiary);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+/* ---------- Tabla por 100 g (ns-nutrition-facts) ---------- */
+
+.ns-fa__tabla {
+  padding: var(--ns-space-1) var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.45);
+
+  ::ng-deep table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  ::ng-deep thead th {
+    padding: var(--ns-space-2) 0;
+    border-bottom: 1px solid var(--ns-border-tinted);
+    color: var(--ns-brand);
+    font: 700 0.75rem/1rem var(--ns-font-body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  ::ng-deep tbody tr {
+    border-bottom: 1px solid var(--ns-border-tinted);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  ::ng-deep tbody th,
+  ::ng-deep tbody td {
+    padding: 9px 0;
+    font-size: 0.875rem;
+  }
+
+  // Filas principales en negrita; las «de los cuales», sangradas y en gris.
+  ::ng-deep tbody tr:not(.ns-nf__sub) th {
+    font-weight: 600;
+  }
+
+  ::ng-deep tbody tr:not(.ns-nf__sub) td {
+    font-weight: 700;
+  }
+
+  ::ng-deep .ns-nf__sub th,
+  ::ng-deep .ns-nf__sub td {
+    padding-left: var(--ns-space-4);
+    color: var(--ns-text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  // Energía, proteínas, hidratos y grasas con el punto de su color.
+  ::ng-deep tbody tr:nth-child(-n + 3) th::before,
+  ::ng-deep tbody tr:nth-child(5) th::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: var(--ns-space-2);
+    border-radius: 50%;
+    background: var(--ns-data-kcal);
+    vertical-align: 1px;
+  }
+
+  ::ng-deep tbody tr:nth-child(1) td {
+    color: var(--ns-brand);
+  }
+
+  ::ng-deep tbody tr:nth-child(2) th::before {
+    background: var(--ns-data-protein);
+  }
+
+  ::ng-deep tbody tr:nth-child(3) th::before {
+    background: var(--ns-data-carbs);
+  }
+
+  ::ng-deep tbody tr:nth-child(5) th::before {
+    background: var(--ns-data-fat);
+  }
+}
+
+/* ---------- Porciones ---------- */
+
+.ns-fa__porciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.ns-fa__porciones-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-fa__porcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+  font-size: 0.875rem;
+}
+
+.ns-fa__porcion-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  font-weight: 600;
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-fa__porcion-valor {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-fa__fuentes {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+}

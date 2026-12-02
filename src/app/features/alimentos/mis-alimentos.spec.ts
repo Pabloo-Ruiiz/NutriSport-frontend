@@ -224,12 +224,13 @@ describe('MisAlimentosComponent', () => {
     http = TestBed.inject(HttpTestingController);
     confirmar = vi.spyOn(TestBed.inject(NsConfirmService), 'confirmar');
     fixture = TestBed.createComponent(MisAlimentosComponent);
-    http
-      .expectOne('/api/v1/alimentos/recientes')
-      .flush([resumen('p-1', 'Tortitas de mamá'), resumen('b-1', 'Avena', 'BEDCA')]);
-    http
-      .expectOne('/api/v1/alimentos/frecuentes')
-      .flush([resumen('p-1', 'Tortitas de mamá'), resumen('p-2', 'Bizcocho')]);
+    http.expectOne('/api/v1/alimentos/propios?page=0&size=50').flush({
+      content: [resumen('p-1', 'Tortitas de mamá'), resumen('p-2', 'Bizcocho')],
+      page: 0,
+      size: 50,
+      totalElements: 2,
+      totalPages: 1,
+    });
     await esperar();
   });
 
@@ -239,9 +240,34 @@ describe('MisAlimentosComponent', () => {
     document.querySelector('.cdk-overlay-container')?.replaceChildren();
   });
 
-  it('sin texto muestra los propios de recientes y frecuentes, sin repetir', () => {
+  it('sin texto muestra todos tus alimentos (GET /alimentos/propios), aunque no los hayas usado', () => {
     expect(nombres()).toEqual(['Tortitas de mamá', 'Bizcocho']);
-    expect(raiz().textContent).toContain('sin buscar, aquí ves los que has usado últimamente');
+    expect(raiz().textContent).toContain('2 alimentos creados');
+    expect(boton('Cargar más alimentos')).toBeFalsy();
+  });
+
+  it('«Cargar más alimentos» trae la página siguiente sin repetir', async () => {
+    const componente = fixture.componentInstance as unknown as { cargarUsados(): void };
+    componente.cargarUsados();
+    http.expectOne('/api/v1/alimentos/propios?page=0&size=50').flush({
+      content: [resumen('p-1', 'Tortitas de mamá')],
+      page: 0,
+      size: 50,
+      totalElements: 2,
+      totalPages: 2,
+    });
+    await esperar();
+    boton('Cargar más alimentos').click();
+    http.expectOne('/api/v1/alimentos/propios?page=1&size=50').flush({
+      content: [resumen('p-1', 'Tortitas de mamá'), resumen('p-2', 'Bizcocho')],
+      page: 1,
+      size: 50,
+      totalElements: 2,
+      totalPages: 2,
+    });
+    await esperar();
+    expect(nombres()).toEqual(['Tortitas de mamá', 'Bizcocho']);
+    expect(boton('Cargar más alimentos')).toBeFalsy();
   });
 
   it('al buscar muestra solo los de fuente USUARIO', async () => {
@@ -264,12 +290,12 @@ describe('MisAlimentosComponent', () => {
     expect(nombres()).toEqual(['Tortilla de patata']);
   });
 
-  it('crear abre el drawer y, al guardar, lo añade arriba', async () => {
+  it('crear abre el diálogo y no envía un formulario incompleto', async () => {
     boton('Crear alimento').click();
     await esperar();
     http.expectOne('/api/v1/categorias?tipo=ALIMENTO').flush(CATEGORIAS);
     await esperar();
-    const drawer = document.querySelector('.ns-drawer') as HTMLElement;
+    const drawer = document.querySelector('.ns-ad') as HTMLElement;
     expect(drawer.querySelector('h2')?.textContent).toContain('Crear alimento');
     expect([...drawer.querySelectorAll('option')].map((o) => o.textContent?.trim())).toContain('Frutas › Cítricos');
 
@@ -278,6 +304,23 @@ describe('MisAlimentosComponent', () => {
     await esperar();
     http.expectNone('/api/v1/alimentos');
     expect(drawer.textContent).toContain('Este campo es obligatorio.');
+    expect(drawer.querySelector('.ns-ad__estado')?.textContent).toContain('campos por revisar');
+    expect(drawer.querySelector('.ns-ad__pie button[type=submit]')?.textContent).toContain('Crear alimento');
+  });
+
+  it('cancelar con cambios pide confirmación antes de cerrar', async () => {
+    boton('Crear alimento').click();
+    await esperar();
+    http.expectOne('/api/v1/categorias?tipo=ALIMENTO').flush(CATEGORIAS);
+    await esperar();
+    const dialogo = document.querySelector('.ns-ad') as HTMLElement;
+    const nombre = dialogo.querySelector<HTMLInputElement>('input[formcontrolname=nombre]')!;
+    nombre.value = 'Batido de proteínas';
+    nombre.dispatchEvent(new Event('input'));
+    boton('Cancelar', dialogo)!.click();
+    await esperar();
+    expect(document.querySelector('.ns-ad')).not.toBeNull();
+    expect(document.body.textContent).toContain('¿Descartar los cambios?');
   });
 
   it('editar carga el detalle, guarda con PUT y actualiza la lista', async () => {
@@ -287,7 +330,7 @@ describe('MisAlimentosComponent', () => {
     http.expectOne('/api/v1/categorias?tipo=ALIMENTO').flush(CATEGORIAS);
     await esperar();
 
-    const drawer = document.querySelector('.ns-drawer') as HTMLElement;
+    const drawer = document.querySelector('.ns-ad') as HTMLElement;
     expect(drawer.querySelector('h2')?.textContent).toContain('Editar alimento');
     const nombre = drawer.querySelector<HTMLInputElement>('input[formcontrolname=nombre]')!;
     expect(nombre.value).toBe('Tortitas de mamá');
@@ -309,13 +352,35 @@ describe('MisAlimentosComponent', () => {
     peticion.flush({ ...DETALLE, nombre: 'Tortitas de la abuela' });
     await esperar();
 
-    expect(document.querySelector('.ns-drawer')).toBeNull();
+    expect(document.querySelector('.ns-ad')).toBeNull();
     expect(nombres()).toEqual(['Tortitas de la abuela', 'Bizcocho']);
     expect(
       TestBed.inject(NsToastService)
         .visibles()
         .map((t) => t.titulo),
     ).toContain('Alimento guardado');
+  });
+
+  it('sin coincidencias ofrece crear y «Borrar búsqueda» vuelve a los usados', async () => {
+    vi.useFakeTimers();
+    const input = raiz().querySelector<HTMLInputElement>('input[type=search]')!;
+    input.value = 'zz';
+    input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(250);
+    http
+      .expectOne((r) => r.url === '/api/v1/alimentos')
+      .flush({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 });
+    vi.useRealTimers();
+    await esperar();
+    expect(raiz().textContent).toContain('Ningún alimento propio coincide con «zz»');
+    expect(boton('Crear alimento', raiz().querySelector('.ns-mis__estado')!)).toBeTruthy();
+    vi.useFakeTimers();
+    boton('Borrar búsqueda').click();
+    vi.advanceTimersByTime(250);
+    vi.useRealTimers();
+    await esperar();
+    expect(input.value).toBe('');
+    expect(nombres()).toEqual(['Tortitas de mamá', 'Bizcocho']);
   });
 
   it('eliminar pide confirmación con el aviso del historial y lo quita', async () => {

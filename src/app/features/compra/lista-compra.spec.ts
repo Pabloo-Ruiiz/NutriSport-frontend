@@ -342,6 +342,26 @@ describe('ListaCompraComponent', () => {
     expect(raiz.querySelector('.fab')?.textContent).toContain('Añadir');
   });
 
+  it('con todo comprado muestra la confirmación y «Completar lista»', async () => {
+    const todo = lista();
+    for (const seccion of todo.secciones) seccion.productos = seccion.productos.map((p) => ({ ...p, comprado: true }));
+    servicio.detalle.mockReturnValue(of({ ...todo, comprados: todo.total }));
+    await crear();
+    const hecho = raiz.querySelector('.ns-lcd__hecho')!;
+    expect(hecho.textContent).toContain('¡Compra completada!');
+    expect(hecho.querySelector('button')?.textContent).toContain('Completar lista');
+    expect(raiz.querySelector('.ns-lcd__pct')?.textContent).toContain('100');
+  });
+
+  it('las secciones llevan su icono y el producto comprado la clase «comprado»', async () => {
+    await crear();
+    expect(raiz.querySelector('app-seccion-compra .cabecera__icono')).not.toBeNull();
+    const pera = Array.from(raiz.querySelectorAll('app-producto-compra-item')).find(
+      (i) => i.querySelector('.nombre')?.textContent?.trim() === 'Pera',
+    )!;
+    expect(pera.classList).toContain('comprado');
+  });
+
   it('lista vacía: estado vacío con "Añadir producto"', async () => {
     servicio.detalle.mockReturnValue(of(lista({ total: 0, comprados: 0, secciones: [] })));
     await crear();

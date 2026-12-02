@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 
 import type { ObjetivosResponse } from '@core/models';
@@ -13,14 +14,15 @@ import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
 import { NsQuantityInputComponent } from '@shared/ui/form/quantity-input.component';
-import { DialogShellComponent } from '@shared/ui/overlay/dialog-shell.component';
+import { NsPanelMarcaComponent } from '@shared/ui/overlay/panel-marca.component';
 
 /** kcal por gramo de cada macro. */
 const KCAL_G = { proteina: 4, hidratos: 4, grasa: 9 } as const;
 
 /**
  * Objetivos manuales (NutriSport_API.md §6 Perfil, PUT /perfil/objetivos): kcal y gramos de cada
- * macro con los límites de §8. Muestra en vivo cuánta energía suman los macros. Se cierra con el
+ * macro con los límites de §8, en un panel de marca con cada cifra en su tarjeta (color de su dato).
+ * Muestra en vivo cuánta energía suman los macros. Se cierra con el
  * ObjetivosResponse de la respuesta (con sus avisos, que no bloquean) o con undefined al cancelar.
  *
  *   dialogos.open(ObjetivosManualesDialogComponent, { titulo: 'Ajustar objetivos', data: objetivos })
@@ -29,43 +31,72 @@ const KCAL_G = { proteina: 4, hidratos: 4, grasa: 9 } as const;
   selector: 'app-objetivos-manuales-dialog',
   imports: [
     ReactiveFormsModule,
-    DialogShellComponent,
+    LucideDynamicIcon,
     NsAlertComponent,
     NsButtonComponent,
     NsFormFieldComponent,
+    NsPanelMarcaComponent,
     NsQuantityInputComponent,
   ],
   template: `
-    <ns-dialog-shell>
+    <ns-panel-marca
+      icono="pencil"
+      overline="Objetivos diarios"
+      subtitulo="No se recalcularán al cambiar tu perfil hasta que vuelvas al cálculo automático."
+      [cierreDeshabilitado]="enviando()"
+    >
       <form class="ns-manuales" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <p class="ns-manuales__intro">
-          Fija tus propios objetivos diarios. Dejarán de recalcularse cuando cambies tu perfil hasta que vuelvas al
-          cálculo automático.
-        </p>
         @if (error(); as error) {
           <ns-alert type="error">{{ error }}</ns-alert>
         }
-        <ns-form-field label="Energía" hint="Entre 1.000 y 6.000 kcal." obligatorio>
-          <ns-quantity-input formControlName="kcal" [min]="1000" [max]="6000" [step]="50" unit="kcal" />
-        </ns-form-field>
-        <ns-form-field label="Proteína" hint="Entre 30 y 400 g." obligatorio>
-          <ns-quantity-input formControlName="proteinaG" [min]="30" [max]="400" [step]="5" unit="g" />
-        </ns-form-field>
-        <ns-form-field label="Hidratos de carbono" hint="Entre 0 y 900 g." obligatorio>
-          <ns-quantity-input formControlName="carbohidratosG" [min]="0" [max]="900" [step]="5" unit="g" />
-        </ns-form-field>
-        <ns-form-field label="Grasa" hint="Entre 20 y 300 g." obligatorio>
-          <ns-quantity-input formControlName="grasaG" [min]="20" [max]="300" [step]="5" unit="g" />
-        </ns-form-field>
+        <div class="ns-manuales__rejilla">
+          <ns-form-field
+            class="ns-manuales__campo"
+            data-color="kcal"
+            label="Energía"
+            hint="Entre 1.000 y 6.000 kcal."
+            obligatorio
+          >
+            <ns-quantity-input formControlName="kcal" [min]="1000" [max]="6000" [step]="50" unit="kcal" />
+          </ns-form-field>
+          <ns-form-field
+            class="ns-manuales__campo"
+            data-color="protein"
+            label="Proteína"
+            hint="Entre 30 y 400 g."
+            obligatorio
+          >
+            <ns-quantity-input formControlName="proteinaG" [min]="30" [max]="400" [step]="5" unit="g" />
+          </ns-form-field>
+          <ns-form-field
+            class="ns-manuales__campo"
+            data-color="carbs"
+            label="Hidratos de carbono"
+            hint="Entre 0 y 900 g."
+            obligatorio
+          >
+            <ns-quantity-input formControlName="carbohidratosG" [min]="0" [max]="900" [step]="5" unit="g" />
+          </ns-form-field>
+          <ns-form-field class="ns-manuales__campo" data-color="fat" label="Grasa" hint="Entre 20 y 300 g." obligatorio>
+            <ns-quantity-input formControlName="grasaG" [min]="20" [max]="300" [step]="5" unit="g" />
+          </ns-form-field>
+        </div>
         <p class="ns-manuales__suma" [class.ns-manuales__suma--aviso]="descuadre()" aria-live="polite">
-          {{ textoSuma() }}
+          <svg
+            [lucideIcon]="descuadre() ? 'triangle-exclamation-point' : 'circle-check'"
+            [size]="16"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ textoSuma() }}</span>
         </p>
       </form>
-      <button nsDialogAcciones nsButton type="button" variant="secondary" (click)="ref.close()">Cancelar</button>
-      <button nsDialogAcciones nsButton type="submit" [attr.form]="idFormulario" [loading]="enviando()">
+      <button nsPanelPie nsButton type="button" variant="secondary" [disabled]="enviando()" (click)="ref.close()">
+        Cancelar
+      </button>
+      <button nsPanelPie nsButton type="submit" icon="check" [attr.form]="idFormulario" [loading]="enviando()">
         Guardar objetivos
       </button>
-    </ns-dialog-shell>
+    </ns-panel-marca>
   `,
   styles: `
     .ns-manuales {
@@ -73,17 +104,55 @@ const KCAL_G = { proteina: 4, hidratos: 4, grasa: 9 } as const;
       flex-direction: column;
       gap: var(--ns-space-4);
     }
-    .ns-manuales__intro,
-    .ns-manuales__suma {
-      margin: 0;
-      color: var(--ns-text-secondary);
+    .ns-manuales__rejilla {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--ns-space-3);
+      @media (max-width: 479.98px) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    // Cada cifra en su tarjeta, con la franja del color de su dato.
+    .ns-manuales__campo {
+      --ns-manuales-color: var(--ns-data-kcal);
+      padding: var(--ns-space-3);
+      border: 1px solid var(--ns-border-tinted);
+      border-top: 2px solid var(--ns-manuales-color);
+      border-radius: var(--ns-radius-lg);
+      background: rgba(9, 34, 23, 0.55);
+    }
+    .ns-manuales__campo[data-color='protein'] {
+      --ns-manuales-color: var(--ns-data-protein);
+    }
+    .ns-manuales__campo[data-color='carbs'] {
+      --ns-manuales-color: var(--ns-data-carbs);
+    }
+    .ns-manuales__campo[data-color='fat'] {
+      --ns-manuales-color: var(--ns-data-fat);
     }
     .ns-manuales__suma {
-      font-size: 0.8125rem;
+      display: flex;
+      align-items: center;
+      gap: var(--ns-space-2);
+      margin: 0;
+      padding: var(--ns-space-3);
+      border: 1px solid var(--ns-brand-border);
+      border-radius: var(--ns-radius-lg);
+      background: var(--ns-brand-bg);
+      color: var(--ns-text-secondary);
+      font: 500 0.8125rem/1.25rem var(--ns-font-body);
+      svg {
+        flex-shrink: 0;
+        color: var(--ns-brand);
+      }
     }
     .ns-manuales__suma--aviso {
+      border-color: var(--ns-warning-border);
+      background: var(--ns-warning-bg);
       color: var(--ns-warning);
-      font-weight: 500;
+      svg {
+        color: var(--ns-warning);
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,6 +6,7 @@ import type { NivelActividad, TipoActividadResponse } from '@core/models';
 import { ETIQUETAS_NIVEL_ACTIVIDAD } from '@core/models/etiquetas';
 import { TiposActividadService } from '@core/services/tipos-actividad.service';
 import { aApiError } from '@core/util/api-error';
+import { ICONOS_DEPORTE, NOMBRES_DEPORTE } from '@core/util/deportes';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
@@ -53,22 +54,38 @@ export interface DeportePrincipal {
  * estimar el gasto de los entrenamientos. Los iconos están registrados en shared/design/iconos.ts.
  */
 export const DEPORTES_PRINCIPALES: readonly DeportePrincipal[] = [
-  { codigo: 'SENDERISMO', nombre: 'Senderismo', icono: 'hiking-stick' },
-  { codigo: 'CAMINAR_5_6KMH', nombre: 'Caminar', icono: 'footprints' },
-  { codigo: 'FITNESS_HIBRIDO', nombre: 'Fitness Hybrid', icono: 'flame' },
-  { codigo: 'CARRERA_9_7KMH', nombre: 'Carrera', icono: 'sport-shoe' },
-  { codigo: 'CICLISMO_16_19KMH', nombre: 'Ciclismo', icono: 'bike' },
-  { codigo: 'FUTBOL_PARTIDO', nombre: 'Fútbol', icono: 'goal' },
-  { codigo: 'BALONCESTO_PARTIDO', nombre: 'Baloncesto', icono: 'volleyball' },
-  { codigo: 'PADEL', nombre: 'Pádel', icono: 'disc' },
-  { codigo: 'TENIS_INDIVIDUAL', nombre: 'Tenis', icono: 'circle-dot' },
-  { codigo: 'CROSSFIT', nombre: 'CrossFit', icono: 'weight' },
-  { codigo: 'FUERZA_MODERADA', nombre: 'Gimnasio', icono: 'dumbbell' },
-  { codigo: 'NATACION_MODERADA', nombre: 'Natación', icono: 'waves-ladder' },
-  { codigo: 'TRIATLON', nombre: 'Triatlón', icono: 'medal' },
-  { codigo: 'ESQUI', nombre: 'Esquí', icono: 'mountain-snow' },
-  { codigo: 'ESCALADA', nombre: 'Escalada', icono: 'mountain' },
-  { codigo: 'TRAIL', nombre: 'Trail', icono: 'route' },
+  { codigo: 'SENDERISMO', nombre: NOMBRES_DEPORTE['SENDERISMO'], icono: ICONOS_DEPORTE['SENDERISMO'] },
+  { codigo: 'CAMINAR_5_6KMH', nombre: NOMBRES_DEPORTE['CAMINAR_5_6KMH'], icono: ICONOS_DEPORTE['CAMINAR_5_6KMH'] },
+  { codigo: 'FITNESS_HIBRIDO', nombre: NOMBRES_DEPORTE['FITNESS_HIBRIDO'], icono: ICONOS_DEPORTE['FITNESS_HIBRIDO'] },
+  { codigo: 'CARRERA_9_7KMH', nombre: NOMBRES_DEPORTE['CARRERA_9_7KMH'], icono: ICONOS_DEPORTE['CARRERA_9_7KMH'] },
+  {
+    codigo: 'CICLISMO_16_19KMH',
+    nombre: NOMBRES_DEPORTE['CICLISMO_16_19KMH'],
+    icono: ICONOS_DEPORTE['CICLISMO_16_19KMH'],
+  },
+  { codigo: 'FUTBOL_PARTIDO', nombre: NOMBRES_DEPORTE['FUTBOL_PARTIDO'], icono: ICONOS_DEPORTE['FUTBOL_PARTIDO'] },
+  {
+    codigo: 'BALONCESTO_PARTIDO',
+    nombre: NOMBRES_DEPORTE['BALONCESTO_PARTIDO'],
+    icono: ICONOS_DEPORTE['BALONCESTO_PARTIDO'],
+  },
+  { codigo: 'PADEL', nombre: NOMBRES_DEPORTE['PADEL'], icono: ICONOS_DEPORTE['PADEL'] },
+  {
+    codigo: 'TENIS_INDIVIDUAL',
+    nombre: NOMBRES_DEPORTE['TENIS_INDIVIDUAL'],
+    icono: ICONOS_DEPORTE['TENIS_INDIVIDUAL'],
+  },
+  { codigo: 'CROSSFIT', nombre: NOMBRES_DEPORTE['CROSSFIT'], icono: ICONOS_DEPORTE['CROSSFIT'] },
+  { codigo: 'FUERZA_MODERADA', nombre: NOMBRES_DEPORTE['FUERZA_MODERADA'], icono: ICONOS_DEPORTE['FUERZA_MODERADA'] },
+  {
+    codigo: 'NATACION_MODERADA',
+    nombre: NOMBRES_DEPORTE['NATACION_MODERADA'],
+    icono: ICONOS_DEPORTE['NATACION_MODERADA'],
+  },
+  { codigo: 'TRIATLON', nombre: NOMBRES_DEPORTE['TRIATLON'], icono: ICONOS_DEPORTE['TRIATLON'] },
+  { codigo: 'ESQUI', nombre: NOMBRES_DEPORTE['ESQUI'], icono: ICONOS_DEPORTE['ESQUI'] },
+  { codigo: 'ESCALADA', nombre: NOMBRES_DEPORTE['ESCALADA'], icono: ICONOS_DEPORTE['ESCALADA'] },
+  { codigo: 'TRAIL', nombre: NOMBRES_DEPORTE['TRAIL'], icono: ICONOS_DEPORTE['TRAIL'] },
 ];
 
 /** Tarjetas que se muestran: los deportes de la lista que el catálogo tiene activos, en su orden. */

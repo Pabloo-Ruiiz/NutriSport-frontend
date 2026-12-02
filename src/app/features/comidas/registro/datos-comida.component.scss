@@ -1,0 +1,214 @@
+// Datos de la comida (fecha, hora y tipo) del registro. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+@use '../../../shared/ui/form/campo';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
+
+.ns-dc__fila {
+  display: grid;
+  // En móvil la fecha ("29/11/2026", a 16 px para que iOS no amplíe) necesita más sitio que la hora.
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--ns-space-2);
+
+  @include bp.up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-3);
+  }
+}
+
+.ns-dc__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-1);
+  min-width: 0;
+}
+
+.ns-dc__etiqueta {
+  color: var(--ns-text-secondary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ns-dc__obligatorio {
+  color: var(--ns-brand);
+}
+
+// Caja con icono verde a la izquierda; el icono nativo del selector, oculto (toda la caja abre).
+.ns-dc__caja {
+  position: relative;
+  display: block;
+
+  // Caja base de nsInput (ns-form-field no está en la página para cargarla) y su estado de error.
+  .ns-input {
+    @include campo.caja;
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    padding-left: 42px;
+    border-color: var(--ns-border-tinted);
+    background: rgba(5, 13, 10, 0.6);
+    color-scheme: dark;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+    &:hover:not(:focus):not(.ns-input--error) {
+      border-color: var(--ns-brand-border);
+    }
+  }
+
+  .ns-input--error {
+    @include campo.caja-error;
+  }
+
+  ::-webkit-calendar-picker-indicator {
+    filter: invert(68%) sepia(53%) saturate(512%) hue-rotate(95deg) brightness(95%);
+    cursor: pointer;
+  }
+
+  // Móvil: tocar el campo ya abre el selector; sin el icono nativo la fecha cabe entera.
+  @include bp.down(md) {
+    .ns-input {
+      padding-right: var(--ns-space-2);
+      padding-left: 38px;
+    }
+
+    ::-webkit-calendar-picker-indicator {
+      display: none;
+    }
+  }
+}
+
+.ns-dc__icono {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--ns-brand);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ns-dc__error {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: calc(-1 * var(--ns-space-1)) 0 0;
+  color: var(--ns-error);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ns-dc__tipos-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+  margin-top: var(--ns-space-1);
+}
+
+.ns-dc__tipo-actual {
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+}
+
+// Ocho tipos en una rejilla de 4 (dos filas), también en móvil: sin scroll horizontal.
+.ns-dc__tipos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+}
+
+.ns-dc__tipo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: var(--ns-space-2) 2px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  color: var(--ns-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not([aria-checked='true']) {
+    border-color: var(--ns-brand-border);
+    color: var(--ns-text);
+
+    .ns-dc__tipo-icono {
+      color: var(--ns-brand);
+    }
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  // Elegido: borde verde de 2 px, fondo verde suave, icono relleno y check.
+  &[aria-checked='true'] {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+
+    .ns-dc__tipo-icono {
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  @include m.reduced-motion {
+    transition: none;
+  }
+}
+
+.ns-dc__tipo-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-text-secondary);
+}
+
+.ns-dc__tipo-texto {
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 0.6875rem/0.875rem var(--ns-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include bp.up(sm) {
+    font-size: 0.75rem;
+  }
+}
+
+.ns-dc__check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}

@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChildren,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { firstValueFrom, forkJoin } from 'rxjs';
 
 import type { ConCambiosSinGuardar } from '@core/guards/cambios-sin-guardar.guard';
@@ -7,18 +19,26 @@ import {
   esConsentimientoRevocado,
 } from '@core/layout/consentimiento-revocado.component';
 import { iniciales } from '@core/layout/navegacion';
-import type { ObjetivosResponse, PerfilResponse, PesoResponse, TipoActividadResponse } from '@core/models';
+import type {
+  ObjetivoDeportivo,
+  ObjetivosResponse,
+  PerfilResponse,
+  PesoResponse,
+  PreferenciaDto,
+  TipoActividadResponse,
+} from '@core/models';
 import { ETIQUETAS_OBJETIVO } from '@core/models/etiquetas';
 import { AuthService } from '@core/services/auth.service';
 import { PerfilService } from '@core/services/perfil.service';
 import { TiposActividadService } from '@core/services/tipos-actividad.service';
 import { type ApiError, aApiError } from '@core/util/api-error';
+import { ICONOS_DEPORTE } from '@core/util/deportes';
+
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
-import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsTabPanelDirective, NsTabsComponent } from '@shared/ui/nav/tabs.component';
+import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { PasoAlimentacionComponent } from '../onboarding/paso-alimentacion.component';
 import { PasoDeporteComponent } from '../onboarding/paso-deporte.component';
 import { PasoObjetivoComponent } from '../onboarding/paso-objetivo.component';
@@ -32,21 +52,58 @@ import {
   crearFormularioPerfil,
   rellenarFormularioPerfil,
 } from '../onboarding/perfil-form';
+import { CabeceraPerfilComponent } from './componentes/cabecera-perfil.component';
 import { TarjetaObjetivosComponent } from './tarjeta-objetivos.component';
 
+interface Pestana {
+  valor: PasoPerfil;
+  etiqueta: string;
+  icono: string;
+  descripcion: string;
+}
+
 /** Pestañas en el mismo orden que PASOS_PERFIL. */
-const PESTANAS: readonly NsOpcion<PasoPerfil>[] = [
-  { valor: 'sobreTi', etiqueta: 'Datos físicos' },
-  { valor: 'deporte', etiqueta: 'Deporte' },
-  { valor: 'objetivo', etiqueta: 'Objetivo y macros' },
-  { valor: 'alimentacion', etiqueta: 'Alimentación' },
+const PESTANAS: readonly Pestana[] = [
+  {
+    valor: 'sobreTi',
+    etiqueta: 'Datos físicos',
+    icono: 'user',
+    descripcion: 'Tu edad, sexo, altura y peso: la base para calcular tu metabolismo.',
+  },
+  {
+    valor: 'deporte',
+    etiqueta: 'Deporte',
+    icono: 'dumbbell',
+    descripcion: 'Qué practicas, cuánto entrenas y cuánto te mueves fuera del entrenamiento.',
+  },
+  {
+    valor: 'objetivo',
+    etiqueta: 'Objetivo y macros',
+    icono: 'goal',
+    descripcion: 'Qué quieres conseguir: ajustamos tu energía y tus macros a ello.',
+  },
+  {
+    valor: 'alimentacion',
+    etiqueta: 'Alimentación',
+    icono: 'salad',
+    descripcion: 'Alergias, dietas, tus comidas del día y el tiempo que tienes para cocinar.',
+  },
 ];
+
+const ICONOS_OBJETIVO: Record<ObjetivoDeportivo, string> = {
+  PERDER_GRASA: 'flame',
+  MANTENER: 'scale',
+  GANAR_MUSCULO: 'biceps-flexed',
+  RENDIMIENTO: 'gauge',
+  COMPETICION: 'trophy',
+};
 
 type Estado = 'cargando' | 'error' | 'listo' | 'revocado';
 
 /**
- * Mi perfil (DESIGN.md §7.5): cabecera con avatar, nombre, deporte y objetivo; pestañas con los
- * mismos pasos que el onboarding; tarjeta de objetivos (lateral en escritorio, debajo en móvil).
+ * Mi perfil (DESIGN.md «Mi perfil»): cabecera de marca con avatar, nombre, deporte y objetivo y
+ * cuatro datos clave; pestañas con los mismos pasos que el onboarding y una barra de guardado por
+ * pestaña; tarjeta de objetivos (lateral fija en escritorio, debajo en móvil).
  *
  * Cada pestaña guarda por separado:
  * - Datos físicos, Deporte y Objetivo: PUT /perfil con el perfil completo.
@@ -54,18 +111,18 @@ type Estado = 'cargando' | 'error' | 'listo' | 'revocado';
  *   PUT /perfil/preferencias.
  * Después recarga los objetivos y, si no son manuales, avisa de que se han recalculado.
  *
- * Con cambios sin guardar, cambiosSinGuardarGuard pregunta antes de salir y el navegador avisa al
- * cerrar o recargar la pestaña.
+ * Cambios sin guardar: al cambiar de pestaña se pregunta (y, si se acepta, se descartan los de esa
+ * pestaña); al salir de la página, cambiosSinGuardarGuard; al cerrar o recargar, el navegador.
  */
 @Component({
   selector: 'app-perfil',
   imports: [
+    CabeceraPerfilComponent,
     ConsentimientoRevocadoComponent,
+    LucideDynamicIcon,
     NsAlertComponent,
     NsButtonComponent,
     NsSkeletonComponent,
-    NsTabsComponent,
-    NsTabPanelDirective,
     PasoSobreTiComponent,
     PasoDeporteComponent,
     PasoObjetivoComponent,
@@ -82,16 +139,19 @@ export class PerfilComponent implements ConCambiosSinGuardar {
   private readonly perfilService = inject(PerfilService);
   private readonly tiposActividad = inject(TiposActividadService);
   private readonly toasts = inject(NsToastService);
+  private readonly confirmacion = inject(NsConfirmService);
 
   protected readonly form = crearFormularioPerfil();
   protected readonly pestanas = PESTANAS;
-  protected readonly pestana = signal<string | null>('sobreTi');
+  protected readonly pestana = signal<PasoPerfil>('sobreTi');
+  private readonly botonesPestana = viewChildren<ElementRef<HTMLButtonElement>>('botonPestana');
 
   protected readonly estado = signal<Estado>('cargando');
   protected readonly errorCarga = signal<string | null>(null);
 
   /** Último perfil guardado (la cabecera muestra lo guardado, no lo que se está editando). */
   protected readonly perfil = signal<PerfilResponse | null>(null);
+  private readonly preferencias = signal<PreferenciaDto[]>([]);
   protected readonly objetivos = signal<ObjetivosResponse | null>(null);
   private readonly tipos = signal<TipoActividadResponse[]>([]);
 
@@ -100,15 +160,29 @@ export class PerfilComponent implements ConCambiosSinGuardar {
   protected readonly errorGuardado = signal<string | null>(null);
   protected readonly recalculado = signal(false);
 
+  /** Pestañas con cambios sin guardar (se recalcula con cada evento del formulario). */
+  private readonly eventos = toSignal(this.form.events);
+  private readonly revision = signal(0);
+  protected readonly sucias = computed(() => {
+    this.eventos();
+    this.revision();
+    return new Set(PASOS_PERFIL.filter((p) => this.form.controls[p].dirty));
+  });
+
   protected readonly avatar = computed(() => iniciales(this.auth.cuenta()?.nombre));
   protected readonly nombre = computed(() => this.auth.cuenta()?.nombre ?? '');
   protected readonly deporte = computed(() => {
     const codigo = this.perfil()?.deportePrincipal;
     return this.tipos().find((t) => t.codigo === codigo)?.nombre ?? codigo ?? '';
   });
+  protected readonly iconoDeporte = computed(() => ICONOS_DEPORTE[this.perfil()?.deportePrincipal ?? ''] ?? 'activity');
   protected readonly objetivo = computed(() => {
     const objetivo = this.perfil()?.objetivo;
     return objetivo ? ETIQUETAS_OBJETIVO[objetivo] : '';
+  });
+  protected readonly iconoObjetivo = computed(() => {
+    const objetivo = this.perfil()?.objetivo;
+    return objetivo ? ICONOS_OBJETIVO[objetivo] : 'goal';
   });
 
   constructor() {
@@ -131,6 +205,10 @@ export class PerfilComponent implements ConCambiosSinGuardar {
     if (this.tieneCambiosSinGuardar()) evento.preventDefault();
   }
 
+  protected etiquetaDe(paso: PasoPerfil): string {
+    return PESTANAS.find((p) => p.valor === paso)!.etiqueta;
+  }
+
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     this.errorCarga.set(null);
@@ -144,6 +222,7 @@ export class PerfilComponent implements ConCambiosSinGuardar {
       );
       rellenarFormularioPerfil(this.form, perfil, preferencias);
       this.perfil.set(perfil);
+      this.preferencias.set(preferencias);
       this.objetivos.set(objetivos);
       this.estado.set('listo');
     } catch (e) {
@@ -153,6 +232,50 @@ export class PerfilComponent implements ConCambiosSinGuardar {
     }
     // Solo para el nombre del deporte en la cabecera; si falla, se muestra el código.
     this.tiposActividad.listar().subscribe({ next: (tipos) => this.tipos.set(tipos), error: () => undefined });
+  }
+
+  /** Cambia de pestaña; si la actual tiene cambios sin guardar, pregunta y, si se acepta, los descarta. */
+  protected async irAPestana(destino: PasoPerfil): Promise<void> {
+    const actual = this.pestana();
+    if (destino === actual) return;
+    if (this.sucias().has(actual)) {
+      const confirmado = await this.confirmacion.confirmar({
+        titulo: '¿Cambiar de pestaña sin guardar?',
+        mensaje: `Tienes cambios sin guardar en «${this.etiquetaDe(actual)}». Si cambias de pestaña, se descartarán.`,
+        textoConfirmar: 'Descartar y cambiar',
+        textoCancelar: 'Seguir editando',
+      });
+      if (!confirmado) return;
+      this.descartar(actual);
+    }
+    this.errorGuardado.set(null);
+    this.pestana.set(destino);
+  }
+
+  /** Flechas, Inicio y Fin mueven el foco entre pestañas; Enter o Espacio la abren (activación manual). */
+  protected alTeclearPestana(evento: KeyboardEvent, indice: number): void {
+    const total = PESTANAS.length;
+    const destino = (
+      {
+        ArrowRight: (indice + 1) % total,
+        ArrowLeft: (indice - 1 + total) % total,
+        Home: 0,
+        End: total - 1,
+      } as Record<string, number | undefined>
+    )[evento.key];
+    if (destino === undefined) return;
+    evento.preventDefault();
+    this.botonesPestana()[destino]?.nativeElement.focus();
+  }
+
+  /** Vuelve la pestaña a lo último guardado. */
+  protected descartar(paso: PasoPerfil): void {
+    const perfil = this.perfil();
+    if (!perfil) return;
+    const guardado = crearFormularioPerfil();
+    rellenarFormularioPerfil(guardado, perfil, this.preferencias());
+    this.form.controls[paso].reset(guardado.controls[paso].getRawValue() as never);
+    this.revision.update((v) => v + 1);
   }
 
   protected async guardar(paso: PasoPerfil): Promise<void> {
@@ -169,9 +292,7 @@ export class PerfilComponent implements ConCambiosSinGuardar {
     const otroPaso = PASOS_PERFIL.find((p) => p !== paso && this.form.controls[p].invalid);
     if (otroPaso) {
       this.form.controls[otroPaso].markAllAsTouched();
-      this.errorGuardado.set(
-        `Revisa la pestaña «${PESTANAS.find((p) => p.valor === otroPaso)!.etiqueta}»: tiene datos que no son válidos.`,
-      );
+      this.errorGuardado.set(`Revisa la pestaña «${this.etiquetaDe(otroPaso)}»: tiene datos que no son válidos.`);
       return;
     }
 
@@ -182,6 +303,7 @@ export class PerfilComponent implements ConCambiosSinGuardar {
       if (paso === 'alimentacion') {
         const preferencias = await firstValueFrom(this.perfilService.guardarPreferencias(aPreferencias(valor)));
         this.form.controls.alimentacion.controls.preferencias.reset(preferencias);
+        this.preferencias.set(preferencias);
       }
       this.perfil.set(perfil);
       // Lo enviado en PUT /perfil ya está guardado, sea de la pestaña que sea.
@@ -191,8 +313,9 @@ export class PerfilComponent implements ConCambiosSinGuardar {
       const { comidasPorDia, tiempoMaxCocinaMin } = this.form.controls.alimentacion.controls;
       comidasPorDia.markAsPristine();
       tiempoMaxCocinaMin.markAsPristine();
+      this.revision.update((v) => v + 1);
 
-      this.toasts.exito('Perfil guardado');
+      this.toasts.exito('Perfil guardado', `Los cambios de «${this.etiquetaDe(paso)}» ya están guardados.`);
       await this.recargarObjetivos();
     } catch (e) {
       this.mostrarErrorGuardado(aApiError(e));

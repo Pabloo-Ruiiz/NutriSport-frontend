@@ -61,11 +61,11 @@ Comprobadas en el código del backend:
 | API (perfil `local`) | `http://localhost:8080/api/v1` |
 | Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
 | OpenAPI JSON | `http://localhost:8080/v3/api-docs` |
-| Mailpit (correos de verificación y recuperación) | `http://localhost:8025` |
+| Correos de verificación y recuperación | Llegan al buzón real (Gmail). Configuración en el `.env` del backend (`MAIL_*` o `GMAIL_*`) |
 | MinIO (fotos; consola) | `http://localhost:9001` (URLs prefirmadas en `http://localhost:9000`) |
 | Frontend | `http://localhost:4200` (`app.frontend-url` del backend; CORS y los enlaces de los correos usan esta URL) |
 
 - **Administrador:** se crea al arrancar con el perfil `local` con `ADMIN_EMAIL` y `ADMIN_PASS` del `.env` del backend (por defecto `admin@nutrisport.local`). No copies la contraseña en el repositorio del frontend.
-- **Deportista de prueba:** regístralo desde la propia aplicación y verifica el email desde Mailpit. Recuerda el límite de 3 registros por hora por IP.
+- **Deportista de prueba:** regístralo desde la propia aplicación y verifica el email con el enlace que llega a tu Gmail (con `MAIL_ENLACE_EN_LOG=true`, si el correo no sale, el enlace aparece en el log del backend). Recuerda el límite de 3 registros por hora por IP.
 - **Catálogo:** el perfil `local` carga un catálogo de alimentos y recetas de desarrollo (valores aproximados, `fuente = ADMIN`).
 - **IA:** sin `IA_API_KEY` el backend funciona en **modo simulado**: el análisis de fotos y el asistente devuelven respuestas de ejemplo coherentes. Sirve para desarrollar todo el frontend.

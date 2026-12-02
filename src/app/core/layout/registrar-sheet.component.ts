@@ -1,14 +1,20 @@
-import { DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 
 import { DialogShellComponent } from '@shared/ui/overlay/dialog-shell.component';
-import { ACCIONES_REGISTRO } from './navegacion';
+import { ACCIONES_REGISTRO, type ElementoNav } from './navegacion';
+
+/** Datos opcionales: otras opciones que mostrar (p. ej. las de «Actividad»). */
+export interface DatosHojaOpciones {
+  acciones: readonly ElementoNav[];
+}
 
 /**
- * Bottom sheet del botón central de la barra inferior (DESIGN.md §6.4): formas de registrar una
- * comida. Se abre con NsDialogService, que en móvil lo presenta como sheet.
+ * Hoja de opciones de la barra inferior (DESIGN.md §6.4): por defecto, el acceso rápido del botón
+ * central (Foto del plato y Escanear código); con `data.acciones`, otras (p. ej.
+ * Entrenamientos y Estadísticas). Se abre con NsDialogService, que en móvil la presenta como sheet.
  */
 @Component({
   selector: 'ns-registrar-sheet',
@@ -24,7 +30,9 @@ import { ACCIONES_REGISTRO } from './navegacion';
               </span>
               <span class="ns-registrar__textos">
                 <span class="ns-registrar__etiqueta">{{ accion.etiqueta }}</span>
-                <span class="ns-registrar__descripcion">{{ accion.descripcion }}</span>
+                @if (accion.descripcion) {
+                  <span class="ns-registrar__descripcion">{{ accion.descripcion }}</span>
+                }
               </span>
               <svg class="ns-registrar__flecha" lucideIcon="chevron-right" [size]="18" aria-hidden="true"></svg>
             </a>
@@ -54,7 +62,8 @@ import { ACCIONES_REGISTRO } from './navegacion';
       text-decoration: none;
 
       &:hover {
-        background: var(--ns-surface-muted);
+        border-color: var(--ns-brand-border);
+        background: var(--ns-brand-bg);
       }
       &:focus-visible {
         outline: 2px solid var(--ns-focus-ring);
@@ -69,8 +78,9 @@ import { ACCIONES_REGISTRO } from './navegacion';
       width: 40px;
       height: 40px;
       border-radius: var(--ns-radius-md);
-      background: var(--ns-data-kcal-bg);
-      color: var(--ns-accent);
+      border: 1px solid var(--ns-brand-border);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
     }
     .ns-registrar__textos {
       display: flex;
@@ -94,5 +104,6 @@ import { ACCIONES_REGISTRO } from './navegacion';
 })
 export class RegistrarSheetComponent {
   protected readonly ref = inject(DialogRef);
-  protected readonly acciones = ACCIONES_REGISTRO;
+  protected readonly acciones: readonly ElementoNav[] =
+    inject<DatosHojaOpciones | null>(DIALOG_DATA, { optional: true })?.acciones ?? ACCIONES_REGISTRO;
 }

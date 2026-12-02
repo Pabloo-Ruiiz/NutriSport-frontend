@@ -1,136 +1,338 @@
 <form class="ns-af" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
   @if (error(); as error) {
     <ns-alert type="error">{{ error }}</ns-alert>
+  } @else if (porRevisar()) {
+    <ns-alert type="error">
+      {{ porRevisar() === 1 ? 'Falta 1 campo por revisar' : 'Faltan ' + porRevisar() + ' campos por revisar' }}: están
+      marcados en rojo.
+    </ns-alert>
   }
 
-  @if (conOrigen()) {
-    <fieldset class="ns-af__grupo" [formGroup]="origen">
-      <legend class="ns-af__leyenda">Origen</legend>
-      <p class="ns-af__ayuda">Se crea público y validado, con los alérgenos pendientes de revisar.</p>
-      <div class="ns-af__fila">
-        <ns-form-field label="Fuente" obligatorio>
-          <ns-select formControlName="fuente" [opciones]="fuentes" />
-        </ns-form-field>
-        <ns-form-field label="Referencia externa" hint="Opcional: código BEDCA, FDC ID de USDA, código de barras…">
+  <p class="ns-af__leyenda-obligatorio">
+    <span class="ns-af__asterisco" aria-hidden="true">*</span> Campo obligatorio · los demás son opcionales
+  </p>
+
+  <div class="ns-af__rejilla">
+    @if (conOrigen()) {
+      <fieldset class="ns-af__bloque ns-af__bloque--ancho" [formGroup]="origen">
+        <legend class="ns-af__leyenda">Origen</legend>
+        <p class="ns-af__ayuda">Se crea público y validado, con los alérgenos pendientes de revisar.</p>
+        <div class="ns-af__fila ns-af__fila--2">
+          <ns-form-field label="Fuente" obligatorio>
+            <ns-select formControlName="fuente" [opciones]="fuentes" />
+          </ns-form-field>
+          <ns-form-field label="Referencia externa" hint="Opcional: código BEDCA, FDC ID de USDA, código de barras…">
+            <input
+              nsInput
+              type="text"
+              formControlName="referenciaExterna"
+              [maxlength]="maxReferencia"
+              autocomplete="off"
+            />
+          </ns-form-field>
+        </div>
+      </fieldset>
+    }
+
+    <!-- 1 · Información general -->
+    <fieldset class="ns-af__bloque ns-af__bloque--ancho">
+      <legend class="ns-af__cabecera">
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="tag" [size]="18"></svg></span>
+        <span class="ns-af__titulo">Información general</span>
+      </legend>
+      <p class="ns-af__ayuda">Cómo se llama y cómo lo encontrarás al registrar tus comidas.</p>
+
+      <div class="ns-af__fila ns-af__fila--general">
+        <ns-form-field class="ns-af__nombre" label="Nombre" obligatorio>
           <input
             nsInput
             type="text"
-            formControlName="referenciaExterna"
-            [maxlength]="maxReferencia"
+            formControlName="nombre"
+            maxlength="150"
             autocomplete="off"
+            placeholder="p. ej. Tortitas de avena caseras"
           />
+        </ns-form-field>
+        <ns-form-field label="Marca" hint="Opcional.">
+          <input
+            nsInput
+            type="text"
+            formControlName="marca"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Sin marca"
+          />
+        </ns-form-field>
+        <ns-form-field label="Categoría" obligatorio>
+          <ns-select
+            formControlName="categoriaId"
+            [opciones]="categorias()"
+            [placeholder]="categorias().length ? 'Elige una categoría' : 'Cargando categorías…'"
+          />
+        </ns-form-field>
+        <ns-form-field label="Preparación" hint="Opcional.">
+          <ns-select formControlName="preparacion" [opciones]="preparaciones" placeholder="Sin indicar" />
+        </ns-form-field>
+        <ns-form-field class="ns-af__unidad" label="Se mide en" obligatorio>
+          <ns-segmented formControlName="unidadBase" [opciones]="unidades" />
         </ns-form-field>
       </div>
     </fieldset>
-  }
 
-  <fieldset class="ns-af__grupo">
-    <legend class="ns-af__leyenda">Datos básicos</legend>
-    <ns-form-field label="Nombre" obligatorio>
-      <input nsInput type="text" formControlName="nombre" maxlength="150" autocomplete="off" />
-    </ns-form-field>
-    <ns-form-field label="Marca" hint="Opcional.">
-      <input nsInput type="text" formControlName="marca" maxlength="80" autocomplete="off" />
-    </ns-form-field>
-    <ns-form-field label="Categoría" obligatorio>
-      <ns-select formControlName="categoriaId" [opciones]="categorias()" placeholder="Elige una categoría" />
-    </ns-form-field>
-    <div class="ns-af__fila">
-      <ns-form-field label="Preparación" hint="Opcional.">
-        <ns-select formControlName="preparacion" [opciones]="preparaciones" placeholder="Sin indicar" />
-      </ns-form-field>
-      <ns-form-field label="Se mide en" obligatorio>
-        <ns-segmented formControlName="unidadBase" [opciones]="unidades" />
-      </ns-form-field>
-    </div>
-  </fieldset>
+    <!-- 2 · Valores nutricionales -->
+    <fieldset class="ns-af__bloque ns-af__bloque--ancho">
+      <legend class="ns-af__cabecera">
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="flame" [size]="18"></svg></span>
+        <span class="ns-af__titulo">Valores por 100 {{ unidad() }}</span>
+      </legend>
+      <p class="ns-af__ayuda">Cópialos de la etiqueta del envase, en la columna «por 100 {{ unidad() }}».</p>
 
-  <fieldset class="ns-af__grupo">
-    <legend class="ns-af__leyenda">Valores por 100 {{ unidad() }}</legend>
-    <div class="ns-af__fila">
-      <ns-form-field label="Energía" hint="Entre 0 y 900 kcal." obligatorio>
-        <ns-quantity-input formControlName="kcal100" [min]="0" [max]="900" unit="kcal" />
-      </ns-form-field>
-      <ns-form-field label="Proteínas" obligatorio>
-        <ns-quantity-input formControlName="proteinas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="Hidratos de carbono" obligatorio>
-        <ns-quantity-input formControlName="carbohidratos100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="de los cuales azúcares" hint="Opcional.">
-        <ns-quantity-input formControlName="azucares100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="Grasas" obligatorio>
-        <ns-quantity-input formControlName="grasas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="de las cuales saturadas" hint="Opcional.">
-        <ns-quantity-input formControlName="saturadas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="Fibra" hint="Opcional.">
-        <ns-quantity-input formControlName="fibra100" [min]="0" [max]="100" [decimales]="1" unit="g" />
-      </ns-form-field>
-      <ns-form-field label="Sal" hint="Opcional.">
-        <ns-quantity-input formControlName="sal100" [min]="0" [max]="100" [decimales]="2" [step]="0.1" unit="g" />
-      </ns-form-field>
-    </div>
-    @for (aviso of avisos(); track aviso) {
-      <ns-alert type="warning">{{ aviso }}</ns-alert>
-    }
-  </fieldset>
-
-  <fieldset class="ns-af__grupo" formArrayName="porciones">
-    <legend class="ns-af__leyenda">Porciones caseras</legend>
-    <p class="ns-af__ayuda">Medidas que usas en casa, p. ej. «1 cucharada = 10 g». Hasta {{ maxPorciones }}.</p>
-    @for (porcion of form.controls.porciones.controls; track porcion; let i = $index) {
-      <div class="ns-af__porcion" [formGroupName]="i">
-        <ns-form-field label="Nombre de la porción" obligatorio>
-          <input nsInput type="text" formControlName="nombre" maxlength="40" placeholder="p. ej. cucharada" />
-        </ns-form-field>
-        <ns-form-field [label]="'Equivale a (' + unidad() + ')'" obligatorio>
-          <ns-quantity-input
-            formControlName="gramos"
-            [min]="0"
-            [max]="5000"
-            [step]="5"
-            [decimales]="1"
-            [unit]="unidad()"
-          />
-        </ns-form-field>
-        <button
-          type="button"
-          class="ns-af__quitar"
-          [attr.aria-label]="'Quitar la porción ' + (porcion.value.nombre || i + 1)"
-          (click)="quitarPorcion(i)"
-        >
-          <svg lucideIcon="trash" [size]="18" aria-hidden="true"></svg>
-        </button>
+      <div class="ns-af__macros">
+        <div class="ns-af__macro ns-af__macro--kcal" [class.ns-af__macro--error]="conError('kcal100')">
+          <span class="ns-af__macro-icono" aria-hidden="true"><svg lucideIcon="flame" [size]="16"></svg></span>
+          <ns-form-field label="Energía" obligatorio>
+            <ns-quantity-input formControlName="kcal100" [min]="0" [max]="900" unit="kcal" />
+          </ns-form-field>
+        </div>
+        <div class="ns-af__macro ns-af__macro--proteina" [class.ns-af__macro--error]="conError('proteinas100')">
+          <span class="ns-af__macro-icono" aria-hidden="true"><svg lucideIcon="dumbbell" [size]="16"></svg></span>
+          <ns-form-field label="Proteínas" obligatorio>
+            <ns-quantity-input formControlName="proteinas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+          </ns-form-field>
+        </div>
+        <div class="ns-af__macro ns-af__macro--hidratos" [class.ns-af__macro--error]="conError('carbohidratos100')">
+          <span class="ns-af__macro-icono" aria-hidden="true"><svg lucideIcon="wheat" [size]="16"></svg></span>
+          <ns-form-field label="Hidratos de carbono" obligatorio>
+            <ns-quantity-input formControlName="carbohidratos100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+          </ns-form-field>
+        </div>
+        <div class="ns-af__macro ns-af__macro--grasa" [class.ns-af__macro--error]="conError('grasas100')">
+          <span class="ns-af__macro-icono" aria-hidden="true"><svg lucideIcon="droplet" [size]="16"></svg></span>
+          <ns-form-field label="Grasas" obligatorio>
+            <ns-quantity-input formControlName="grasas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+          </ns-form-field>
+        </div>
       </div>
-    }
-    @if (form.controls.porciones.length < maxPorciones) {
-      <div>
-        <button nsButton type="button" variant="secondary" size="sm" icon="plus" (click)="anadirPorcion()">
-          Añadir porción
-        </button>
+
+      <!-- Reparto de la energía según los macros: ayuda a detectar un valor mal copiado. -->
+      <div class="ns-af__reparto" [class.ns-af__reparto--vacio]="!reparto()" aria-live="polite">
+        @if (reparto(); as r) {
+          <div class="ns-af__reparto-cabecera">
+            <span class="ns-af__reparto-titulo">Reparto de la energía</span>
+            <span class="ns-af__reparto-total ns-tnum">≈ {{ r.kcalMacros }} kcal según los macros</span>
+          </div>
+          <div class="ns-af__barra" aria-hidden="true">
+            <span class="ns-af__barra-p" [style.flex-grow]="r.proteinas"></span>
+            <span class="ns-af__barra-hc" [style.flex-grow]="r.carbohidratos"></span>
+            <span class="ns-af__barra-g" [style.flex-grow]="r.grasas"></span>
+          </div>
+          <ul class="ns-af__leyenda-reparto ns-tnum">
+            <li><span class="ns-af__punto ns-af__punto--p" aria-hidden="true"></span>Proteínas {{ r.proteinas }} %</li>
+            <li>
+              <span class="ns-af__punto ns-af__punto--hc" aria-hidden="true"></span>Hidratos {{ r.carbohidratos }} %
+            </li>
+            <li><span class="ns-af__punto ns-af__punto--g" aria-hidden="true"></span>Grasas {{ r.grasas }} %</li>
+          </ul>
+          @if (r.descuadre) {
+            <p class="ns-af__descuadre">
+              <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+              Las kcal no cuadran con los macros. Revisa que todos sean «por 100 {{ unidad() }}».
+            </p>
+          }
+        } @else {
+          <svg lucideIcon="chart-column" [size]="16" aria-hidden="true"></svg>
+          Escribe los macros y verás aquí el reparto de la energía.
+        }
       </div>
-    }
-  </fieldset>
 
-  <fieldset class="ns-af__grupo">
-    <legend class="ns-af__leyenda">Alérgenos</legend>
-    <ns-form-field label="Contiene">
-      <ns-chip-group formControlName="alergenosContiene" [opciones]="alergenos" multiple />
-    </ns-form-field>
-    <ns-form-field label="Puede contener trazas">
-      <ns-chip-group formControlName="alergenosTrazas" [opciones]="alergenos" multiple />
-    </ns-form-field>
-  </fieldset>
+      <div class="ns-af__subtitulo">
+        <span>Detalle nutricional</span>
+        <span class="ns-af__etiqueta">Opcional</span>
+      </div>
+      <div class="ns-af__fila ns-af__fila--detalle">
+        <ns-form-field label="de los cuales azúcares">
+          <ns-quantity-input formControlName="azucares100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+        </ns-form-field>
+        <ns-form-field label="de las cuales saturadas">
+          <ns-quantity-input formControlName="saturadas100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+        </ns-form-field>
+        <ns-form-field label="Fibra">
+          <ns-quantity-input formControlName="fibra100" [min]="0" [max]="100" [decimales]="1" unit="g" />
+        </ns-form-field>
+        <ns-form-field label="Sal">
+          <ns-quantity-input formControlName="sal100" [min]="0" [max]="100" [decimales]="2" [step]="0.1" unit="g" />
+        </ns-form-field>
+      </div>
+      @for (aviso of avisos(); track aviso) {
+        <ns-alert type="warning">{{ aviso }}</ns-alert>
+      }
+    </fieldset>
 
-  <fieldset class="ns-af__grupo">
-    <legend class="ns-af__leyenda">Lactosa y dietas</legend>
-    <ns-checkbox formControlName="contieneLactosa">Contiene lactosa</ns-checkbox>
-    <p class="ns-af__ayuda">Marcar «Apto para veganos» marca también vegetariano y pescetariano.</p>
-    <ns-checkbox formControlName="aptoVegano">Apto para veganos</ns-checkbox>
-    <ns-checkbox formControlName="aptoVegetariano">Apto para vegetarianos</ns-checkbox>
-    <ns-checkbox formControlName="aptoPescetariano">Apto para pescetarianos</ns-checkbox>
-  </fieldset>
+    <!-- 3 · Alérgenos: «Contiene» y «Trazas» en pestañas, con un resumen siempre visible -->
+    <fieldset class="ns-af__bloque">
+      <legend class="ns-af__cabecera">
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="shield-check" [size]="18"></svg></span>
+        <span class="ns-af__titulo">Alérgenos</span>
+      </legend>
+      <p class="ns-af__ayuda">Marca solo los que declara la etiqueta. Si no tiene ninguno, déjalo vacío.</p>
+
+      <div class="ns-af__pestanas" role="tablist" aria-label="Tipo de declaración">
+        @for (p of ['contiene', 'trazas']; track p) {
+          @let activa = pestanaAlergenos() === p;
+          @let n = p === 'contiene' ? numContiene() : numTrazas();
+          <button
+            type="button"
+            role="tab"
+            class="ns-af__pestana"
+            [class.ns-af__pestana--activa]="activa"
+            [class.ns-af__pestana--trazas]="p === 'trazas'"
+            [id]="idAlergenos + '-' + p"
+            [attr.aria-selected]="activa"
+            [attr.aria-controls]="idAlergenos + '-panel-' + p"
+            [attr.tabindex]="activa ? 0 : -1"
+            (click)="pestanaAlergenos.set($any(p))"
+            (keydown)="alTeclearPestana($event)"
+          >
+            <svg [lucideIcon]="p === 'contiene' ? 'circle-check' : 'circle-dot'" [size]="16" aria-hidden="true"></svg>
+            {{ p === 'contiene' ? 'Contiene' : 'Puede contener trazas' }}
+            @if (n) {
+              <span class="ns-af__contador ns-tnum">{{ n }}<span class="ns-sr-only"> marcados</span></span>
+            }
+          </button>
+        }
+      </div>
+
+      <div
+        class="ns-af__panel-alergenos"
+        role="tabpanel"
+        [id]="idAlergenos + '-panel-contiene'"
+        [attr.aria-labelledby]="idAlergenos + '-contiene'"
+        [hidden]="pestanaAlergenos() !== 'contiene'"
+      >
+        <ns-form-field label="Contiene">
+          <ns-chip-group formControlName="alergenosContiene" [opciones]="alergenos" multiple />
+        </ns-form-field>
+      </div>
+      <div
+        class="ns-af__panel-alergenos ns-af__panel-alergenos--trazas"
+        role="tabpanel"
+        [id]="idAlergenos + '-panel-trazas'"
+        [attr.aria-labelledby]="idAlergenos + '-trazas'"
+        [hidden]="pestanaAlergenos() !== 'trazas'"
+      >
+        <ns-form-field label="Puede contener trazas">
+          <ns-chip-group formControlName="alergenosTrazas" [opciones]="alergenos" multiple />
+        </ns-form-field>
+      </div>
+
+      <div class="ns-af__resumen" aria-live="polite">
+        @if (resumenAlergenos().contiene || resumenAlergenos().trazas) {
+          @if (resumenAlergenos().contiene) {
+            <p class="ns-af__resumen-linea">
+              <span class="ns-af__resumen-tipo">Contiene</span>{{ resumenAlergenos().contiene }}
+            </p>
+          }
+          @if (resumenAlergenos().trazas) {
+            <p class="ns-af__resumen-linea ns-af__resumen-linea--trazas">
+              <span class="ns-af__resumen-tipo">Trazas</span>{{ resumenAlergenos().trazas }}
+            </p>
+          }
+        } @else {
+          <p class="ns-af__resumen-linea ns-af__resumen-linea--vacio">
+            <svg lucideIcon="shield-check" [size]="16" aria-hidden="true"></svg>
+            Sin alérgenos declarados
+          </p>
+        }
+      </div>
+    </fieldset>
+
+    <!-- 4 · Información adicional -->
+    <div class="ns-af__columna">
+      <fieldset class="ns-af__bloque" formArrayName="porciones">
+        <legend class="ns-af__cabecera">
+          <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="scale" [size]="18"></svg></span>
+          <span class="ns-af__titulo">Porciones caseras</span>
+        </legend>
+        <p class="ns-af__ayuda">Medidas que usas en casa, p. ej. «1 cucharada = 10 g». Hasta {{ maxPorciones }}.</p>
+        @for (porcion of form.controls.porciones.controls; track porcion; let i = $index) {
+          <div class="ns-af__porcion" [formGroupName]="i">
+            <ns-form-field label="Nombre de la porción" obligatorio>
+              <input nsInput type="text" formControlName="nombre" maxlength="40" placeholder="p. ej. cucharada" />
+            </ns-form-field>
+            <ns-form-field [label]="'Equivale a (' + unidad() + ')'" obligatorio>
+              <ns-quantity-input
+                formControlName="gramos"
+                [min]="0"
+                [max]="5000"
+                [step]="5"
+                [decimales]="1"
+                [unit]="unidad()"
+              />
+            </ns-form-field>
+            <button
+              type="button"
+              class="ns-af__quitar"
+              [attr.aria-label]="'Quitar la porción ' + (porcion.value.nombre || i + 1)"
+              (click)="quitarPorcion(i)"
+            >
+              <svg lucideIcon="trash" [size]="18" aria-hidden="true"></svg>
+            </button>
+          </div>
+        }
+        @if (form.controls.porciones.length < maxPorciones) {
+          <button type="button" class="ns-af__anadir" (click)="anadirPorcion()">
+            <svg lucideIcon="plus" [size]="18" aria-hidden="true"></svg>
+            Añadir porción
+          </button>
+        }
+      </fieldset>
+
+      <fieldset class="ns-af__bloque">
+        <legend class="ns-af__cabecera">
+          <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="leaf" [size]="18"></svg></span>
+          <span class="ns-af__titulo">Lactosa y dietas</span>
+        </legend>
+
+        <p class="ns-af__grupo-titulo">Intolerancias</p>
+        <div class="ns-af__opciones">
+          <ns-checkbox class="ns-af__opcion ns-af__opcion--aviso" formControlName="contieneLactosa">
+            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="milk" [size]="18"></svg></span>
+            <span class="ns-af__opcion-textos">
+              <span class="ns-af__opcion-titulo">Contiene lactosa</span>
+              <span class="ns-af__opcion-detalle">Lleva leche o derivados con lactosa</span>
+            </span>
+          </ns-checkbox>
+        </div>
+
+        <p class="ns-af__grupo-titulo">Dietas compatibles</p>
+        <div class="ns-af__opciones">
+          <ns-checkbox class="ns-af__opcion" formControlName="aptoVegano">
+            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="vegan" [size]="18"></svg></span>
+            <span class="ns-af__opcion-textos">
+              <span class="ns-af__opcion-titulo">Apto para veganos</span>
+              <span class="ns-af__opcion-detalle">Sin nada de origen animal</span>
+            </span>
+          </ns-checkbox>
+          <ns-checkbox class="ns-af__opcion" formControlName="aptoVegetariano">
+            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="salad" [size]="18"></svg></span>
+            <span class="ns-af__opcion-textos">
+              <span class="ns-af__opcion-titulo">Apto para vegetarianos</span>
+              <span class="ns-af__opcion-detalle">Sin carne ni pescado</span>
+            </span>
+          </ns-checkbox>
+          <ns-checkbox class="ns-af__opcion" formControlName="aptoPescetariano">
+            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="fish" [size]="18"></svg></span>
+            <span class="ns-af__opcion-textos">
+              <span class="ns-af__opcion-titulo">Apto para pescetarianos</span>
+              <span class="ns-af__opcion-detalle">Sin carne; puede llevar pescado</span>
+            </span>
+          </ns-checkbox>
+        </div>
+        <p class="ns-af__nota">
+          <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+          «Apto para veganos» marca también vegetariano y pescetariano.
+        </p>
+      </fieldset>
+    </div>
+  </div>
 </form>

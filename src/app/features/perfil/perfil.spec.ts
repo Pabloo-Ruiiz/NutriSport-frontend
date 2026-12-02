@@ -241,22 +241,60 @@ describe('PerfilComponent', () => {
     expect(raiz().querySelector('ns-alert.ns-alert--error')?.textContent).toContain('«Deporte»');
   });
 
-  it('"Volver al cálculo automático" pide confirmación y hace DELETE', async () => {
-    await crear({ ...OBJETIVOS, manuales: true });
+  it('cambiar de pestaña con cambios pregunta: cancelar se queda; aceptar descarta y cambia', async () => {
+    await crear();
     const confirmar = vi.spyOn(TestBed.inject(NsConfirmService), 'confirmar');
-    const boton = () =>
-      [...raiz().querySelectorAll<HTMLButtonElement>('app-tarjeta-objetivos button')].find((b) =>
-        b.textContent?.includes('Volver al cálculo'),
-      )!;
+    const peso = componente().form.controls.sobreTi.controls.pesoKg;
+    peso.setValue(80);
+    peso.markAsDirty();
+    await esperar();
+    const pestana = (texto: string) =>
+      [...raiz().querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent?.trim() === texto)!;
+    const activa = () => raiz().querySelector('[role=tab][aria-selected=true]')?.textContent?.trim();
+    expect(pestana('Datos físicos').classList).toContain('ns-perfil__pestana--sucia');
 
     confirmar.mockResolvedValueOnce(false);
-    boton().click();
+    pestana('Deporte').click();
     await esperar();
-    http.expectNone('/api/v1/perfil/objetivos/manuales');
+    expect(confirmar.mock.calls[0][0]).toMatchObject({ textoConfirmar: 'Descartar y cambiar' });
+    expect(activa()).toBe('Datos físicos');
+    expect(peso.value).toBe(80);
 
     confirmar.mockResolvedValueOnce(true);
-    boton().click();
+    pestana('Deporte').click();
     await esperar();
+    expect(activa()).toBe('Deporte');
+    expect(peso.value).toBe(72.5);
+    expect(componente().tieneCambiosSinGuardar()).toBe(false);
+
+    // Sin cambios, cambia sin preguntar.
+    pestana('Alimentación').click();
+    await esperar();
+    expect(confirmar).toHaveBeenCalledTimes(2);
+    expect(activa()).toBe('Alimentación');
+  });
+
+  it('"Automático" pide confirmación en su diálogo y hace DELETE', async () => {
+    await crear({ ...OBJETIVOS, manuales: true });
+    const automatico = () =>
+      [...raiz().querySelectorAll<HTMLButtonElement>('app-tarjeta-objetivos [role=radio]')].find((b) =>
+        b.textContent?.includes('Automático'),
+      )!;
+    const enDialogo = async (texto: string) => {
+      await esperar();
+      const dialogo = document.querySelector('app-volver-calculo-dialog')!;
+      expect(dialogo.textContent).toContain('Perderás las cifras que fijaste a mano');
+      [...dialogo.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === texto)!.click();
+      await esperar();
+    };
+
+    automatico().click();
+    await enDialogo('Cancelar');
+    http.expectNone('/api/v1/perfil/objetivos/manuales');
+    expect(automatico().getAttribute('aria-checked')).toBe('false');
+
+    automatico().click();
+    await enDialogo('Volver al cálculo');
     http.expectOne({ method: 'DELETE', url: '/api/v1/perfil/objetivos/manuales' }).flush(OBJETIVOS);
     await esperar();
     expect(raiz().querySelector('app-tarjeta-objetivos')?.textContent).not.toContain('Manuales');

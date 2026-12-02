@@ -9,8 +9,8 @@
   padding: var(--ns-space-5);
   border: 1px solid var(--ns-border);
   border-radius: var(--ns-radius-xl);
-  // Ghost Card: transparente, definida solo por la línea fina (sin sombra).
-  background: transparent;
+  // Superficie diferenciada del lienzo (casi negra con matiz verde) y línea fina; sin sombra.
+  background: var(--ns-surface);
   color: var(--ns-text);
   text-align: start;
 }
@@ -81,8 +81,8 @@
 }
 
 :host(.ns-card--interactive:hover:not(:disabled)) {
-  border-color: var(--ns-border-strong);
-  background: var(--ns-surface-muted);
+  border-color: var(--ns-brand-border);
+  background: color-mix(in srgb, var(--ns-surface) 92%, var(--ns-brand));
 }
 
 :host(.ns-card--interactive:focus-visible) {

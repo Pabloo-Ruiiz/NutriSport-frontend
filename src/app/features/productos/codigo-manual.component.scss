@@ -1,9 +1,91 @@
-form {
+// Código de barras introducido a mano. Solo tokens --ns-*.
+@use '../../shared/ui/form/campo';
+
+.cm {
   display: grid;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-2);
 }
-p {
-  margin: 0;
+
+.cm__etiqueta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
   color: var(--ns-text-secondary);
-  font-size: 0.875rem;
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cm__rango {
+  color: var(--ns-text-tertiary);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cm__caja {
+  position: relative;
+}
+
+.cm__icono {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+// Caja base de nsInput (ns-form-field no está en la página para cargarla) y su estado de error.
+.cm__input {
+  @include campo.caja;
+  height: 54px;
+  padding-left: 52px;
+  border-color: var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.6);
+  font:
+    700 1.0625rem/1.5rem ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    monospace;
+  letter-spacing: 0.08em;
+
+  &::placeholder {
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  &:hover:not(:focus) {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:focus {
+    border-color: var(--ns-brand);
+  }
+}
+
+.cm__input.ns-input--error {
+  @include campo.caja-error;
+}
+
+.cm__ayuda {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0 0 var(--ns-space-1);
+  color: var(--ns-text-tertiary);
+  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+.cm__ayuda--error {
+  color: var(--ns-error);
+  font-weight: 600;
 }

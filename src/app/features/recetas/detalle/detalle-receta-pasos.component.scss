@@ -1,0 +1,191 @@
+// Detalle de receta: pasos numerados (marcables mientras se cocina), relacionadas y atribución. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+.pasos__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+}
+
+.pasos__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.pasos__icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.pasos__contador {
+  padding: 1px 8px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.75rem/1.125rem var(--ns-font-body);
+}
+
+.pasos__ayuda,
+.pasos__vacio {
+  margin: 4px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.pasos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.pasos__paso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+  width: 100%;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.4);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ns-brand);
+    outline-offset: 2px;
+  }
+}
+
+.pasos__numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.875rem/1 var(--ns-font-display);
+}
+
+// Texto grande y con aire: se lee de lejos mientras se cocina.
+.pasos__texto {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+  color: var(--ns-text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+
+  @include bp.down(sm) {
+    font-size: 1rem;
+  }
+}
+
+.pasos__paso--hecho .pasos__paso {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+
+  .pasos__numero {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+  }
+
+  .pasos__texto {
+    color: var(--ns-text-tertiary);
+  }
+}
+
+/* ---------- Relacionadas ---------- */
+
+.relacionadas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
+
+.relacionadas__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  font: 700 1.125rem/1.5rem var(--ns-font-display);
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.atribucion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-1);
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--ns-brand);
+  }
+
+  a {
+    color: var(--ns-brand);
+  }
+}
+
+@include m.reduced-motion {
+  .pasos__paso {
+    transition: none;
+  }
+}

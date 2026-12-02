@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { Router } from '@angular/router';
 import { Observable, Subscription, catchError, finalize, forkJoin, of, shareReplay, tap } from 'rxjs';
 
-import { LayoutService } from '@core/layout/layout.service';
 import { AuthService } from '@core/services/auth.service';
 import type {
   ComidaPendienteResponse,
@@ -17,7 +16,7 @@ import { PerfilService } from '@core/services/perfil.service';
 import { SeguimientoService } from '@core/services/seguimiento.service';
 import { type ApiError, aApiError } from '@core/util/api-error';
 import { hoyLocal, lunesDeLaSemana, rangoDias, sumarDias } from '@core/util/fechas';
-import { formatearFecha } from '@shared/pipes/formato';
+import { formatearFecha, formatearNumero } from '@shared/pipes/formato';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
@@ -38,7 +37,6 @@ import {
 import { ComidasHoyComponent } from './componentes/comidas-hoy.component';
 import { EntrenamientoHoyComponent } from './componentes/entrenamiento-hoy.component';
 import { GraficoSemanaComponent } from './componentes/grafico-semana.component';
-import { PatronDetectadoComponent } from './componentes/patron-detectado.component';
 import { TarjetaEnergiaComponent } from './componentes/tarjeta-energia.component';
 import { TarjetaMacroComponent } from './componentes/tarjeta-macro.component';
 import { TarjetaPesoComponent } from './componentes/tarjeta-peso.component';
@@ -57,7 +55,7 @@ type Estado = 'cargando' | 'error' | 'listo';
  * gráfico semanal, el resumen de cada día de la semana (ver GraficoSemanaComponent): da el
  * objetivo REAL de cada día (cambia con los entrenamientos), lo consumido y si hubo entreno. Se
  * guardan en caché por fecha: cambiar de día dentro de la misma semana no repite peticiones.
- * El peso lo carga su tarjeta, y el insight más reciente, la de "Patrón detectado".
+ * El peso lo carga su tarjeta.
  */
 @Component({
   selector: 'app-dashboard',
@@ -69,7 +67,6 @@ type Estado = 'cargando' | 'error' | 'listo';
     NsButtonComponent,
     NsDateStripComponent,
     NsSkeletonComponent,
-    PatronDetectadoComponent,
     TarjetaEnergiaComponent,
     TarjetaMacroComponent,
     TarjetaPesoComponent,
@@ -92,8 +89,6 @@ export class DashboardComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly perfilService = inject(PerfilService);
-  /** En móvil las macros son un carrusel: se hace enfocable para desplazarlo con el teclado. */
-  protected readonly layout = inject(LayoutService);
 
   protected readonly hoy = hoyLocal();
   protected readonly maxFecha = sumarDias(this.hoy, 1);
@@ -128,6 +123,23 @@ export class DashboardComponent {
   });
   /** A dónde vuelve el registro de comidas. */
   protected readonly volver = computed(() => (this.esHoy() ? '/inicio' : `/inicio?fecha=${this.dia()}`));
+  /**
+   * Frase de estado del héroe a partir del resumen: lo que queda (o lo que se ha pasado) y cuántas
+   * comidas lleva el día. Vacía mientras carga.
+   */
+  protected readonly estadoDia = computed(() => {
+    const r = this.resumen();
+    if (this.estado() !== 'listo' || !r) return null;
+    const n = r.comidas.length;
+    const comidas = n === 0 ? 'sin comidas registradas' : n === 1 ? '1 comida registrada' : `${n} comidas registradas`;
+    const exceso = Math.max(0, r.excesoKcal ?? 0);
+    if (exceso > 0) return { cifra: `+${formatearNumero(exceso)} kcal`, texto: 'sobre tu objetivo', comidas };
+    return {
+      cifra: `${formatearNumero(Math.max(0, r.restante.kcal))} kcal`,
+      texto: this.esHoy() ? 'disponibles hoy' : 'disponibles ese día',
+      comidas,
+    };
+  });
 
   protected readonly estado = signal<Estado>('cargando');
   protected readonly error = signal<string | null>(null);
@@ -280,7 +292,7 @@ export class DashboardComponent {
     this.dialogos
       .open<DuplicarComidaDialogComponent, RegistroComidaResponse, DuplicarComidaData>(DuplicarComidaDialogComponent, {
         titulo: 'Duplicar comida',
-        size: 'sm',
+        size: 'md',
         data: { comida },
       })
       .closed.subscribe((nueva) => {

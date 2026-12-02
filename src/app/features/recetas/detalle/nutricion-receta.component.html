@@ -2,20 +2,37 @@
 <section class="bloque" aria-labelledby="titulo-nutricion">
   <header class="cabecera">
     <div>
-      <div id="titulo-nutricion" role="heading" [attr.aria-level]="nivelTitulo()" class="ns-text-card-title">
-        Nutrición calculada
+      <div id="titulo-nutricion" role="heading" [attr.aria-level]="nivelTitulo()" class="titulo">
+        <span class="titulo__icono" aria-hidden="true"><svg lucideIcon="flame" [size]="16"></svg></span>
+        Nutrición por ración
       </div>
-      <p class="ns-text-body-sm ns-text-secondary">{{ subtitulo() }}</p>
+      <p class="ayuda">{{ subtitulo() }}</p>
     </div>
     <ns-calc-status [estado]="r.estadoNutricional" [completitud]="completitud()" />
   </header>
 
   @if (cifras(); as lista) {
+    @let kcal = lista[0];
+    @let macros = lista.slice(1);
+    <div class="energia cifra--kcal">
+      <div class="energia__cifra">
+        <span class="energia__valor ns-tnum">{{ kcal.valor }}</span>
+        <span class="energia__unidad">kcal <span>por ración</span></span>
+      </div>
+      <div class="reparto" aria-hidden="true">
+        @for (c of macros; track c.clave) {
+          <span [class]="'reparto__tramo reparto__tramo--' + c.clave" [style.flex-grow]="c.pct || 0"></span>
+        }
+      </div>
+      <p class="energia__nota">Reparto de la energía entre proteínas, hidratos y grasas</p>
+    </div>
     <ul class="cifras" role="list">
-      @for (c of lista; track c.clave) {
+      @for (c of macros; track c.clave) {
         <li [class]="'cifra cifra--' + c.clave">
+          <span class="cifra__etiqueta">{{ c.etiqueta }}</span>
           <span class="cifra__valor ns-tnum">{{ c.valor }}</span>
-          <span class="cifra__etiqueta ns-text-caption">{{ c.etiqueta }}</span>
+          <span class="cifra__barra" aria-hidden="true"><span [style.width.%]="c.pct"></span></span>
+          <span class="cifra__pct ns-tnum">{{ c.pct }} % de la energía</span>
         </li>
       }
     </ul>
@@ -23,58 +40,74 @@
       <p class="ns-sr-only">Las cifras son aproximadas.</p>
     }
   } @else {
-    <p class="sin-cifras ns-text-body-sm">
-      Sin totales por ración: faltan datos de algunos ingredientes. No se puede registrar ni añadir al plan.
-    </p>
-  }
-
-  @if (completitud() !== null) {
-    <div class="completitud">
-      <div class="completitud__fila ns-text-body-sm">
-        <span>Completitud del cálculo</span>
-        <strong class="ns-tnum">{{ completitud() }} % de la masa</strong>
+    <div class="sin-cifras" role="status">
+      <span class="sin-cifras__icono" aria-hidden="true"><svg lucideIcon="circle-dashed" [size]="22"></svg></span>
+      <div>
+        <p class="sin-cifras__titulo">Sin totales por ración</p>
+        <p class="sin-cifras__texto">
+          Faltan datos de algunos ingredientes, así que no podemos darte cifras fiables. No se puede registrar ni añadir
+          al plan.
+        </p>
       </div>
-      <ns-progress-bar
-        [value]="completitud() ?? 0"
-        [max]="100"
-        [color]="r.estadoNutricional === 'COMPLETO' ? 'success' : 'warning'"
-        etiqueta="Completitud del cálculo"
-        unidad="%"
-      />
-      <p class="ns-text-caption ns-text-secondary">{{ resueltos() }}</p>
     </div>
   }
 
-  <div class="compatibilidad">
-    @if (r.compatible) {
-      <ns-badge variant="success" icon="shield-check">Compatible con tus restricciones</ns-badge>
-    } @else {
-      <ns-badge variant="warning" icon="shield-check">No compatible con tus restricciones</ns-badge>
+  <!-- El cálculo, en lenguaje claro -->
+  <div class="calculo">
+    <p class="calculo__texto">
+      <svg [lucideIcon]="iconoCalculo()" [size]="16" aria-hidden="true"></svg>
+      {{ explicacion() }}
+    </p>
+    @if (completitud() !== null) {
+      <div class="completitud">
+        <div class="completitud__fila">
+          <span>{{ resueltos() }}</span>
+          <strong class="ns-tnum">{{ completitud() }} % del peso</strong>
+        </div>
+        <ns-progress-bar
+          [value]="completitud() ?? 0"
+          [max]="100"
+          [color]="r.estadoNutricional === 'COMPLETO' ? 'success' : 'warning'"
+          etiqueta="Parte de la receta con datos"
+          unidad="%"
+        />
+      </div>
     }
+    <button nsButton type="button" variant="ghost" size="sm" icon="list" aria-haspopup="dialog" (click)="verDesglose()">
+      Ver cómo se calcula
+    </button>
   </div>
 
   <ns-disclaimer context="receta" />
-
-  <button
-    nsButton
-    type="button"
-    variant="secondary"
-    size="sm"
-    icon="list"
-    aria-haspopup="dialog"
-    (click)="verDesglose()"
-  >
-    Ver cómo se calcula
-  </button>
 </section>
 
 <section class="bloque" aria-labelledby="titulo-alergenos">
   <div>
-    <div id="titulo-alergenos" role="heading" [attr.aria-level]="nivelTitulo()" class="ns-text-card-title">
-      Alérgenos
+    <div id="titulo-alergenos" role="heading" [attr.aria-level]="nivelTitulo()" class="titulo">
+      <span class="titulo__icono" aria-hidden="true"><svg lucideIcon="shield-check" [size]="16"></svg></span>
+      Alérgenos y compatibilidad
     </div>
-    <p class="ns-text-body-sm ns-text-secondary">Derivados de los ingredientes emparejados</p>
+    <p class="ayuda">Según los ingredientes de la receta y tus restricciones.</p>
   </div>
+
+  <div class="compatibilidad" [class.compatibilidad--no]="!r.compatible">
+    <span class="compatibilidad__icono" aria-hidden="true">
+      <svg [lucideIcon]="r.compatible ? 'circle-check' : 'triangle-exclamation-point'" [size]="18"></svg>
+    </span>
+    <div>
+      <p class="compatibilidad__titulo">
+        {{ r.compatible ? 'Compatible con tus restricciones' : 'No compatible con tus restricciones' }}
+      </p>
+      <p class="compatibilidad__texto">
+        {{
+          r.compatible
+            ? 'Respeta tus alergias, intolerancias y dieta.'
+            : 'Lleva algo que tienes restringido: no se puede registrar ni añadir al plan.'
+        }}
+      </p>
+    </div>
+  </div>
+
   <ns-allergen-list [contiene]="alergenos()" [revisados]="true" />
   @if (!r.alergenosVerificados) {
     <ns-alert type="warning" titulo="Alérgenos sin verificar">

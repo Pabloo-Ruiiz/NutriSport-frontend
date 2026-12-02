@@ -24,6 +24,14 @@ export const TOKENS = {
   textSecondary: '#C6C6C6', // --ns-text-secondary (Pale Mist)
   textTertiary: '#999999', // --ns-text-tertiary (Fog)
 
+  /* Marca (verde corporativo) para gráficos */
+  marca: '#32D583', // --ns-brand (--ns-leaf-light)
+  marcaFuerte: '#0B9A5D', // --ns-brand-strong (--ns-leaf)
+  panelMarca: '#0A1712', // --ns-brand-surface-raised (--ns-leaf-ink-raised): fondo del tooltip verde
+  bordeMarca: 'rgba(50, 213, 131, 0.35)', // borde verde del tooltip
+  guia: 'rgba(120, 214, 168, 0.12)', // --ns-border-tinted aprox.: líneas guía de los ejes
+  sinRegistro: 'rgba(120, 214, 168, 0.07)', // banda de los periodos sin registros
+
   /* Estados */
   success: '#47CD89', // --ns-success
   warning: '#FDB022', // --ns-warning

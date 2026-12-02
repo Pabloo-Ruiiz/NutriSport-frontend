@@ -48,13 +48,12 @@ let siguienteId = 0;
         <span class="ns-sr-only">{{ producto().comprado ? 'Comprado: ' : 'Marcar como comprado: ' }}</span>
         <span class="info">
           <span class="nombre">{{ producto().nombre }}</span>
-          <span class="cantidad ns-tnum">{{ cantidad() }}</span>
+          @if (producto().manual) {
+            <ns-badge class="manual">Manual</ns-badge>
+          }
         </span>
+        <span class="cantidad ns-tnum">{{ cantidad() }}</span>
       </label>
-
-      @if (producto().manual) {
-        <ns-badge class="manual">Manual</ns-badge>
-      }
 
       <div class="acciones">
         @if (producto().desglose.length > 0) {
@@ -120,142 +119,8 @@ let siguienteId = 0;
       </form>
     }
   `,
-  styles: `
-    :host {
-      display: block;
-      border-bottom: 1px solid var(--ns-border);
-    }
-    :host(:last-child) {
-      border-bottom: 0;
-    }
-    .fila {
-      display: flex;
-      align-items: center;
-      gap: var(--ns-space-2);
-      min-height: 56px;
-      padding: var(--ns-space-1) 0;
-    }
-    .casilla {
-      position: relative;
-      display: flex;
-      flex: 1;
-      align-items: center;
-      gap: var(--ns-space-3);
-      min-width: 0;
-      min-height: 48px;
-      cursor: pointer;
-    }
-    .casilla__nativo {
-      flex-shrink: 0;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      margin: 0;
-      border: 2px solid var(--ns-border-input);
-      border-radius: var(--ns-radius-sm);
-      background: var(--ns-surface);
-      cursor: inherit;
-      transition:
-        background-color var(--ns-duration-fast) var(--ns-ease-out),
-        border-color var(--ns-duration-fast) var(--ns-ease-out);
-
-      &:checked {
-        border-color: var(--ns-accent);
-        background: var(--ns-accent);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--ns-focus-ring);
-        outline-offset: 2px;
-      }
-    }
-    .casilla__check {
-      position: absolute;
-      left: 4px;
-      color: var(--ns-text-on-accent);
-      pointer-events: none;
-      opacity: 0;
-    }
-    .casilla__nativo:checked ~ .casilla__check {
-      opacity: 1;
-    }
-    .info {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .nombre {
-      color: var(--ns-text);
-      font-weight: 500;
-      overflow-wrap: anywhere;
-    }
-    .cantidad {
-      color: var(--ns-text-secondary);
-      font-size: 0.875rem;
-    }
-    :host(.comprado) .nombre {
-      color: var(--ns-text-tertiary);
-      text-decoration: line-through;
-    }
-    .manual {
-      flex-shrink: 0;
-    }
-    .acciones {
-      display: flex;
-      flex-shrink: 0;
-    }
-    .icono {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      border: 0;
-      border-radius: var(--ns-radius-md);
-      background: transparent;
-      color: var(--ns-text-secondary);
-      cursor: pointer;
-
-      &:hover:not(:disabled) {
-        background: var(--ns-surface-muted);
-        color: var(--ns-text);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--ns-focus-ring);
-        outline-offset: 2px;
-      }
-      &:disabled {
-        cursor: not-allowed;
-        opacity: 0.5;
-      }
-    }
-    .icono--peligro:hover:not(:disabled) {
-      color: var(--ns-error);
-    }
-    .girado {
-      transform: rotate(180deg);
-    }
-    .desglose {
-      margin: 0 0 var(--ns-space-3) calc(24px + var(--ns-space-3));
-    }
-    .edicion {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--ns-space-2);
-      margin: 0 0 var(--ns-space-3) calc(24px + var(--ns-space-3));
-
-      ns-quantity-input {
-        width: 180px;
-      }
-      ns-select {
-        width: 110px;
-      }
-    }
-    .edicion__botones {
-      display: flex;
-      gap: var(--ns-space-2);
-    }
-  `,
-  host: { '[class.comprado]': 'producto().comprado' },
+  styleUrl: './producto-compra-item.component.scss',
+  host: { '[class.comprado]': 'producto().comprado', '[class.ocupado]': 'ocupado()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductoCompraItemComponent {

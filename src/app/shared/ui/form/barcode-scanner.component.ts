@@ -8,6 +8,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
+
 import { NsButtonComponent } from '../button/button.component';
 
 export type ErrorEscaner = 'permiso-denegado' | 'sin-camara' | 'no-soportado';
@@ -20,9 +22,15 @@ interface ConstructorDetector {
 }
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
 
+/**
+ * Escáner de códigos de barras con la cámara trasera: BarcodeDetector nativo si admite EAN-13,
+ * EAN-8, UPC-A y UPC-E; si no, ZXing. Vista con marco de escaneo (esquinas verdes, línea que barre
+ * y el resto oscurecido), "Activando la cámara…" mientras arranca y la linterna si la pista la
+ * admite. Emite `detectado` una sola vez (y libera la cámara) o `error`.
+ */
 @Component({
   selector: 'ns-barcode-scanner',
-  imports: [NsButtonComponent],
+  imports: [LucideDynamicIcon, NsButtonComponent],
   templateUrl: './barcode-scanner.component.html',
   styleUrl: './barcode-scanner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +41,8 @@ export class NsBarcodeScannerComponent implements OnDestroy {
   protected readonly conLinterna = signal(false);
   protected readonly linterna = signal(false);
   protected readonly avisoLinterna = signal('');
+  /** La imagen de la cámara ya se ve (mientras tanto, "Activando la cámara…"). */
+  protected readonly iniciada = signal(false);
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private flujo: MediaStream | null = null;
   private controles: { stop(): void } | null = null;
@@ -63,6 +73,7 @@ export class NsBarcodeScannerComponent implements OnDestroy {
       video.srcObject = flujo;
       await video.play();
       if (!this.activo) return;
+      this.iniciada.set(true);
       const Constructor = (window as Window & { BarcodeDetector?: ConstructorDetector }).BarcodeDetector;
       let detector: DetectorCodigos | null = null;
       if (Constructor) {

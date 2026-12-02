@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideDynamicIcon } from '@lucide/angular';
+
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsInputDirective } from '@shared/ui/form/input.directive';
 import { idUnico } from '@shared/ui/form/control-campo';
 
 @Component({
   selector: 'app-codigo-manual',
-  imports: [ReactiveFormsModule, NsButtonComponent, NsInputDirective],
+  imports: [ReactiveFormsModule, LucideDynamicIcon, NsButtonComponent, NsInputDirective],
   templateUrl: './codigo-manual.component.html',
   styleUrl: './codigo-manual.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

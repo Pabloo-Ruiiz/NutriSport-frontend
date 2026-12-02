@@ -44,10 +44,10 @@ interface ListaCargada {
 }
 
 const PESTANAS: NsOpcion<Pestana>[] = [
-  { valor: 'resultados', etiqueta: 'Resultados' },
-  { valor: 'recientes', etiqueta: 'Recientes' },
-  { valor: 'frecuentes', etiqueta: 'Frecuentes' },
-  { valor: 'mis', etiqueta: 'Mis alimentos' },
+  { valor: 'resultados', etiqueta: 'Resultados', icono: 'search' },
+  { valor: 'recientes', etiqueta: 'Recientes', icono: 'clock' },
+  { valor: 'frecuentes', etiqueta: 'Frecuentes', icono: 'flame' },
+  { valor: 'mis', etiqueta: 'Mis alimentos', icono: 'user' },
 ];
 
 /**
@@ -79,7 +79,8 @@ const PESTANAS: NsOpcion<Pestana>[] = [
     NsTabPanelDirective,
   ],
   templateUrl: './buscador-alimentos.component.html',
-  styleUrl: './buscador-alimentos.component.scss',
+  // Dos hojas: filas y lista (común) y, aparte, el campo, la barra de listas y los estados del modo lista.
+  styleUrls: ['./buscador-alimentos.component.scss', './buscador-lista.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuscadorAlimentosComponent {
@@ -101,7 +102,9 @@ export class BuscadorAlimentosComponent {
 
   // ---- Modo lista
   protected readonly pestanas = computed(() =>
-    this.conProductos() ? [...PESTANAS, { valor: 'productos', etiqueta: 'Productos' }] : PESTANAS,
+    this.conProductos()
+      ? [...PESTANAS, { valor: 'productos', etiqueta: 'Productos', icono: 'scan-barcode' }]
+      : PESTANAS,
   );
   protected readonly pestana = signal<string | null>('resultados');
   protected readonly idCampo = idUnico('ns-buscador');
@@ -131,6 +134,13 @@ export class BuscadorAlimentosComponent {
     // Al escribir se ven los resultados (salvo si se está buscando en "Mis alimentos").
     if (texto.trim().length >= MIN_CARACTERES_BUSQUEDA && this.pestana() !== 'mis' && this.pestana() !== 'productos')
       this.pestana.set('resultados');
+  }
+
+  /** "Borrar búsqueda": vacía el campo, vuelve a la lista sin búsqueda y deja el foco en el campo. */
+  protected limpiar(campo: HTMLInputElement): void {
+    campo.value = '';
+    this.busqueda.escribir('');
+    campo.focus();
   }
 
   protected datosDe(clave: ListaRapida): ListaCargada {

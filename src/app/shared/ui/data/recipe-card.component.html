@@ -1,13 +1,9 @@
 @let r = receta();
-<article class="ns-recipe-card" [attr.aria-busy]="abriendo() || null">
+<article class="ns-recipe-card" [class.ns-recipe-card--favorita]="r.favorita" [attr.aria-busy]="abriendo() || null">
   <div class="ns-recipe-card__media">
-    @if (r.imagenUrl) {
-      <img class="ns-recipe-card__imagen" [src]="r.imagenUrl" [alt]="r.nombre" loading="lazy" decoding="async" />
-    } @else {
-      <div class="ns-recipe-card__sin-imagen">
-        <svg lucideIcon="utensils" [size]="32" aria-hidden="true"></svg>
-      </div>
-    }
+    <ns-recipe-image class="ns-recipe-card__imagen" [src]="r.imagenUrl" [nombre]="r.nombre" [categoria]="r.categoria" />
+    <span class="ns-recipe-card__velo" aria-hidden="true"></span>
+    <span class="ns-recipe-card__origen"><ns-source-badge [fuente]="r.origen" /></span>
     @if (abriendo()) {
       <div class="ns-recipe-card__abriendo">
         <ns-spinner [size]="24" etiqueta="Abriendo la receta" />
@@ -28,53 +24,66 @@
   </div>
 
   <div class="ns-recipe-card__cuerpo">
-    <div role="heading" [attr.aria-level]="nivelTitulo()" class="ns-recipe-card__titulo ns-text-card-title">
+    @if (meta()) {
+      <p class="ns-recipe-card__meta">{{ meta() }}</p>
+    }
+    <div role="heading" [attr.aria-level]="nivelTitulo()" class="ns-recipe-card__titulo">
       <button type="button" class="ns-recipe-card__abrir" [disabled]="abriendo()" (click)="abrir.emit()">
         {{ r.nombre }}
       </button>
     </div>
-    @if (meta()) {
-      <p class="ns-recipe-card__meta ns-text-body-sm ns-text-secondary">{{ meta() }}</p>
-    }
 
     <div class="ns-recipe-card__badges">
-      <ns-source-badge [fuente]="r.origen" />
-      <ns-calc-status [estado]="r.estadoNutricional" />
       @if (r.compatible) {
-        <ns-badge variant="success" icon="shield-check">Compatible</ns-badge>
+        <span class="ns-recipe-card__compat ns-recipe-card__compat--ok">
+          <svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>Compatible
+        </span>
       } @else {
-        <ns-badge variant="warning" icon="shield-check">No compatible con tus restricciones</ns-badge>
+        <span class="ns-recipe-card__compat ns-recipe-card__compat--no">
+          <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>No compatible con tus
+          restricciones
+        </span>
       }
+      <ns-calc-status [estado]="r.estadoNutricional" />
     </div>
 
     <div class="ns-recipe-card__pie">
       @if (cifras(); as c) {
         <p class="ns-recipe-card__cifras ns-tnum">
-          <span class="ns-recipe-card__kcal">
-            @if (aproximado()) {
-              <span aria-hidden="true">≈ </span><span class="ns-sr-only">aproximadamente </span>
-            }
-            {{ c.kcal }} kcal
+          <span class="ns-recipe-card__dato ns-recipe-card__kcal">
+            <span class="ns-recipe-card__valor">
+              @if (aproximado()) {
+                <span aria-hidden="true">≈ </span><span class="ns-sr-only">aproximadamente </span>
+              }
+              {{ c.kcal }}
+            </span>
+            <span class="ns-recipe-card__unidad">kcal</span>
           </span>
-          <span class="ns-recipe-card__separador" aria-hidden="true">·</span>
-          <span class="ns-recipe-card__proteina">
-            @if (aproximado()) {
-              <span aria-hidden="true">≈ </span><span class="ns-sr-only">aproximadamente </span>
-            }
-            {{ c.proteina }} g <abbr title="proteína">P</abbr>
+          <span class="ns-recipe-card__separador" aria-hidden="true"> · </span>
+          <span class="ns-recipe-card__dato ns-recipe-card__proteina">
+            <span class="ns-recipe-card__valor">
+              @if (aproximado()) {
+                <span aria-hidden="true">≈ </span><span class="ns-sr-only">aproximadamente </span>
+              }
+              {{ c.proteina }} g
+            </span>
+            <span class="ns-recipe-card__unidad">proteína</span>
           </span>
         </p>
-        <span class="ns-recipe-card__racion ns-text-caption ns-text-secondary">
+        <span class="ns-recipe-card__racion">
           por ración
           @if (deTheMealDb()) {
             <span aria-hidden="true">*</span><span class="ns-sr-only"> (raciones supuestas)</span>
           }
         </span>
       } @else if (estado() === 'INCOMPLETO') {
-        <p class="ns-text-body-sm ns-text-secondary">Sin cifras por ración</p>
+        <p class="ns-recipe-card__pendiente">Sin cifras por ración</p>
       } @else {
-        <p class="ns-text-body-sm ns-text-secondary">Cálculo pendiente · se calcula al abrir la receta</p>
-        <svg lucideIcon="chevron-right" [size]="16" aria-hidden="true"></svg>
+        <p class="ns-recipe-card__pendiente">
+          <svg lucideIcon="circle-dashed" [size]="14" aria-hidden="true"></svg>
+          Se calcula al abrir la receta
+        </p>
+        <svg class="ns-recipe-card__flecha" lucideIcon="chevron-right" [size]="16" aria-hidden="true"></svg>
       }
     </div>
   </div>

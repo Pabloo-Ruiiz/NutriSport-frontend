@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Observable } from 'rxjs';
 
@@ -25,7 +25,6 @@ import { hoyLocal, lunesDeLaSemana } from '@core/util/fechas';
 import { GenerarListaDialogComponent, type GenerarListaData } from '@features/compra/generar-lista-dialog.component';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
@@ -34,14 +33,20 @@ import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
 import { AnadirRecetaDrawerComponent } from './componentes/anadir-receta-drawer.component';
 import { DiaPlanificadorComponent } from './componentes/dia-planificador.component';
+import { ResumenDiaComponent } from './componentes/resumen-dia.component';
+import {
+  type AccionMenu,
+  AccionesMenuDialogComponent,
+  gruposAccionesMenu,
+} from './dialogos/acciones-menu-dialog.component';
 import { ResumenSemanaComponent } from './componentes/resumen-semana.component';
 import { WeekPlannerComponent } from './componentes/week-planner.component';
 import { DuplicarMenuDialogComponent, type DuplicarMenuData } from './dialogos/duplicar-menu-dialog.component';
 import { GenerarMenuDialogComponent, type GenerarMenuData } from './dialogos/generar-menu-dialog.component';
 import { RenombrarMenuDialogComponent, type RenombrarMenuData } from './dialogos/renombrar-menu-dialog.component';
-import { etiquetaSemana } from './planificador';
+import { type ColumnaSemana, etiquetaSemana } from './planificador';
 import { PlanificadorEditor } from './planificador-editor';
-import { PlanificadorStore } from './planificador.store';
+import { PlanificadorMemoria, PlanificadorStore } from './planificador.store';
 
 /** "AAAA-MM-DD" válida para ?semana= */
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -64,15 +69,16 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
     AnadirRecetaDrawerComponent,
     CdkMenu,
     CdkMenuItem,
+    RouterLink,
     CdkMenuTrigger,
     DiaPlanificadorComponent,
     FormsModule,
     LucideDynamicIcon,
     NsAlertComponent,
     NsButtonComponent,
-    NsEmptyStateComponent,
     NsSelectComponent,
     NsSkeletonComponent,
+    ResumenDiaComponent,
     ResumenSemanaComponent,
     WeekPlannerComponent,
   ],
@@ -87,6 +93,7 @@ export class PlanificadorComponent {
 
   private readonly router = inject(Router);
   protected readonly store = inject(PlanificadorStore);
+  private readonly memoria = inject(PlanificadorMemoria);
   protected readonly editor = inject(PlanificadorEditor);
   private readonly menusService = inject(MenusService);
   private readonly perfilService = inject(PerfilService);
@@ -123,6 +130,16 @@ export class PlanificadorComponent {
     },
   });
 
+  /** Columna del día elegido (resumen del día en ordenador). */
+  protected readonly columnaElegida = computed<ColumnaSemana>(() => {
+    const fecha = this.fechaDia();
+    return { fecha, dia: this.menu()?.dias.find((d) => d.fecha === fecha) ?? null };
+  });
+  protected readonly numeroComidas = computed(() => this.menu()?.dias.reduce((n, d) => n + d.comidas.length, 0) ?? 0);
+  protected readonly consumidas = computed(
+    () => this.menu()?.dias.reduce((n, d) => n + d.comidas.filter((c) => c.consumida).length, 0) ?? 0,
+  );
+
   /** Una acción del menú en curso (favorito, archivar, eliminar…). */
   protected readonly ocupado = signal(false);
 
@@ -134,12 +151,16 @@ export class PlanificadorComponent {
     effect(() => {
       const param = this.semanaParam();
       untracked(() => {
-        const lunes = param && FECHA.test(param) ? lunesDeLaSemana(param) : this.lunesActual;
+        const conParam = !!param && FECHA.test(param);
         if (primeraVez) {
           primeraVez = false;
+          // Sin ?semana= (p. ej. al volver desde el menú lateral) se recupera la última semana vista,
+          // para no perder de vista un menú recién generado para la semana siguiente.
+          const lunes = conParam ? lunesDeLaSemana(param) : (this.memoria.semana ?? this.lunesActual);
           this.store.semana.set(lunes);
-          this.store.cargar();
+          this.store.cargar(this.memoria.menuId ?? undefined);
         } else {
+          const lunes = conParam ? lunesDeLaSemana(param) : this.lunesActual;
           this.store.irASemana(lunes);
         }
       });
@@ -157,6 +178,14 @@ export class PlanificadorComponent {
           replaceUrl: true,
         });
       });
+    });
+    // Se recuerda la semana y el menú elegido para recuperarlos al volver al planificador.
+    effect(() => {
+      this.memoria.semana = this.store.semana();
+    });
+    effect(() => {
+      const id = this.store.menu()?.id;
+      if (id) this.memoria.menuId = id;
     });
   }
 
@@ -194,7 +223,7 @@ export class PlanificadorComponent {
     this.dialogos
       .open<GenerarMenuDialogComponent, MenuResponse, GenerarMenuData>(GenerarMenuDialogComponent, {
         titulo: 'Generar menú',
-        size: 'sm',
+        size: 'md',
         data: { fechaPreferida },
       })
       .closed.subscribe((menu) => {
@@ -202,11 +231,6 @@ export class PlanificadorComponent {
         this.store.reemplazarMenu(menu);
         this.toast.exito('Menú generado', menu.nombre);
       });
-  }
-
-  /** POST regenerar, tras confirmar (se conservan las bloqueadas y las consumidas). */
-  protected regenerar(): void {
-    void this.editor.regenerar();
   }
 
   /** Genera la lista de la compra del menú (entero o unos días) y la abre. */
@@ -227,7 +251,44 @@ export class PlanificadorComponent {
       });
   }
 
-  // ---- Acciones del menú
+  // ---- Acciones del menú (⋯): desplegable en ordenador, panel inferior en móvil
+
+  protected readonly gruposAcciones = gruposAccionesMenu;
+
+  protected abrirAccionesMovil(menu: MenuResponse): void {
+    this.dialogos
+      .open<AccionesMenuDialogComponent, AccionMenu, { menu: MenuResponse }>(AccionesMenuDialogComponent, {
+        titulo: 'Acciones del menú',
+        size: 'sm',
+        data: { menu },
+      })
+      .closed.subscribe((accion) => {
+        if (accion) this.ejecutar(accion, menu);
+      });
+  }
+
+  protected ejecutar(accion: AccionMenu, menu: MenuResponse): void {
+    switch (accion) {
+      case 'generar':
+        this.generar();
+        break;
+      case 'favorito':
+        this.cambiarFavorito(menu);
+        break;
+      case 'renombrar':
+        this.renombrar(menu);
+        break;
+      case 'duplicar':
+        this.duplicar(menu);
+        break;
+      case 'archivar':
+        this.cambiarArchivado(menu);
+        break;
+      case 'eliminar':
+        void this.eliminar(menu);
+        break;
+    }
+  }
 
   protected cambiarFavorito(menu: MenuResponse): void {
     const favorito = !menu.favorito;

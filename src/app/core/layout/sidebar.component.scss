@@ -8,8 +8,8 @@
   width: calc(var(--ns-sidebar-width) + env(safe-area-inset-left));
   height: 100%;
   padding-left: env(safe-area-inset-left);
-  border-right: 1px solid var(--ns-border);
-  background: var(--ns-bg);
+  border-right: 1px solid var(--ns-brand-border);
+  background: var(--ns-gradient-brand);
   color: var(--ns-text);
 }
 
@@ -50,47 +50,51 @@
   overflow: visible;
 }
 
-.ns-sidebar__usuario {
-  display: flex;
+.ns-sidebar__pie {
   flex-shrink: 0;
-  align-items: center;
-  gap: var(--ns-space-3);
-  padding: var(--ns-space-4) var(--ns-space-5);
+  padding: var(--ns-space-3);
+  padding-bottom: max(var(--ns-space-3), env(safe-area-inset-bottom));
   border-top: 1px solid var(--ns-border);
 }
 
-:host(.ns-sidebar--colapsada) .ns-sidebar__usuario {
-  justify-content: center;
-  padding: var(--ns-space-4) 0;
-}
-
-.ns-sidebar__avatar {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ns-radius-full);
-  background: var(--ns-action-primary);
-  color: var(--ns-text-inverse);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.ns-sidebar__datos {
+.ns-sidebar__salir {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ns-sidebar__nombre {
-  @include m.truncate;
-  font-weight: 600;
-}
-
-.ns-sidebar__email {
-  @include m.truncate;
+  align-items: center;
+  gap: var(--ns-space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--ns-space-3);
+  border: 0;
+  border-radius: var(--ns-radius-md);
+  background: transparent;
   color: var(--ns-text-secondary);
-  font-size: 0.75rem;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    outline-offset: -2px;
+  }
+}
+
+:host(.ns-sidebar--colapsada) .ns-sidebar__salir {
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0;
+
+  .ns-sidebar__salir-texto {
+    @include m.sr-only;
+  }
 }

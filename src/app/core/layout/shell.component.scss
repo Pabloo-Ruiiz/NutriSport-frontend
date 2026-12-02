@@ -4,9 +4,26 @@
 
 :host {
   --ns-shell-sidebar: var(--ns-sidebar-width);
+  position: relative;
+  isolation: isolate;
   display: block;
   min-height: 100dvh;
-  background: var(--ns-bg);
+  // Lienzo casi negro con un halo verde arriba: profundidad sin negro plano.
+  background: radial-gradient(60% 40% at 100% 0%, rgba(11, 154, 93, 0.07) 0%, rgba(11, 154, 93, 0) 70%), var(--ns-bg);
+  background-attachment: fixed;
+}
+
+// Isotipo de fondo, muy tenue y fijo: identidad sin restar legibilidad.
+.ns-shell__marca-agua {
+  position: fixed;
+  z-index: -1;
+  right: -8%;
+  bottom: -12%;
+  width: min(56vw, 620px);
+  height: auto;
+  opacity: 0.035;
+  pointer-events: none;
+  user-select: none;
 }
 
 :host(.ns-shell--colapsada) {

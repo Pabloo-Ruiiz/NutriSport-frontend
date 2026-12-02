@@ -1,20 +1,27 @@
+// Vista del escáner de códigos de barras. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
 :host {
   display: block;
 }
+
 .camara {
   position: relative;
-  min-height: 360px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  padding: var(--ns-space-4);
-  gap: var(--ns-space-3);
+  aspect-ratio: 4 / 3;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
   background: var(--ns-bg);
   color: var(--ns-text);
-  overflow: hidden;
-  border-radius: var(--ns-radius-lg);
+
+  @include bp.down(md) {
+    aspect-ratio: 3 / 4;
+    max-height: 62dvh;
+  }
 }
+
 video {
   position: absolute;
   inset: 0;
@@ -22,26 +29,163 @@ video {
   height: 100%;
   object-fit: cover;
 }
-.guia {
+
+// Marco horizontal (forma de código de barras); la sombra enorme oscurece todo lo de fuera.
+.marco {
   position: absolute;
-  width: min(280px, calc(100% - 32px));
-  height: 160px;
   top: 50%;
-  transform: translateY(-50%);
-  border: 3px solid var(--ns-text-inverse);
+  left: 50%;
+  width: min(78%, 340px);
+  aspect-ratio: 16 / 9;
   border-radius: var(--ns-radius-lg);
+  box-shadow: 0 0 0 9999px rgba(3, 8, 6, 0.55);
+  transform: translate(-50%, -50%);
 }
-.guia span {
+
+.esquina {
   position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--ns-accent);
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--ns-brand);
+  border-radius: 10px;
 }
-p,
-button,
-[role='status'] {
-  position: relative;
+
+.esquina--1 {
+  top: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.esquina--2 {
+  top: 0;
+  right: 0;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.esquina--3 {
+  bottom: 0;
+  left: 0;
+  border-top: 0;
+  border-right: 0;
+}
+
+.esquina--4 {
+  right: 0;
+  bottom: 0;
+  border-top: 0;
+  border-left: 0;
+}
+
+// Línea que barre el marco de arriba abajo.
+.linea {
+  position: absolute;
+  top: 12%;
+  right: 8%;
+  left: 8%;
+  height: 2px;
+  border-radius: var(--ns-radius-full);
+  background: linear-gradient(90deg, transparent, var(--ns-brand), transparent);
+  animation: barrido 2.2s ease-in-out infinite alternate;
+
+  @include m.reduced-motion {
+    top: 50%;
+    animation: none;
+  }
+}
+
+@keyframes barrido {
+  to {
+    top: 88%;
+  }
+}
+
+.instruccion {
+  position: absolute;
+  top: var(--ns-space-4);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  max-width: calc(100% - 2 * var(--ns-space-4));
   margin: 0;
+  padding: var(--ns-space-1) var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.75);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+  text-align: center;
+  transform: translateX(-50%);
+  backdrop-filter: var(--ns-blur);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+
+  // Móvil: a todo el ancho del visor (una o dos líneas, no tres).
+  @include bp.down(md) {
+    right: var(--ns-space-3);
+    left: var(--ns-space-3);
+    justify-content: center;
+    max-width: none;
+    font-size: 0.75rem;
+    transform: none;
+  }
+}
+
+.arrancando {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-3);
+  background: var(--ns-brand-surface);
+  color: var(--ns-text-secondary);
+  font-weight: 600;
+}
+
+.arrancando-icono {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  animation: latido 1.1s var(--ns-ease-out) infinite alternate;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes latido {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.linterna {
+  position: absolute;
+  bottom: var(--ns-space-4);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.aviso {
+  position: absolute;
+  bottom: var(--ns-space-2);
+  left: 50%;
+  color: var(--ns-warning);
+  font-size: 0.75rem;
+  transform: translateX(-50%);
+
+  &:empty {
+    display: none;
+  }
 }

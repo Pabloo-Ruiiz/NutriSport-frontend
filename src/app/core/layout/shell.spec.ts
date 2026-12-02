@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideLucideIcons } from '@lucide/angular';
 
 import { ICONOS_APP } from '@shared/design/iconos';
+import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import type { CuentaResponse } from '../models';
 import { AuthService } from '../services/auth.service';
 import { AdminLayoutComponent } from './admin-layout.component';
@@ -56,6 +57,7 @@ beforeEach(async () => {
           children: [
             { path: 'inicio', title: 'Inicio', component: Pagina },
             { path: 'comidas', title: 'Comidas', component: Pagina },
+            { path: 'estadisticas', title: 'Estadísticas', component: Pagina },
             { path: 'actividad', data: { tituloPagina: 'Mi actividad' }, component: Pagina },
           ],
         },
@@ -72,23 +74,66 @@ beforeEach(async () => {
       { provide: InteractivityChecker, useClass: InteractivityCheckerJsdom },
     ],
   });
+  confirmar = vi.spyOn(TestBed.inject(NsConfirmService), 'confirmar').mockResolvedValue(true);
   harness = await RouterTestingHarness.create();
 });
 
 afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
+let confirmar: ReturnType<typeof vi.spyOn>;
+/** Deja que se resuelva la confirmación (async) antes de comprobar el logout. */
+const esperar = () => new Promise((r) => setTimeout(r));
 
 const raiz = () => harness.fixture.nativeElement as HTMLElement;
 const textos = (selector: string, en: ParentNode = raiz()) =>
   [...en.querySelectorAll(selector)].map((e) => e.textContent?.trim());
 
 describe('ShellComponent', () => {
-  it('pinta la sidebar con los grupos del deportista y el título de la página en la topbar', async () => {
+  it('pinta la barra lateral con los grupos del deportista, Cerrar sesión abajo y el título en la cabecera', async () => {
     await harness.navigateByUrl('/inicio');
-    expect(textos('ns-sidebar .ns-nav__titulo')).toEqual(['Principal', 'Rendimiento', 'Inteligencia', 'Cuenta']);
+    expect(textos('ns-sidebar .ns-nav__titulo')).toEqual(['Principal', 'Rendimiento', 'Inteligencia']);
+    expect(textos('ns-sidebar .ns-nav__etiqueta')).toEqual([
+      'Inicio',
+      'Comidas',
+      'Mis alimentos',
+      'Planificador',
+      'Recetas',
+      'Actividad',
+      'Asistente IA',
+    ]);
     expect(textos('ns-topbar h1')).toEqual(['Inicio']);
-    expect(raiz().querySelector('ns-topbar a[href="/comidas/nueva"]')?.textContent).toContain('Registrar comida');
     expect(raiz().querySelector('ns-bottom-nav')).toBeNull();
     expect(raiz().querySelector('main#contenido')).not.toBeNull();
+
+    (raiz().querySelector('.ns-sidebar__salir') as HTMLButtonElement).click();
+    await esperar();
+    expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ titulo: '¿Cerrar sesión?' }));
+    expect(auth.logout).toHaveBeenCalled();
+  });
+
+  it('Cerrar sesión pide confirmación: si se cancela, no sale', async () => {
+    await harness.navigateByUrl('/inicio');
+    confirmar.mockResolvedValueOnce(false);
+    (raiz().querySelector('.ns-sidebar__salir') as HTMLButtonElement).click();
+    await esperar();
+    expect(confirmar).toHaveBeenCalled();
+    expect(auth.logout).not.toHaveBeenCalled();
+  });
+
+  it('la cabecera de ordenador no lleva el botón de la cámara (solo el menú del usuario)', async () => {
+    await harness.navigateByUrl('/inicio');
+    expect(raiz().querySelector('.ns-topbar__rapido')).toBeNull();
+    expect(raiz().querySelector('ns-topbar [aria-label^="Registrar comida"]')).toBeNull();
+    expect(raiz().querySelector('.ns-topbar__usuario')).not.toBeNull();
+  });
+
+  it('el menú del usuario tiene Perfil y Configuración (Cerrar sesión está en la barra lateral)', async () => {
+    await harness.navigateByUrl('/inicio');
+    (raiz().querySelector('.ns-topbar__usuario') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    const menu = document.querySelector('.ns-menu') as HTMLElement;
+    expect(textos('.ns-menu__item .ns-menu__etiqueta', menu)).toEqual(['Perfil', 'Configuración']);
+    expect(menu.querySelector('.ns-menu__perfil')?.textContent).toContain('alex@correo.com');
   });
 
   it('usa data.tituloPagina si la ruta lo define', async () => {
@@ -128,11 +173,48 @@ describe('ShellComponent', () => {
   describe('en móvil', () => {
     beforeEach(() => layout.esMovil.set(true));
 
-    it('cambia la sidebar por la barra inferior', async () => {
+    it('cambia la barra lateral por la cabecera móvil y la barra inferior', async () => {
       await harness.navigateByUrl('/inicio');
       expect(raiz().querySelector('ns-sidebar')).toBeNull();
-      expect(textos('ns-bottom-nav a')).toEqual(['Inicio', 'Comidas', 'Plan', 'Asistente']);
+      expect(textos('ns-bottom-nav .ns-bottom-nav__enlace')).toEqual(['Inicio', 'Comidas', 'Actividad', 'Perfil']);
       expect(raiz().querySelector('ns-bottom-nav a[aria-current="page"]')?.textContent).toContain('Inicio');
+      // Cabecera: «+», Recetas, logotipo, Asistente IA y Configuración; el título solo para lectores.
+      expect(raiz().querySelector('ns-topbar a[aria-label="Recetas"]')).not.toBeNull();
+      expect(raiz().querySelector('ns-topbar a[aria-label="Asistente IA"]')).not.toBeNull();
+      expect(raiz().querySelector('ns-topbar h1.ns-sr-only')?.textContent).toBe('Inicio');
+    });
+
+    it('«+» lleva a Planificador y Crear alimento', async () => {
+      await harness.navigateByUrl('/inicio');
+      (raiz().querySelector('.ns-topbar__icono--mas') as HTMLButtonElement).click();
+      await harness.fixture.whenStable();
+      const menu = document.querySelector('.ns-menu') as HTMLElement;
+      expect(textos('.ns-menu__item', menu)).toEqual(['Planificador', 'Crear alimento']);
+      expect(menu.querySelector('a[href="/mis-alimentos?crear=1"]')).not.toBeNull();
+    });
+
+    it('Configuración abre su menú con Cerrar sesión', async () => {
+      await harness.navigateByUrl('/inicio');
+      (raiz().querySelector('ns-topbar button[aria-label="Configuración"]') as HTMLButtonElement).click();
+      await harness.fixture.whenStable();
+      const menu = document.querySelector('.ns-menu') as HTMLElement;
+      expect(textos('.ns-menu__item', menu)).toEqual(['Configuración', 'Cerrar sesión']);
+      (menu.querySelector('.ns-menu__item--salir') as HTMLButtonElement).click();
+      await esperar();
+      expect(confirmar).toHaveBeenCalled();
+      expect(auth.logout).toHaveBeenCalled();
+    });
+
+    it('Actividad abre Entrenamientos y Estadísticas, y se marca activa en ellas', async () => {
+      await harness.navigateByUrl('/estadisticas');
+      const actividad = [...raiz().querySelectorAll<HTMLButtonElement>('ns-bottom-nav button')].find((b) =>
+        b.textContent?.includes('Actividad'),
+      )!;
+      expect(actividad.getAttribute('aria-current')).toBe('page');
+      actividad.click();
+      await harness.fixture.whenStable();
+      const sheet = document.querySelector('ns-registrar-sheet') as HTMLElement;
+      expect(textos('.ns-registrar__etiqueta', sheet)).toEqual(['Entrenamientos', 'Estadísticas']);
     });
 
     it('el botón central abre el bottom sheet de registro', async () => {
@@ -141,37 +223,8 @@ describe('ShellComponent', () => {
       await harness.fixture.whenStable();
       const sheet = document.querySelector('ns-registrar-sheet') as HTMLElement;
       expect(sheet).not.toBeNull();
-      expect(textos('.ns-registrar__etiqueta', sheet)).toEqual([
-        'Foto del plato',
-        'Buscar alimento',
-        'Escanear código',
-        'Desde mi plan',
-      ]);
+      expect(textos('.ns-registrar__etiqueta', sheet)).toEqual(['Foto del plato', 'Escanear código']);
       expect(sheet.querySelector('a[href="/escaner"]')).not.toBeNull();
-      expect(sheet.querySelector('a[href="/planificador"]')).not.toBeNull();
-    });
-
-    it('el avatar ("Más") abre el drawer con el resto de secciones y Cerrar sesión', async () => {
-      await harness.navigateByUrl('/inicio');
-      (raiz().querySelector('.ns-topbar__avatar-boton') as HTMLButtonElement).click();
-      await harness.fixture.whenStable();
-      const drawer = document.querySelector('.ns-drawer') as HTMLElement;
-      expect(drawer.classList).toContain('ns-drawer--izquierda');
-      expect(textos('.ns-nav__etiqueta', drawer)).toEqual([
-        'Mis alimentos',
-        'Productos',
-        'Lista de la compra',
-        'Recetas',
-        'Actividad',
-        'Estadísticas',
-        'Mi perfil',
-        'Configuración',
-      ]);
-      expect(drawer.querySelector('a[href="/productos"]')).not.toBeNull();
-
-      (drawer.querySelector('.ns-shell__cerrar-sesion') as HTMLButtonElement).click();
-      await harness.fixture.whenStable();
-      expect(auth.logout).toHaveBeenCalled();
     });
   });
 });

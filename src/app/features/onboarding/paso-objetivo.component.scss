@@ -41,9 +41,9 @@
   flex-direction: column;
   gap: var(--ns-space-2);
   padding: var(--ns-space-4);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
   color: var(--ns-text);
   cursor: pointer;
   transition:
@@ -53,7 +53,7 @@
 
   &:hover {
     border-color: var(--ns-brand-border);
-    background: var(--ns-surface-sunken);
+    background: rgba(50, 213, 131, 0.06);
   }
 
   // Seleccionada: borde verde de 2 px, fondo verde suave y check (no solo color).
@@ -86,9 +86,9 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-sunken);
+  background: rgba(50, 213, 131, 0.06);
   color: var(--ns-text-secondary);
   transition:
     border-color var(--ns-duration-fast) var(--ns-ease-out),
@@ -148,7 +148,7 @@
 
 .ns-objetivo__clave {
   padding: 2px var(--ns-space-2);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-full);
   color: var(--ns-text-secondary);
   font: 500 0.75rem/1rem var(--ns-font-body);

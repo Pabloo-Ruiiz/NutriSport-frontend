@@ -21,8 +21,8 @@ import {
 } from './componentes/renombrar-conversacion-dialog.component';
 
 /**
- * Asistente IA (/asistente y /asistente/:id, DESIGN.md §7.15): lista de conversaciones (280 px; en
- * drawer por debajo de lg), chat y contexto de hoy (300 px desde xl; en drawer con el botón info).
+ * Asistente IA (/asistente y /asistente/:id, DESIGN.md «Asistente IA»): historial (296 px; en drawer
+ * por debajo de lg), chat y contexto de hoy (320 px desde xl; en drawer con el botón de contexto).
  *
  * - La URL lleva la conversación abierta. /asistente es una conversación nueva, que se crea en el
  *   servidor con el primer mensaje; entonces la URL pasa a /asistente/:id (sin nueva entrada en el
@@ -64,6 +64,7 @@ import {
       [botonContexto]="!layout.esXl()"
       (abrirLista)="listaAbierta.set(true)"
       (abrirContexto)="contextoAbierto.set(true)"
+      (nuevaConversacion)="nueva()"
     />
 
     @if (layout.esXl()) {
@@ -72,7 +73,7 @@ import {
       </aside>
     } @else {
       <!-- El contenido solo existe abierto: así el panel no pide sus datos hasta que se consulta. -->
-      <ns-drawer [(abierto)]="contextoAbierto" titulo="Contexto de hoy" [ancho]="360">
+      <ns-drawer [(abierto)]="contextoAbierto" titulo="Contexto de hoy" [ancho]="380">
         @if (contextoAbierto()) {
           <app-panel-contexto />
         }
@@ -80,7 +81,7 @@ import {
     }
 
     @if (!layout.esEscritorio()) {
-      <ns-drawer [(abierto)]="listaAbierta" titulo="Conversaciones" lado="izquierda" [ancho]="320">
+      <ns-drawer [(abierto)]="listaAbierta" titulo="Historial" lado="izquierda" [ancho]="340">
         @if (listaAbierta()) {
           <ng-container [ngTemplateOutlet]="lista" />
         }

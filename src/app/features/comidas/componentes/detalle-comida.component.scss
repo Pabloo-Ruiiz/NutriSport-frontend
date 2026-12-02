@@ -1,0 +1,412 @@
+// Detalle de la comida dentro de ns-panel-marca. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ns-dc {
+  container: ns-dc / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+}
+
+/* ---------- Fecha, hora y procedencia ---------- */
+
+.ns-dc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-dc__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  height: 28px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text);
+  font: 500 0.8125rem/1 var(--ns-font-body);
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-dc__primera::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- Energía y macros ---------- */
+
+.ns-dc__energia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ns-space-4) var(--ns-space-5);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-gradient-hero);
+
+  @container ns-dc (min-width: 560px) {
+    padding: var(--ns-space-5);
+  }
+}
+
+.ns-dc__anillo {
+  position: relative;
+  width: 112px;
+  height: 112px;
+
+  @container ns-dc (min-width: 560px) {
+    width: 140px;
+    height: 140px;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 11;
+  }
+}
+
+.ns-dc__anillo-fondo {
+  stroke: var(--ns-surface-sunken);
+}
+
+.ns-dc__anillo-seg {
+  stroke-linecap: butt;
+}
+
+.ns-dc__anillo-seg--p {
+  stroke: var(--ns-data-protein);
+}
+
+.ns-dc__anillo-seg--hc {
+  stroke: var(--ns-data-carbs);
+}
+
+.ns-dc__anillo-seg--g {
+  stroke: var(--ns-data-fat);
+}
+
+.ns-dc__total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+.ns-dc__kcal {
+  color: var(--ns-text);
+  font: 800 1.75rem/1 var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @container ns-dc (min-width: 560px) {
+    font-size: 2.125rem;
+  }
+}
+
+.ns-dc__kcal-unidad {
+  margin-top: 2px;
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ns-dc__macros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-dc__macro {
+  --ns-dc-dato: var(--ns-data-protein);
+
+  display: grid;
+  gap: 4px;
+}
+
+.ns-dc__macro--hc {
+  --ns-dc-dato: var(--ns-data-carbs);
+}
+
+.ns-dc__macro--g {
+  --ns-dc-dato: var(--ns-data-fat);
+}
+
+.ns-dc__macro-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+}
+
+.ns-dc__macro-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+.ns-dc__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ns-dc-dato);
+}
+
+.ns-dc__macro-gramos {
+  color: var(--ns-text);
+  font: 700 1rem/1.25rem var(--ns-font-display);
+}
+
+.ns-dc__barra,
+.ns-dc__parte {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-dc-dato);
+  }
+}
+
+.ns-dc__macro-pct {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.ns-dc__peso {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0;
+  padding-top: var(--ns-space-3);
+  border-top: 1px solid var(--ns-border-tinted);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-dc__avisos {
+  margin: 0;
+  padding-left: var(--ns-space-5);
+}
+
+/* ---------- Alimentos ---------- */
+
+.ns-dc__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
+
+.ns-dc__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  font: 700 1rem/1.375rem var(--ns-font-display);
+}
+
+.ns-dc__contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-dc__alimentos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-dc__alimento {
+  display: flex;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+}
+
+.ns-dc__inicial {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 1rem/1 var(--ns-font-display);
+}
+
+.ns-dc__alimento-cuerpo {
+  --ns-dc-dato: var(--ns-brand);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ns-dc__alimento-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+}
+
+.ns-dc__nombre {
+  min-width: 0;
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+  overflow-wrap: anywhere;
+}
+
+.ns-dc__alimento-kcal {
+  flex-shrink: 0;
+  padding: 2px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+.ns-dc__cantidad {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-dc__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-1);
+  margin-top: 2px;
+}
+
+.ns-dc__mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  font: 600 0.75rem/1 var(--ns-font-body);
+
+  abbr {
+    text-decoration: none;
+    font-weight: 800;
+  }
+}
+
+.ns-dc__mini--p {
+  background: var(--ns-data-protein-bg);
+  color: var(--ns-data-protein-text);
+}
+
+.ns-dc__mini--hc {
+  background: var(--ns-data-carbs-bg);
+  color: var(--ns-data-carbs-text);
+}
+
+.ns-dc__mini--g {
+  background: var(--ns-data-fat-bg);
+  color: var(--ns-data-fat-text);
+}
+
+.ns-dc__parte {
+  height: 4px;
+  margin-top: var(--ns-space-1);
+}
+
+.ns-dc__confianza {
+  align-self: flex-start;
+  margin-top: var(--ns-space-1);
+}
+
+/* ---------- Notas ---------- */
+
+.ns-dc__notas {
+  display: flex;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-left: 3px solid var(--ns-brand);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+}
+
+.ns-dc__notas-icono {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ns-brand);
+}
+
+.ns-dc__notas-titulo {
+  margin: 0 0 2px;
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ns-dc__notas-texto {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

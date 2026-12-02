@@ -1,0 +1,246 @@
+// «Alimentación y actividad» (DESIGN.md §7.13). Solo tokens --ns-*.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
+
+p {
+  margin: 0;
+}
+
+.ns-aa__cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+}
+
+.ns-aa__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-aa__titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-aa__subtitulo,
+.ns-aa__ayuda,
+.ns-aa__vacio {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.ns-aa__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-3);
+  margin: 0;
+  padding: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.ns-aa__muestra {
+  width: 12px;
+  height: 6px;
+  border-radius: var(--ns-radius-full);
+}
+
+.ns-aa__muestra--entreno,
+.ns-aa__relleno--entreno {
+  background: var(--ns-aa-color);
+}
+
+.ns-aa__muestra--descanso,
+.ns-aa__relleno--descanso {
+  background: color-mix(in srgb, var(--ns-aa-color) 45%, transparent);
+}
+
+.ns-aa__leyenda {
+  --ns-aa-color: var(--ns-brand);
+}
+
+.ns-aa__medidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-aa__medida {
+  --ns-aa-color: var(--ns-brand);
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.45);
+}
+
+.ns-aa__medida--carbohidratos {
+  --ns-aa-color: var(--ns-data-carbs);
+}
+
+.ns-aa__medida--proteina {
+  --ns-aa-color: var(--ns-data-protein);
+}
+
+.ns-aa__medida-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+}
+
+.ns-aa__medida-icono {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ns-radius-md);
+  background: color-mix(in srgb, var(--ns-aa-color) 16%, transparent);
+  color: var(--ns-aa-color);
+}
+
+.ns-aa__medida-nombre {
+  flex: 1;
+  color: var(--ns-text);
+  font: 700 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-aa__nota {
+  color: var(--ns-text-tertiary);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
+.ns-aa__fila {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: var(--ns-space-2);
+  align-items: center;
+}
+
+.ns-aa__lado {
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+}
+
+.ns-aa__barra {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+}
+
+.ns-aa__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--ns-duration-base) var(--ns-ease-out);
+}
+
+.ns-aa__valor {
+  color: var(--ns-text);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  white-space: nowrap;
+}
+
+/* Proteína post-entreno */
+.ns-aa__post {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(135deg, var(--ns-brand-bg), transparent 70%);
+}
+
+.ns-aa__anillo {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+    stroke-width: 7;
+  }
+
+  text {
+    fill: var(--ns-text);
+    font: 800 13px var(--ns-font-display);
+    transform: rotate(90deg);
+    transform-origin: 32px 32px;
+  }
+}
+
+.ns-aa__anillo-fondo {
+  stroke: var(--ns-surface-sunken);
+}
+
+.ns-aa__anillo-valor {
+  stroke: var(--ns-brand);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--ns-duration-slow, 400ms) var(--ns-ease-out);
+}
+
+.ns-aa__post-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-aa__post-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-aa__post-titulo {
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ns-aa__post-valor {
+  color: var(--ns-text);
+  font: 800 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-aa__relleno,
+  .ns-aa__anillo-valor {
+    transition: none;
+  }
+}

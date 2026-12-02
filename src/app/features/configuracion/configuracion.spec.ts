@@ -111,7 +111,9 @@ describe('Configuración · navegación', () => {
   it('en escritorio /configuracion abre Cuenta con la navegación lateral', async () => {
     await harness.navigateByUrl('/configuracion');
     expect(url()).toBe('/configuracion/cuenta');
-    const enlaces = [...raiz().querySelectorAll('.ns-config__enlace')].map((e) => e.textContent?.trim());
+    const enlaces = [...raiz().querySelectorAll('.ns-config__enlace .ns-config__etiqueta')].map((e) =>
+      e.textContent?.trim(),
+    );
     expect(enlaces).toEqual(['Cuenta', 'Seguridad', 'Privacidad y datos', 'Uso de IA']);
     expect(raiz().querySelector('.ns-config__enlace--activo')?.getAttribute('aria-current')).toBe('page');
   });
@@ -232,6 +234,7 @@ describe('PrivacidadComponent', () => {
     await esperar();
     expect(confirmar.mock.calls[0][0]).toMatchObject({ peligro: true });
     expect(confirmar.mock.calls[0][0].mensaje).toContain('no se borran');
+    expect(confirmar.mock.calls[0][0].consecuencias?.join(' ')).toContain('Tus datos siguen guardados');
 
     http
       .expectOne({ method: 'DELETE', url: '/api/v1/cuenta/consentimiento-salud' })

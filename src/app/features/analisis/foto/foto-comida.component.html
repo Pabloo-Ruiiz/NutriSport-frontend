@@ -3,14 +3,43 @@
 @if (revocado()) {
   <ns-consentimiento-revocado />
 } @else {
-  <header class="ns-foto__cabecera">
-    <p class="ns-foto__intro">Haz una foto de tu plato y revisa la propuesta antes de guardarla.</p>
-    <ns-stepper
-      class="ns-foto__stepper"
-      [pasos]="pasos"
-      [actual]="indicePaso()"
-      etiqueta="Pasos del registro con foto"
-    />
+  <!-- Cabecera de marca: qué hace la IA y en qué paso estás (los tres pasos son el progreso). -->
+  <header class="ns-foto__hero">
+    <img class="ns-foto__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+    <div class="ns-foto__hero-texto">
+      <p class="ns-foto__overline">
+        <svg lucideIcon="sparkles" [size]="14" aria-hidden="true"></svg>
+        Análisis con inteligencia artificial
+      </p>
+      <h2 class="ns-foto__hero-titulo">Registra tu comida con una foto</h2>
+      <p class="ns-foto__hero-sub">
+        La IA identifica los alimentos y estima las cantidades. Tú revisas la propuesta y la guardas.
+      </p>
+    </div>
+    <ol class="ns-foto__pasos" aria-label="Pasos del registro con foto">
+      @for (p of pasos; track p.titulo; let i = $index) {
+        <li
+          class="ns-foto__paso"
+          [class.ns-foto__paso--actual]="i === indicePaso()"
+          [class.ns-foto__paso--hecho]="i < indicePaso()"
+          [attr.aria-current]="i === indicePaso() ? 'step' : null"
+        >
+          <span class="ns-foto__paso-icono" aria-hidden="true">
+            <svg [lucideIcon]="i < indicePaso() ? 'check' : p.icono" [size]="18"></svg>
+          </span>
+          <span class="ns-foto__paso-textos">
+            <span class="ns-foto__paso-numero"
+              >Paso {{ i + 1
+              }}<span class="ns-sr-only"
+                >{{ i < indicePaso() ? ', hecho' : i === indicePaso() ? ', actual' : '' }}:</span
+              ></span
+            >
+            <span class="ns-foto__paso-titulo">{{ p.titulo }}</span>
+            <span class="ns-foto__paso-texto">{{ p.texto }}</span>
+          </span>
+        </li>
+      }
+    </ol>
   </header>
 
   @switch (paso()) {
@@ -44,26 +73,62 @@
       <div class="ns-foto">
         <section class="ns-foto__panel ns-foto__principal" aria-labelledby="ns-foto-titulo">
           <div class="ns-foto__titulo-fila">
-            <h2 class="ns-text-card-title ns-foto__titulo" id="ns-foto-titulo">Foto del plato</h2>
+            <h2 class="ns-foto__titulo" id="ns-foto-titulo">
+              {{ foto() ? 'Revisa tu foto' : 'Añade la foto de tu plato' }}
+            </h2>
             @if (foto()) {
-              <button nsButton type="button" variant="ghost" size="sm" icon="refresh-cw" (click)="cambiarFoto()">
-                Cambiar foto
-              </button>
+              <span class="ns-foto__lista"
+                ><svg lucideIcon="circle-check" [size]="14" aria-hidden="true"></svg> Lista para analizar</span
+              >
             }
           </div>
 
           @if (previsualizacion(); as src) {
             <figure class="ns-foto__previa">
               <img class="ns-foto__imagen" [src]="src" alt="Previsualización de la foto del plato" />
-              <figcaption class="ns-foto__info">{{ infoFoto() }}</figcaption>
+              <figcaption class="ns-foto__info">
+                <svg lucideIcon="image" [size]="14" aria-hidden="true"></svg>
+                {{ infoFoto() }}
+              </figcaption>
             </figure>
+            <div class="ns-foto__previa-acciones">
+              @if (desdeCamara()) {
+                <button nsButton type="button" variant="secondary" icon="camera" (click)="repetirFoto()">
+                  Repetir foto
+                </button>
+              }
+              <button nsButton type="button" variant="secondary" icon="refresh-cw" (click)="cambiarFoto()">
+                Cambiar foto
+              </button>
+            </div>
           } @else {
-            <ns-dropzone (archivo)="elegirFoto($event)" />
+            <app-captura-foto
+              [iniciarConCamara]="reabrirCamara()"
+              (archivo)="elegirFoto($event)"
+              (capturada)="elegirFoto($event, true)"
+            />
           }
 
           @if (errorFoto(); as error) {
             <ns-alert type="error">{{ error }}</ns-alert>
           }
+
+          <section class="ns-foto__consejos-bloque" aria-labelledby="ns-foto-consejos">
+            <h3 class="ns-foto__subtitulo-seccion" id="ns-foto-consejos">Consejos para una buena foto</h3>
+            <ul class="ns-foto__consejos" role="list">
+              @for (consejo of consejos; track consejo.titulo) {
+                <li class="ns-foto__consejo">
+                  <span class="ns-foto__consejo-icono" aria-hidden="true">
+                    <svg [lucideIcon]="consejo.icono" [size]="16"></svg>
+                  </span>
+                  <span>
+                    <span class="ns-foto__consejo-titulo">{{ consejo.titulo }}</span>
+                    <span class="ns-foto__consejo-texto">{{ consejo.texto }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
 
           <ns-disclaimer context="analisis" />
         </section>
@@ -71,7 +136,7 @@
         <div class="ns-foto__lateral">
           <section class="ns-foto__panel" aria-labelledby="ns-foto-detalles">
             <div>
-              <h2 class="ns-text-card-title ns-foto__titulo" id="ns-foto-detalles">Detalles de la comida</h2>
+              <h2 class="ns-foto__titulo" id="ns-foto-detalles">Detalles de la comida</h2>
               <p class="ns-foto__subtitulo">Ayudan a la IA a ser más precisa</p>
             </div>
 
@@ -109,16 +174,19 @@
             <button
               nsButton
               type="button"
-              variant="ai"
               size="lg"
               icon="sparkles"
               fullWidth
+              class="ns-foto__cta"
               [disabled]="!puedeAnalizar()"
               aria-describedby="ns-foto-limite"
               (click)="analizar()"
             >
-              Analizar foto
+              Analizar mi comida
             </button>
+            @if (!foto()) {
+              <p class="ns-foto__falta">Añade una foto para poder analizarla.</p>
+            }
             <p class="ns-foto__limite" id="ns-foto-limite">
               <svg lucideIcon="sparkles" [size]="14" aria-hidden="true"></svg>
               Puedes analizar hasta {{ limiteDiario }} fotos al día.
@@ -133,23 +201,6 @@
               >Registrar manualmente</a
             >
           </section>
-
-          <section class="ns-foto__panel" aria-labelledby="ns-foto-consejos">
-            <h2 class="ns-text-card-title ns-foto__titulo" id="ns-foto-consejos">Consejos para una buena foto</h2>
-            <ul class="ns-foto__consejos">
-              @for (consejo of consejos; track consejo.titulo) {
-                <li class="ns-foto__consejo">
-                  <span class="ns-foto__consejo-icono" aria-hidden="true">
-                    <svg [lucideIcon]="consejo.icono" [size]="18"></svg>
-                  </span>
-                  <span>
-                    <span class="ns-foto__consejo-titulo">{{ consejo.titulo }}</span>
-                    <span class="ns-foto__consejo-texto">{{ consejo.texto }}</span>
-                  </span>
-                </li>
-              }
-            </ul>
-          </section>
         </div>
       </div>
     }
@@ -158,7 +209,7 @@
       <div class="ns-foto" aria-busy="true">
         <section class="ns-foto__panel ns-foto__principal" aria-labelledby="ns-analisis-titulo">
           <div>
-            <h2 class="ns-text-card-title ns-foto__titulo" id="ns-analisis-titulo">
+            <h2 class="ns-foto__titulo" id="ns-analisis-titulo">
               Analizando tu plato
               <ns-badge variant="ai" icon="sparkles">IA</ns-badge>
             </h2>
@@ -174,7 +225,7 @@
 
         <div class="ns-foto__lateral">
           <section class="ns-foto__panel" aria-labelledby="ns-analisis-detalles">
-            <h2 class="ns-text-card-title ns-foto__titulo" id="ns-analisis-detalles">Detalles de la comida</h2>
+            <h2 class="ns-foto__titulo" id="ns-analisis-detalles">Detalles de la comida</h2>
             <dl class="ns-foto__resumen">
               <div>
                 <dt>Tipo de comida</dt>
@@ -222,9 +273,9 @@
             <img class="ns-foto__miniatura" [src]="src" alt="Foto del plato conservada" />
           }
           <span class="ns-foto__error-icono" aria-hidden="true">
-            <svg lucideIcon="cloud-off" [size]="24"></svg>
+            <svg [lucideIcon]="fallo.tipo === 'fallido' ? 'search' : 'cloud-off'" [size]="24"></svg>
           </span>
-          <h2 class="ns-text-h3 ns-foto__error-titulo" id="ns-error-titulo">{{ fallo.titulo }}</h2>
+          <h2 class="ns-foto__error-titulo" id="ns-error-titulo">{{ fallo.titulo }}</h2>
           <p class="ns-foto__error-texto">{{ fallo.mensaje }}</p>
           @if (fallo.tipo !== 'fallido') {
             <ns-alert type="info">
@@ -234,15 +285,24 @@
           }
 
           <div class="ns-foto__error-acciones">
-            <a nsButton size="lg" routerLink="/comidas/nueva" [queryParams]="rutaManual()">Continuar manualmente</a>
             @if (fallo.tipo === 'timeout') {
-              <button nsButton type="button" variant="ai" size="lg" icon="sparkles" (click)="seguirEsperando()">
+              <button nsButton type="button" size="lg" icon="sparkles" (click)="seguirEsperando()">
                 Seguir esperando
               </button>
             }
-            <button nsButton type="button" variant="secondary" size="lg" icon="refresh-cw" (click)="reintentar()">
-              Reintentar
+            <button
+              nsButton
+              type="button"
+              [variant]="fallo.tipo === 'timeout' ? 'secondary' : 'primary'"
+              size="lg"
+              icon="refresh-cw"
+              (click)="reintentar()"
+            >
+              Volver a intentar
             </button>
+            <a nsButton variant="secondary" size="lg" routerLink="/comidas/nueva" [queryParams]="rutaManual()"
+              >Continuar manualmente</a
+            >
           </div>
         </section>
       }

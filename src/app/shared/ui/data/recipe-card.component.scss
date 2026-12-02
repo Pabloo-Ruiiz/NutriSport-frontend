@@ -1,9 +1,12 @@
-// Tarjeta de receta (DESIGN.md §5.16 y §7.21). Solo tokens --ns-*.
+// Tarjeta de receta (DESIGN.md «Recetas»): imagen con velo, origen y favorita sobre ella; cuerpo
+// con categoría, nombre (2 líneas), compatibilidad, estado del cálculo y kcal / proteína por ración
+// en dos cifras. Toda la tarjeta abre la receta. Solo tokens --ns-*.
 @use 'abstracts/mixins' as m;
 
 :host {
   display: block;
   min-width: 0;
+  height: 100%;
 }
 
 .ns-recipe-card {
@@ -12,30 +15,47 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-xl);
-  background: var(--ns-surface);
+  background: var(--ns-surface-tinted);
   color: var(--ns-text);
-  box-shadow: var(--ns-shadow-xs);
   transition:
     border-color var(--ns-duration-fast) var(--ns-ease-out),
-    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+    transform var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover {
-    border-color: var(--ns-border-strong);
-    box-shadow: var(--ns-shadow-sm);
+    border-color: var(--ns-brand-border);
+    transform: translateY(-2px);
+
+    .ns-recipe-card__imagen {
+      transform: scale(1.04);
+    }
+  }
+
+  &:has(.ns-recipe-card__abrir:focus-visible) {
+    @include m.focus-ring;
   }
 
   @include m.reduced-motion {
     transition: none;
+
+    &:hover {
+      transform: none;
+    }
   }
 }
 
-/* Imagen 16:9 */
+.ns-recipe-card--favorita {
+  border-color: var(--ns-brand-border);
+}
+
+/* ---------- Imagen ---------- */
+
 .ns-recipe-card__media {
   position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--ns-surface-muted);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--ns-gradient-hero);
 }
 
 .ns-recipe-card__imagen {
@@ -43,49 +63,77 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform var(--ns-duration-slow) var(--ns-ease-out);
+
+  @include m.reduced-motion {
+    transition: none;
+  }
 }
 
 .ns-recipe-card__sin-imagen {
   display: grid;
   place-items: center;
   height: 100%;
-  color: var(--ns-text-tertiary);
+  color: var(--ns-brand);
+  opacity: 0.7;
 }
 
-/* Abriendo: velo con spinner sobre la imagen */
+// Degradado inferior para que se lean el origen y la favorita sobre cualquier foto.
+.ns-recipe-card__velo {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 13, 10, 0.55) 0%, rgba(5, 13, 10, 0) 35%),
+    linear-gradient(0deg, rgba(8, 18, 13, 0.7) 0%, rgba(8, 18, 13, 0) 45%);
+  pointer-events: none;
+}
+
+.ns-recipe-card__origen {
+  position: absolute;
+  z-index: 1;
+  top: var(--ns-space-2);
+  left: var(--ns-space-2);
+}
+
 .ns-recipe-card__abriendo {
   position: absolute;
   z-index: 3;
   inset: 0;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--ns-surface) 70%, transparent);
+  background: rgba(5, 13, 10, 0.6);
 }
 
-.ns-recipe-card__abrir:disabled {
-  cursor: progress;
-}
+/* ---------- Favorita: vacía (contorno) o marcada (verde y rellena) ---------- */
 
-/* Favorita: por encima del botón que cubre la tarjeta */
 .ns-recipe-card__favorita {
   position: absolute;
   z-index: 2;
-  top: var(--ns-space-3);
-  right: var(--ns-space-3);
+  top: var(--ns-space-2);
+  right: var(--ns-space-2);
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-full);
-  background: var(--ns-surface);
-  color: var(--ns-text-secondary);
-  box-shadow: var(--ns-shadow-xs);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.65);
+  backdrop-filter: var(--ns-blur);
+  color: #fff;
   cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover:not(:disabled) {
-    color: var(--ns-error);
+    border-color: var(--ns-brand);
+    color: var(--ns-brand);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.9);
   }
 
   &:focus-visible {
@@ -94,113 +142,177 @@
 
   &:disabled {
     opacity: 0.6;
-    cursor: progress;
-  }
-
-  &--activa {
-    color: var(--ns-error);
-
-    svg {
-      fill: currentColor;
-    }
+    cursor: wait;
   }
 }
 
-/* Contenido */
+.ns-recipe-card__favorita--activa {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--ns-brand-surface);
+    background: var(--ns-brand-strong);
+  }
+}
+
+/* ---------- Cuerpo ---------- */
+
 .ns-recipe-card__cuerpo {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--ns-space-2);
-  padding: var(--ns-space-4);
+  padding: var(--ns-space-3) var(--ns-space-4) var(--ns-space-4);
+}
+
+.ns-recipe-card__meta {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .ns-recipe-card__titulo {
-  margin: 0;
+  min-height: 2.75rem;
 }
 
-// El nombre abre la receta; su ::after se extiende sobre toda la tarjeta.
+// El nombre es el botón que abre la receta; su ::after cubre toda la tarjeta.
 .ns-recipe-card__abrir {
+  display: -webkit-box;
+  overflow: hidden;
   padding: 0;
   border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
+  background: transparent;
+  color: var(--ns-text);
+  font: 700 1rem/1.375rem var(--ns-font-display);
+  text-align: left;
   cursor: pointer;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 
   &::after {
     content: '';
     position: absolute;
     z-index: 1;
     inset: 0;
-    border-radius: inherit;
   }
 
   &:focus-visible {
     outline: none;
-
-    &::after {
-      @include m.focus-ring;
-      border-radius: var(--ns-radius-xl);
-    }
   }
-}
 
-.ns-recipe-card__meta {
-  margin: 0;
+  &:disabled {
+    cursor: wait;
+  }
 }
 
 .ns-recipe-card__badges {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ns-space-2);
+  gap: var(--ns-space-1);
 }
 
-/* Pie: kcal y proteína por ración */
+.ns-recipe-card__compat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+}
+
+.ns-recipe-card__compat--ok {
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-recipe-card__compat--no {
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+/* ---------- Cifras por ración ---------- */
+
 .ns-recipe-card__pie {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--ns-space-2);
+  gap: var(--ns-space-1) var(--ns-space-2);
   margin-top: auto;
   padding-top: var(--ns-space-3);
-  border-top: 1px solid var(--ns-border);
-  color: var(--ns-text-secondary);
-
-  p {
-    margin: 0;
-  }
-
-  > svg {
-    flex-shrink: 0;
-    align-self: center;
-  }
+  border-top: 1px solid var(--ns-border-tinted);
 }
 
 .ns-recipe-card__cifras {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--ns-space-1);
-  font-weight: 600;
+  align-items: stretch;
+  gap: var(--ns-space-2);
+  margin: 0;
 }
 
-.ns-recipe-card__kcal {
-  color: var(--ns-text);
+.ns-recipe-card__dato {
+  display: flex;
+  flex-direction: column;
+  min-width: 72px;
+  padding: 6px var(--ns-space-3);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
 }
 
-.ns-recipe-card__proteina {
+.ns-recipe-card__valor {
+  font: 800 1.125rem/1.375rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+}
+
+.ns-recipe-card__unidad {
+  color: var(--ns-text-tertiary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  text-transform: uppercase;
+}
+
+.ns-recipe-card__kcal .ns-recipe-card__valor {
+  color: var(--ns-data-kcal-text);
+}
+
+.ns-recipe-card__proteina .ns-recipe-card__valor {
   color: var(--ns-data-protein-text);
-
-  abbr {
-    text-decoration: none;
-  }
 }
 
 .ns-recipe-card__separador {
-  color: var(--ns-text-tertiary);
+  @include m.sr-only;
 }
 
 .ns-recipe-card__racion {
-  flex-shrink: 0;
+  color: var(--ns-text-tertiary);
+  font: 500 0.75rem/1rem var(--ns-font-body);
+}
+
+.ns-recipe-card__pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-recipe-card__flecha {
+  color: var(--ns-brand);
 }

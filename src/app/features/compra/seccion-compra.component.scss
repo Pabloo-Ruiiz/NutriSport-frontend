@@ -1,0 +1,130 @@
+// Sección del supermercado en la lista de la compra. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+}
+
+.cabecera {
+  margin: 0;
+}
+
+.cabecera__boton {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--ns-space-2) var(--ns-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--ns-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ns-brand-bg);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    outline-offset: -2px;
+  }
+}
+
+.cabecera__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.cabecera__icono--hecho {
+  border-color: transparent;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.cabecera__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cabecera__nombre {
+  font: 700 1rem/1.375rem var(--ns-font-display);
+  overflow-wrap: anywhere;
+}
+
+.cabecera__barra {
+  display: block;
+  height: 4px;
+  max-width: 220px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-brand);
+    transition: width var(--ns-duration-base) var(--ns-ease-out);
+  }
+}
+
+.contador {
+  flex-shrink: 0;
+  padding: 3px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  white-space: nowrap;
+}
+
+.contador--hecho {
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.cabecera__chevron {
+  flex-shrink: 0;
+  color: var(--ns-text-secondary);
+  transition: transform var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.girado {
+  transform: rotate(-90deg);
+}
+
+.productos {
+  padding: 0 var(--ns-space-3) var(--ns-space-2);
+  border-top: 1px solid var(--ns-border-tinted);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+@include m.reduced-motion {
+  .cabecera__barra span,
+  .cabecera__chevron {
+    transition: none;
+  }
+}

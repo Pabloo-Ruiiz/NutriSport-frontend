@@ -1,38 +1,146 @@
-// Estadísticas (DESIGN.md §7.14). Solo tokens --ns-*.
-// lg: rejilla de 12 columnas (energía 8 + reparto 4; macros 8 + comidas 4; peso, adherencia y
-// entreno 4 + 4 + 4; insights 6 + alimentos 6). md: 2 columnas. xs: una columna a ancho completo.
+// Estadísticas (DESIGN.md «Estadísticas»): cabecera de marca con los filtros, estados (carga, error,
+// datos insuficientes) y rejilla equilibrada. Las tarjetas y los patrones, en estadisticas-tarjetas.
+// lg: 12 columnas (energía 8 + reparto 4; macros 8 + comidas 4; peso, adherencia y entreno 4 + 4 + 4;
+// patrones 6 + alimentos 6), con las tarjetas de cada fila a la misma altura. md: 2 columnas. xs: 1.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
   max-width: 1280px;
+  min-width: 0;
 }
 
-.ns-est__cabecera {
+/* ---------- Cabecera de marca ---------- */
+
+.ns-est__hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  padding: var(--ns-space-6);
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-est__marca {
+  position: absolute;
+  z-index: -1;
+  top: -50px;
+  right: -40px;
+  width: 320px;
+  opacity: 0.04;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.down(md) {
+    width: 220px;
+  }
+}
+
+.ns-est__hero-fila {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--ns-space-4);
 }
 
-.ns-est__titulo,
+.ns-est__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-est__overline,
 .ns-est__subtitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
 }
 
+.ns-est__overline {
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-est__titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 800 clamp(1.5rem, 1.1rem + 1.2vw, 2rem) / 1.2 var(--ns-font-display);
+  letter-spacing: -0.015em;
+}
+
 .ns-est__subtitulo {
-  margin-top: var(--ns-space-1);
   color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+// Dato del periodo: icono + cifra grande + etiqueta, alineado al centro del bloque de títulos.
+.ns-est__resumen {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-5) var(--ns-space-3) var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(9, 34, 23, 0.72);
+}
+
+.ns-est__resumen-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-est__resumen-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    color: var(--ns-text);
+    font: 800 1.5rem/1 var(--ns-font-display);
+  }
+
+  span {
+    color: var(--ns-text-tertiary);
+    font: 700 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 }
 
 .ns-est__filtros {
-  @include bp.down(md) {
-    width: 100%;
-  }
+  padding-top: var(--ns-space-5);
+  border-top: 1px solid var(--ns-border-tinted);
 }
+
+/* ---------- Estados ---------- */
 
 .ns-est__cargando,
 .ns-est__contenido {
@@ -41,10 +149,106 @@
   gap: var(--ns-space-4);
 }
 
+// Al cambiar de filtros se siguen viendo los datos anteriores, atenuados, mientras carga.
+.ns-est__contenido--cargando {
+  opacity: 0.6;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-est__esqueleto-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-4);
+
+  @include bp.down(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-3);
+  }
+}
+
+// Error y datos insuficientes: tarjeta centrada con icono, texto y acción.
+.ns-est__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-8) var(--ns-space-5);
+  border: 1px dashed var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: radial-gradient(60% 80% at 50% 0%, rgba(50, 213, 131, 0.1), transparent 70%), rgba(10, 36, 24, 0.5);
+  text-align: center;
+}
+
+.ns-est__estado--error {
+  border-color: var(--ns-error-border);
+  background: radial-gradient(60% 80% at 50% 0%, var(--ns-error-bg), transparent 70%), rgba(10, 36, 24, 0.5);
+
+  .ns-est__estado-icono {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-est__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-est__estado-titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 800 1.25rem/1.75rem var(--ns-font-display);
+}
+
+.ns-est__estado-texto {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.ns-est__progreso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(280px, 100%);
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.ns-est__progreso-barra {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: rgba(255, 255, 255, 0.07);
+
+  > span {
+    display: block;
+    max-width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--ns-brand-strong), var(--ns-brand));
+  }
+}
+
+/* ---------- Rejilla ---------- */
+
 .ns-est__rejilla {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ns-space-4);
+  align-items: stretch;
 
   > * {
     min-width: 0;
@@ -80,27 +284,8 @@
   }
 }
 
-.ns-est__nota {
-  margin: 0;
-  color: var(--ns-text-secondary);
-}
-
-.ns-est__insights {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  > li {
-    padding-block: var(--ns-space-4);
-  }
-
-  > li + li {
-    border-top: 1px solid var(--ns-border);
-  }
-
-  > li:first-child {
-    padding-top: 0;
+@include m.reduced-motion {
+  .ns-est__contenido--cargando {
+    transition: none;
   }
 }

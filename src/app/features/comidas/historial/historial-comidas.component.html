@@ -1,104 +1,251 @@
-<section class="ns-historial__filtros" aria-labelledby="ns-historial-filtros">
-  <h2 class="ns-sr-only" id="ns-historial-filtros">Filtros</h2>
-  @if (layout.esMovil()) {
-    <div class="ns-historial__filtros-movil">
-      <span class="ns-historial__periodo">{{ periodo() }}</span>
-      <button nsButton type="button" variant="secondary" size="sm" icon="settings" (click)="abrirFiltros()">
-        Filtros{{ numeroFiltros() ? ' (' + numeroFiltros() + ')' : '' }}
-      </button>
+<!--
+  Cabecera de marca: periodo, botón «Filtros» (el mismo panel en ordenador y en móvil), registrar
+  y, debajo, los filtros aplicados como chips que se quitan uno a uno.
+-->
+<header class="ns-hist__hero">
+  <img class="ns-hist__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+
+  <div class="ns-hist__hero-fila">
+    <div class="ns-hist__hero-texto">
+      <p class="ns-hist__overline">Tu historial</p>
+      <h2 class="ns-hist__titulo">{{ periodo() }}</h2>
     </div>
-  } @else {
-    <ns-card>
-      <app-filtros-historial [valor]="store.filtros()" (cambio)="alCambiarFiltros($event)" />
-    </ns-card>
+    <!-- En el estado vacío inicial no hay nada que filtrar y el CTA principal está en el propio estado. -->
+    @if (!estadoInicial()) {
+      <div class="ns-hist__acciones">
+        <button
+          type="button"
+          class="ns-hist__filtros"
+          [class.ns-hist__filtros--activo]="numeroFiltros() > 0"
+          [attr.aria-label]="numeroFiltros() ? 'Filtros, ' + numeroFiltros() + ' aplicados' : 'Filtros'"
+          aria-haspopup="dialog"
+          (click)="abrirFiltros()"
+        >
+          <svg lucideIcon="sliders-horizontal" [size]="18" aria-hidden="true"></svg>
+          <span>Filtros</span>
+          @if (numeroFiltros()) {
+            <span class="ns-hist__contador ns-tnum" aria-hidden="true">{{ numeroFiltros() }}</span>
+          }
+        </button>
+        <a nsButton icon="plus" routerLink="/comidas/nueva" class="ns-hist__registrar">
+          <span class="ns-hist__registrar-texto">Registrar comida</span>
+        </a>
+      </div>
+    }
+  </div>
+
+  @if (filtrosActivos().length) {
+    <div class="ns-hist__activos">
+      <span class="ns-sr-only">Filtros aplicados:</span>
+      <ul class="ns-hist__chips" role="list">
+        @for (f of filtrosActivos(); track f.clave) {
+          <li>
+            <button
+              type="button"
+              class="ns-hist__chip"
+              [attr.aria-label]="'Quitar filtro: ' + f.texto"
+              (click)="quitarFiltro(f)"
+            >
+              {{ f.texto }}
+              <svg lucideIcon="x" [size]="14" aria-hidden="true"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+      <button type="button" class="ns-hist__limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </div>
   }
-</section>
+</header>
 
 <!-- Siempre en el DOM: una región role="status" solo se anuncia si ya existía antes del cambio. -->
 <p class="ns-sr-only" role="status">{{ anuncio() }}</p>
 
 @switch (store.estado()) {
   @case ('cargando') {
-    <div class="ns-historial__cargando" aria-busy="true" aria-label="Cargando comidas">
-      <ns-skeleton shape="rect" height="72px" />
-      @for (i of [1, 2, 3]; track i) {
-        <ns-skeleton width="40%" />
-        <ns-skeleton shape="rect" height="96px" />
-      }
+    <!-- Skeletons con la forma de la página: resumen y dos días con sus tarjetas. -->
+    <div class="ns-hist__cuerpo" aria-busy="true" aria-label="Cargando comidas">
+      <div class="ns-hist__lista">
+        @for (
+          tarjetas of [
+            [1, 2, 3],
+            [1, 2],
+          ];
+          track $index
+        ) {
+          <div class="ns-hist__dia ns-hist__dia--esqueleto">
+            <div class="ns-hist__dia-cabecera">
+              <ns-skeleton shape="rect" width="52px" height="56px" />
+              <div class="ns-hist__esqueleto-textos">
+                <ns-skeleton width="55%" />
+                <ns-skeleton width="35%" />
+              </div>
+            </div>
+            <div class="ns-hist__comidas">
+              @for (t of tarjetas; track t) {
+                <ns-skeleton shape="rect" height="92px" />
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <aside class="ns-hist__lateral">
+        <ns-skeleton shape="rect" height="248px" />
+      </aside>
     </div>
   }
+
   @case ('error') {
-    <ns-alert type="error" titulo="No hemos podido cargar tus comidas">
-      {{ store.error() }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="store.cargar()">
-        Reintentar
-      </button>
-    </ns-alert>
+    <app-estado-historial
+      tono="error"
+      [icono]="store.tipoError() === 'conexion' ? 'cloud-off' : 'triangle-exclamation-point'"
+      [titulo]="
+        store.tipoError() === 'conexion' ? 'No hay conexión con NutriSport' : 'No hemos podido cargar tus comidas'
+      "
+      [texto]="
+        store.tipoError() === 'conexion'
+          ? 'No hemos podido conectar con el servidor. Comprueba tu conexión a internet y vuelve a intentarlo: tus comidas registradas no se han perdido.'
+          : (store.error() ?? '')
+      "
+    >
+      <button estadoAcciones nsButton type="button" (click)="store.cargar()">Volver a intentar</button>
+    </app-estado-historial>
   }
+
   @case ('listo') {
     @if (store.diasVisibles().length) {
-      <section class="ns-historial__resumen" aria-labelledby="ns-historial-resumen">
-        <h2 class="ns-sr-only" id="ns-historial-resumen">Resumen del periodo</h2>
-        <ns-card variant="metric" padding="sm">
-          <p nsCardTitulo>Media diaria</p>
-          <p class="ns-historial__cifra">
-            <span class="ns-text-metric-lg ns-tnum">{{ kcal(store.resumen().mediaKcal) }}</span>
-            <span class="ns-historial__unidad">kcal por día con comidas</span>
-          </p>
-        </ns-card>
-        <ns-card variant="metric" padding="sm">
-          <p nsCardTitulo>Días registrados</p>
-          <p class="ns-historial__cifra">
-            <span class="ns-text-metric-lg ns-tnum">{{ store.resumen().diasRegistrados }}</span>
-            <span class="ns-historial__unidad">{{ periodo().toLowerCase() }}</span>
-          </p>
-        </ns-card>
-      </section>
+      <div class="ns-hist__cuerpo">
+        <section class="ns-hist__lista" aria-labelledby="ns-historial-lista">
+          <h2 class="ns-sr-only" id="ns-historial-lista">Comidas por día</h2>
+          @for (dia of store.diasVisibles(); track dia.fecha) {
+            @let s = sello(dia.fecha);
+            <section class="ns-hist__dia" [attr.aria-labelledby]="'ns-dia-' + dia.fecha">
+              <header class="ns-hist__dia-cabecera">
+                <span class="ns-hist__sello" [class.ns-hist__sello--hoy]="esHoy(dia.fecha)" aria-hidden="true">
+                  <span class="ns-hist__sello-semana">{{ s.semana }}</span>
+                  <span class="ns-hist__sello-dia ns-tnum">{{ s.dia }}</span>
+                  <span class="ns-hist__sello-mes">{{ s.mes }}</span>
+                </span>
+                <div class="ns-hist__dia-textos">
+                  @let t = partesDia(dia.fecha);
+                  <h3 class="ns-historial__fecha ns-hist__fecha" [id]="'ns-dia-' + dia.fecha">
+                    {{ t.principal }}<span class="ns-hist__fecha-resto">{{ t.resto }}</span>
+                  </h3>
+                  <p class="ns-hist__dia-macros ns-tnum">
+                    <span>{{ dia.comidas.length === 1 ? '1 comida' : dia.comidas.length + ' comidas' }}</span>
+                    <span class="ns-hist__macro"
+                      ><span class="ns-hist__punto ns-hist__punto--p" aria-hidden="true"></span>P
+                      {{ n(dia.proteina) }} g</span
+                    >
+                    <span class="ns-hist__macro"
+                      ><span class="ns-hist__punto ns-hist__punto--hc" aria-hidden="true"></span>HC
+                      {{ n(dia.carbohidratos) }} g</span
+                    >
+                    <span class="ns-hist__macro"
+                      ><span class="ns-hist__punto ns-hist__punto--g" aria-hidden="true"></span>G
+                      {{ n(dia.grasa) }} g</span
+                    >
+                  </p>
+                </div>
+                <p class="ns-hist__dia-total">
+                  <span class="ns-hist__dia-kcal ns-tnum">{{ kcal(dia.kcal) }}</span><span>&nbsp;kcal</span>
+                </p>
+              </header>
+              <ul class="ns-hist__comidas" role="list">
+                @for (c of dia.comidas; track c.id) {
+                  <li>
+                    <app-meal-card
+                      [comida]="c"
+                      (ver)="ver($event)"
+                      (editar)="editar($event)"
+                      (duplicar)="duplicar($event)"
+                      (eliminar)="eliminar($event)"
+                    />
+                  </li>
+                }
+              </ul>
+            </section>
+          }
 
-      <section class="ns-historial__dias" aria-labelledby="ns-historial-lista">
-        <h2 class="ns-sr-only" id="ns-historial-lista">Comidas por día</h2>
-        @for (dia of store.diasVisibles(); track dia.fecha) {
-          <section class="ns-historial__dia" [attr.aria-labelledby]="'ns-dia-' + dia.fecha">
-            <header class="ns-historial__cabecera-dia">
-              <h3 class="ns-text-card-title ns-historial__fecha" [id]="'ns-dia-' + dia.fecha">
-                {{ cabeceraDia(dia.fecha) }}
-              </h3>
-              <span class="ns-historial__total ns-tnum">{{ kcal(dia.kcal) }} kcal</span>
-            </header>
-            <ul class="ns-historial__comidas" role="list">
-              @for (c of dia.comidas; track c.id) {
-                <li>
-                  <app-meal-card
-                    [comida]="c"
-                    (ver)="ver($event)"
-                    (editar)="editar($event)"
-                    (duplicar)="duplicar($event)"
-                    (eliminar)="eliminar($event)"
-                  />
-                </li>
-              }
-            </ul>
-          </section>
-        }
-      </section>
-    } @else if (store.hayFiltros()) {
-      <ns-empty-state
-        icon="search"
-        titulo="Ninguna comida coincide con los filtros"
-        descripcion="Prueba con otro tipo de comida u origen."
+          <!-- Paginación: lo cargado no se oculta; mientras llega lo nuevo, un día en esqueleto. -->
+          @if (store.cargandoMas()) {
+            <div class="ns-hist__dia ns-hist__dia--esqueleto" aria-hidden="true">
+              <div class="ns-hist__dia-cabecera">
+                <ns-skeleton shape="rect" width="52px" height="56px" />
+                <div class="ns-hist__esqueleto-textos">
+                  <ns-skeleton width="50%" />
+                  <ns-skeleton width="30%" />
+                </div>
+              </div>
+              <div class="ns-hist__comidas"><ns-skeleton shape="rect" height="92px" /></div>
+            </div>
+          }
+          <ng-container [ngTemplateOutlet]="paginacion" />
+        </section>
+
+        <aside class="ns-hist__lateral">
+          <app-resumen-periodo [resumen]="store.resumen()" [diasPeriodo]="diasPeriodo()" />
+        </aside>
+      </div>
+    } @else if (store.sinHistorial()) {
+      <!-- Estado vacío inicial: aún no ha registrado ninguna comida. -->
+      <app-estado-historial
+        icono="utensils"
+        titulo="Empieza a registrar tus comidas"
+        texto="Cada comida que registras te acerca a tu objetivo: NutriSport calcula al momento tus calorías y macros y los compara con lo que necesitas según tu entrenamiento."
+        [beneficios]="beneficios"
       >
-        <button nsButton type="button" variant="secondary" (click)="quitarFiltros()">Quitar filtros</button>
-      </ns-empty-state>
+        <a estadoAcciones nsButton size="lg" icon="plus" routerLink="/comidas/nueva">Registrar mi primera comida</a>
+      </app-estado-historial>
     } @else {
-      <ns-empty-state icon="utensils" titulo="Aún no hay comidas en estas fechas">
-        <a nsButton icon="plus" routerLink="/comidas/nueva">Registrar comida</a>
-      </ns-empty-state>
+      <!-- Sin resultados en las fechas o filtros elegidos (pero hay comidas en otras fechas). -->
+      <app-estado-historial
+        icono="calendar"
+        tono="neutro"
+        titulo="No hay comidas en las fechas seleccionadas"
+        [texto]="textoSinResultados()"
+      >
+        @if (numeroFiltros()) {
+          <button estadoAcciones nsButton type="button" icon="x" (click)="limpiarFiltros()">Limpiar filtros</button>
+        }
+        <button estadoAcciones nsButton type="button" variant="secondary" icon="calendar" (click)="abrirFiltros()">
+          Cambiar fechas
+        </button>
+        @if (!numeroFiltros()) {
+          <a estadoAcciones nsButton variant="ghost" icon="plus" routerLink="/comidas/nueva">Registrar comida</a>
+        }
+      </app-estado-historial>
+      <ng-container [ngTemplateOutlet]="paginacion" />
     }
-
-    <div class="ns-historial__mas">
-      <button nsButton type="button" variant="secondary" [loading]="store.cargandoMas()" (click)="cargarMas()">
-        Cargar {{ diasPorTramo }} días más
-      </button>
-    </div>
   }
 }
+
+<!-- Paginación: "Cargar 30 días más" o, si no queda nada, el final del historial. -->
+<ng-template #paginacion>
+  @if (store.finHistorial()) {
+    <div class="ns-hist__fin" role="status">
+      <span class="ns-hist__fin-icono" aria-hidden="true"><svg lucideIcon="circle-check" [size]="20"></svg></span>
+      <div>
+        <p class="ns-hist__fin-titulo">Has llegado al final de tu historial</p>
+        @if (masAntiguo(); as f) {
+          <p class="ns-hist__fin-texto">No hay comidas registradas antes del {{ fechaLarga(f) }}.</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="ns-hist__mas">
+      <button
+        nsButton
+        type="button"
+        variant="secondary"
+        icon="chevron-down"
+        [loading]="store.cargandoMas()"
+        (click)="cargarMas()"
+      >
+        Cargar {{ diasPorTramo }} días más
+      </button>
+      <p class="ns-hist__mas-texto">
+        {{ store.cargandoMas() ? 'Buscando comidas anteriores…' : 'Mostrando ' + periodo().toLowerCase() }}
+      </p>
+    </div>
+  }
+</ng-template>

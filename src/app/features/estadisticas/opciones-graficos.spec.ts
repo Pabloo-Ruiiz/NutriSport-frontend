@@ -16,6 +16,9 @@ import {
   tablaMacros,
   tablaPeso,
   tablaReparto,
+  periodosSinRegistro,
+  tooltipEnergia,
+  tooltipMacros,
 } from './opciones-graficos';
 
 const n = (kcal: number, proteina = 0, carbohidratos = 0, grasa = 0): Nutrientes => ({
@@ -116,6 +119,32 @@ describe('energía consumida frente al objetivo', () => {
   });
 });
 
+describe('periodos sin registros frente a ceros', () => {
+  it('sombrea con una banda los periodos sin registros y los cuenta', () => {
+    const [consumido] = series(opcionesEnergia(estadisticas())) as unknown as {
+      markArea: { data: [{ xAxis: number }, { xAxis: number }][] };
+    }[];
+    expect(consumido.markArea.data).toEqual([[{ xAxis: 1 }, { xAxis: 1 }]]);
+    expect(periodosSinRegistro(estadisticas())).toBe(1);
+  });
+
+  it('sin periodos vacíos no hay banda', () => {
+    const est = estadisticas();
+    est.serie = [est.serie[0]];
+    expect((series(opcionesEnergia(est))[0] as unknown as { markArea?: unknown }).markArea).toBeUndefined();
+  });
+
+  it('el tooltip de energía avisa de que no hay registros y da la diferencia con el objetivo', () => {
+    expect(tooltipEnergia(estadisticas(), 1, null)).toContain('Sin comidas registradas');
+    const t = tooltipEnergia(estadisticas(), 0, 2100);
+    expect(t).toContain('Consumido');
+    expect(t).toContain('En objetivo');
+    expect(t).toContain('Periodo anterior');
+    expect(tooltipMacros(estadisticas(), 1)).toContain('Sin comidas registradas');
+    expect(tooltipMacros(estadisticas(), 0)).toContain('Proteína');
+  });
+});
+
 describe('macros apiladas', () => {
   it('una serie apilada por macro con su color y nulos sin registro', () => {
     const s = series(opcionesMacros(estadisticas()));
@@ -164,13 +193,13 @@ describe('peso con media móvil', () => {
     variacion: -0.34,
   };
 
-  it('puntos de pesaje y línea de la media móvil del color del peso', () => {
+  it('puntos de pesaje y línea de la media móvil en verde de marca', () => {
     const o = opcionesPeso(serie);
     const [pesaje, media] = series(o);
     expect(ejeX(o)).toEqual(['20 nov', '21 nov']);
     expect(pesaje.data).toEqual([72.4, 72.1]);
     expect(media).toMatchObject({ name: 'Media móvil 7 días', data: [null, 72.3] });
-    expect(media.itemStyle?.color).toBe(TOKENS.peso);
+    expect(media.itemStyle?.color).toBe(TOKENS.marca);
   });
 
   it('tabla con fecha, peso y media', () => {
@@ -205,9 +234,9 @@ describe('mapa de adherencia', () => {
     expect(o.calendar.range).toEqual(['2026-11-23', '2026-11-25']);
     expect(o.calendar.dayLabel.firstDay).toBe(1);
     expect(o.visualMap.pieces).toEqual([
-      { value: 2, label: 'En objetivo', color: TOKENS.kcal },
+      { value: 2, label: 'En objetivo', color: TOKENS.marca },
       { value: 1, label: 'Fuera del objetivo', color: TOKENS.warning },
-      { value: 0, label: 'Sin registro', color: TOKENS.border },
+      { value: 0, label: 'Sin registro', color: TOKENS.sinRegistro },
     ]);
     expect(o.series[0]).toMatchObject({ type: 'heatmap', coordinateSystem: 'calendar' });
     expect(o.series[0].data).toEqual([

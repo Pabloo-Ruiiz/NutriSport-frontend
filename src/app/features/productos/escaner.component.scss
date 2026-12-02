@@ -1,18 +1,438 @@
-.escaner {
-  display: grid;
-  gap: var(--ns-space-4);
-  max-width: 640px;
+// Escanear código (/escaner). Solo tokens --ns-*.
+// Ordenador (≥ 1024): escáner 7 + ayuda 5. Por debajo, una columna con la ayuda al final.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  --ns-border: var(--ns-border-tinted);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  max-width: 1200px;
   margin-inline: auto;
-  padding: var(--ns-space-4);
-  background: var(--ns-surface);
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-lg);
+
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
+  }
 }
-.acciones {
+
+/* ---------- Cabecera de marca ---------- */
+
+.esc__hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6) var(--ns-space-8);
+  }
+}
+
+.esc__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -40px;
+  width: 220px;
+  opacity: 0.07;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(md) {
+    right: 4%;
+    width: 280px;
+  }
+}
+
+.esc__overline {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esc__titulo {
+  margin: var(--ns-space-1) 0 0;
+  font: 800 1.375rem/1.875rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+}
+
+.esc__sub {
+  max-width: 600px;
+  margin: var(--ns-space-2) 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+
+  @include bp.up(md) {
+    font-size: 0.9375rem;
+  }
+}
+
+/* ---------- Paneles ---------- */
+
+.esc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ns-space-5);
+
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--ns-space-6);
+  }
+}
+
+.esc__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6);
+  }
+}
+
+// Campos de la ficha ("Añadir a la comida") con el mismo fondo verdoso que el resto de la app.
+.esc__principal ::ng-deep .ns-input,
+.esc__principal ::ng-deep .ns-select__nativo {
+  border-color: var(--ns-border-tinted);
+  background: rgba(5, 13, 10, 0.6);
+}
+
+.esc__ayuda {
+  @include bp.up(lg) {
+    position: sticky;
+    top: calc(var(--ns-topbar-height) + var(--ns-space-5));
+  }
+}
+
+.esc__subtitulo {
+  margin: 0;
+  font: 800 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+/* ---------- Escáner y alternativa manual ---------- */
+
+.esc__alternativa {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-2) var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+
+  @include bp.down(sm) {
+    > * {
+      flex: 1 1 100%;
+    }
+  }
+}
+
+.esc__alternativa-texto {
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}
+
+.esc__manual {
+  display: flex;
+  flex-direction: column;
   gap: var(--ns-space-3);
 }
-section {
+
+.esc__manual-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+}
+
+.esc__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-warning-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-warning-bg);
+
+  p {
+    margin: 0;
+    color: var(--ns-text);
+    font: 500 0.875rem/1.25rem var(--ns-font-body);
+  }
+}
+
+.esc__aviso-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+/* ---------- Resultado ---------- */
+
+.esc__resultado {
   min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.esc__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-6) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: radial-gradient(70% 90% at 50% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%);
+  text-align: center;
+}
+
+.esc__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ns-space-1);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+// Buscando: el icono "late" suavemente (sin movimiento si se pide reducirlo).
+.esc__estado-icono--girando {
+  animation: esc-latido 1.2s var(--ns-ease-out) infinite alternate;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes esc-latido {
+  to {
+    border-color: var(--ns-brand);
+    opacity: 0.6;
+  }
+}
+
+.esc__estado--neutro {
+  border-color: var(--ns-border-strong);
+  background: none;
+
+  .esc__estado-icono {
+    border-color: var(--ns-border-strong);
+    background: var(--ns-surface-muted);
+    color: var(--ns-text-secondary);
+  }
+}
+
+.esc__estado--aviso {
+  border-color: var(--ns-warning-border);
+  background: linear-gradient(180deg, var(--ns-warning-bg), rgba(253, 176, 34, 0) 70%);
+
+  .esc__estado-icono {
+    border-color: var(--ns-warning-border);
+    background: var(--ns-warning-bg);
+    color: var(--ns-warning);
+  }
+}
+
+.esc__estado--error {
+  border-color: var(--ns-error-border);
+  background: linear-gradient(180deg, var(--ns-error-bg), rgba(249, 112, 102, 0) 70%);
+
+  .esc__estado-icono {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.esc__estado-titulo {
+  margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.esc__estado-texto {
+  max-width: 460px;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+// Código buscado, como etiqueta monoespaciada.
+.esc__codigo {
+  margin: 0;
+  padding: 2px var(--ns-space-3);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.6);
+  color: var(--ns-text);
+  font:
+    700 0.875rem/1.375rem ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    monospace;
+  letter-spacing: 0.08em;
+}
+
+.esc__codigo--pequeno {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.esc__encontrado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
+
+.esc__encontrado-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  font: 700 0.875rem/1.25rem var(--ns-font-display);
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.esc__acciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--ns-space-2);
+}
+
+.esc__crear {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding-top: var(--ns-space-4);
+  border-top: 1px solid var(--ns-border);
+}
+
+/* ---------- Ayuda ---------- */
+
+.esc__consejos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--ns-space-3);
+    padding: var(--ns-space-3) var(--ns-space-4);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-lg);
+    background: var(--ns-surface-tile);
+    color: var(--ns-text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  strong {
+    display: block;
+    color: var(--ns-text);
+    font: 700 0.875rem/1.25rem var(--ns-font-display);
+  }
+}
+
+.esc__consejo-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.esc__formatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.esc__formatos-titulo {
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.esc__formatos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
+
+  span {
+    padding: 2px var(--ns-space-3);
+    border: 1px solid var(--ns-brand-border);
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-brand-bg);
+    color: var(--ns-text);
+    font: 700 0.75rem/1.25rem var(--ns-font-body);
+  }
+}
+
+.esc__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--ns-brand);
+  }
 }

@@ -1,137 +1,350 @@
-// Mis alimentos. Solo tokens --ns-*.
+// Mis alimentos (/mis-alimentos): cabecera de marca, buscador y estados. Las tarjetas, en
+// mis-alimentos-lista.scss. Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
 @use 'abstracts/mixins' as m;
 @use '../../shared/ui/form/campo';
 
 :host {
+  --ns-border: var(--ns-border-tinted);
+
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-  max-width: 880px;
+  gap: var(--ns-space-5);
+  max-width: 1200px;
+  margin-inline: auto;
+
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
+  }
 }
 
-.ns-mis__cabecera {
+/* ---------- Cabecera de marca ---------- */
+
+.ns-mis__hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6) var(--ns-space-8);
+  }
+}
+
+.ns-mis__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -40px;
+  width: 220px;
+  opacity: 0.07;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(md) {
+    right: 22%;
+    width: 260px;
+  }
+}
+
+.ns-mis__hero-textos {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.ns-mis__overline {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .ns-mis__titulo {
-  margin: 0;
+  margin: var(--ns-space-1) 0 0;
+  font: 800 1.375rem/1.875rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
 }
 
 .ns-mis__ayuda {
-  max-width: 60ch;
-  margin: var(--ns-space-1) 0 0;
+  max-width: 600px;
+  margin: var(--ns-space-2) 0 0;
   color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+
+  @include bp.up(md) {
+    font-size: 0.9375rem;
+  }
 }
+
+.ns-mis__crear {
+  min-height: 48px;
+  padding-inline: var(--ns-space-6);
+
+  @include bp.down(sm) {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Buscador ---------- */
 
 .ns-mis__buscador {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.ns-mis__etiqueta {
-  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+  gap: var(--ns-space-2);
 }
 
 .ns-mis__caja {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .ns-mis__lupa {
   position: absolute;
-  top: 50%;
-  left: var(--ns-space-3);
-  color: var(--ns-text-tertiary);
-  transform: translateY(-50%);
+  left: var(--ns-space-4);
+  color: var(--ns-brand);
   pointer-events: none;
 }
 
 .ns-mis__input {
   @include campo.caja;
-  padding-left: 38px;
+
+  height: 56px;
+  padding: 0 var(--ns-space-4) 0 52px;
+
+  .ns-mis__caja--activa & {
+    padding-right: 100px;
+  }
+  border-color: var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: rgba(5, 13, 10, 0.6);
+  font-size: 1rem;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+  }
+
+  &:focus {
+    border-color: var(--ns-brand);
+    box-shadow: 0 0 0 4px rgba(50, 213, 131, 0.16);
+  }
+
+  // La «×» propia sustituye a la del navegador.
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
 }
+
+.ns-mis__girando {
+  position: absolute;
+  right: 60px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ns-brand-border);
+  border-top-color: var(--ns-brand);
+  border-radius: 50%;
+  animation: ns-mis-giro 0.8s linear infinite;
+
+  @include m.reduced-motion {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes ns-mis-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ns-mis__limpiar {
+  position: absolute;
+  right: var(--ns-space-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-mis__pista {
+  min-height: 1.125rem;
+  margin: 0;
+  padding-left: var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+/* ---------- Estados ---------- */
 
 .ns-mis__resultados {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-4);
 }
 
 .ns-mis__estado {
-  margin: 0;
-  color: var(--ns-text-secondary);
-}
-
-.ns-mis__lista {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface);
-  list-style: none;
-}
-
-.ns-mis__fila {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-8) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: radial-gradient(70% 90% at 50% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%);
+  text-align: center;
+}
+
+.ns-mis__estado--error {
+  border-color: var(--ns-error-border);
+  background: linear-gradient(180deg, var(--ns-error-bg), rgba(249, 112, 102, 0) 70%);
+}
+
+.ns-mis__estado-icono,
+.ns-mis__vacio-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: var(--ns-space-1);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-mis__estado--error & {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-mis__estado-titulo {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-mis__estado-texto {
+  max-width: 460px;
+  margin: 0 0 var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.ns-mis__estado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ns-space-2);
+}
+
+// Vacío inicial: icono, beneficios y «Crear mi primer alimento».
+.ns-mis__vacio {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--ns-space-4);
-  padding: var(--ns-space-3) var(--ns-space-4);
+  padding: var(--ns-space-6) var(--ns-space-4);
+  border: 1px dashed var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  text-align: center;
 
-  & + & {
-    border-top: 1px solid var(--ns-border);
-  }
-
-  @include bp.down(sm) {
-    flex-wrap: wrap;
-    row-gap: var(--ns-space-1);
+  @include bp.up(md) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--ns-space-6);
+    padding: var(--ns-space-8);
+    text-align: left;
   }
 }
 
-.ns-mis__textos {
+.ns-mis__vacio-icono {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--ns-radius-xl);
+}
+
+.ns-mis__vacio-textos {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  gap: var(--ns-space-2);
 
-  @include bp.down(sm) {
-    flex-basis: 100%;
+  @include bp.up(md) {
+    align-items: flex-start;
   }
 }
 
-.ns-mis__nombre {
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-
-.ns-mis__marca {
-  @include m.truncate;
-  color: var(--ns-text-secondary);
-  font-size: 0.8125rem;
-}
-
-.ns-mis__kcal {
-  flex-shrink: 0;
-  font-weight: 600;
-}
-
-.ns-mis__por {
-  color: var(--ns-text-tertiary);
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
-.ns-mis__acciones {
+.ns-mis__beneficios {
   display: flex;
-  flex-shrink: 0;
-  gap: var(--ns-space-1);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  margin: 0 0 var(--ns-space-3);
+  padding: 0;
+  list-style: none;
 
-  @include bp.down(sm) {
-    margin-left: auto;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ns-space-1);
+    padding: var(--ns-space-1) var(--ns-space-3);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-surface-tile);
+    font: 600 0.8125rem/1.25rem var(--ns-font-body);
   }
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+// «Cargar más alimentos» bajo la lista (GET /alimentos/propios de 50 en 50).
+.ns-mis__mas {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--ns-space-4);
 }

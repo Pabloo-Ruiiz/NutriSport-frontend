@@ -1,0 +1,128 @@
+<ns-panel-marca
+  icono="sparkles"
+  overline="Planificador nutricional"
+  subtitulo="Recetas compatibles con tu objetivo, tus entrenamientos y tus preferencias."
+  etiquetaCerrar="Cancelar y cerrar"
+  [cierreDeshabilitado]="generando()"
+>
+  @if (generando()) {
+    <div class="ns-gm__generando" role="status" aria-live="polite">
+      <span class="ns-gm__anillo" aria-hidden="true"><svg lucideIcon="sparkles" [size]="24"></svg></span>
+      <p class="ns-gm__generando-titulo">Generando tu menú…</p>
+      <ol class="ns-gm__pasos" role="list">
+        <li>
+          <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>Calculando tus objetivos de cada día
+        </li>
+        <li><svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>Eligiendo recetas compatibles</li>
+        <li><svg lucideIcon="circle-dashed" [size]="16" aria-hidden="true"></svg>Ajustando raciones y macros</li>
+      </ol>
+    </div>
+  }
+
+  <form id="ns-generar-form" class="ns-gm" [class.ns-gm--oculto]="generando()" (ngSubmit)="generar()" novalidate>
+    <!-- Configuración que usa el motor -->
+    <section class="ns-gm__bloque" aria-labelledby="ns-gm-config">
+      <div class="ns-gm__bloque-cabecera">
+        <h3 class="ns-gm__titulo" id="ns-gm-config">
+          <svg lucideIcon="sliders-horizontal" [size]="16" aria-hidden="true"></svg>
+          Tu configuración
+        </h3>
+        <a class="ns-gm__editar" routerLink="/perfil" (click)="ref.close()">
+          <svg lucideIcon="pencil" [size]="14" aria-hidden="true"></svg>Cambiar en Perfil
+        </a>
+      </div>
+      @if (configuracion(); as datos) {
+        <dl class="ns-gm__config">
+          @for (d of datos; track d.etiqueta) {
+            <div class="ns-gm__dato">
+              <dt><svg [lucideIcon]="d.icono" [size]="14" aria-hidden="true"></svg>{{ d.etiqueta }}</dt>
+              <dd>{{ d.valor }}</dd>
+            </div>
+          }
+        </dl>
+      } @else if (configuracion() === null) {
+        <p class="ns-gm__ayuda">
+          No hemos podido cargar tu perfil. El menú se generará igualmente con lo que tengas guardado.
+        </p>
+      } @else {
+        <div class="ns-gm__config" aria-busy="true" aria-label="Cargando tu configuración">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <ns-skeleton shape="rect" height="48px" />
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Opciones -->
+    <section class="ns-gm__bloque" aria-labelledby="ns-gm-opciones">
+      <h3 class="ns-gm__titulo" id="ns-gm-opciones">
+        <svg lucideIcon="calendar-days" [size]="16" aria-hidden="true"></svg>
+        Tu menú
+      </h3>
+      <div class="ns-gm__fila">
+        <ns-form-field label="Tipo de menú">
+          <ns-segmented name="tipo" [opciones]="tipos" [ngModel]="tipo()" (ngModelChange)="cambiarTipo($event)" />
+        </ns-form-field>
+
+        <ns-form-field
+          label="Fecha de inicio"
+          obligatorio
+          [hint]="tipo() === 'SEMANAL' ? 'Siete días seguidos; de lunes a domingo si empieza en lunes.' : undefined"
+        >
+          <input
+            nsInput
+            type="date"
+            name="fechaInicio"
+            [min]="hoy"
+            [ngModel]="fecha()"
+            (ngModelChange)="cambiarFecha($event)"
+            [invalido]="!!errorFecha()"
+            descritoPor="ns-generar-error-fecha"
+          />
+        </ns-form-field>
+      </div>
+      <p class="ns-gm__error" id="ns-generar-error-fecha" [hidden]="!errorFecha()">
+        <svg lucideIcon="circle-exclamation-point" [size]="14" aria-hidden="true"></svg>{{ errorFecha() }}
+      </p>
+
+      <ns-form-field label="Nombre" hint="Opcional. Si no le pones nombre, lo elegimos nosotros.">
+        <input
+          nsInput
+          type="text"
+          name="nombre"
+          autocomplete="off"
+          placeholder="p. ej. Semana de carga"
+          [maxlength]="maxNombre"
+          [ngModel]="nombre()"
+          (ngModelChange)="nombre.set($event)"
+        />
+      </ns-form-field>
+
+      <ns-checkbox
+        class="ns-gm__explicacion"
+        name="conExplicacion"
+        [ngModel]="conExplicacion()"
+        (ngModelChange)="conExplicacion.set($event)"
+      >
+        Pedir una explicación breve
+      </ns-checkbox>
+    </section>
+
+    @if (error(); as error) {
+      <ns-alert type="error">{{ error }}</ns-alert>
+    }
+  </form>
+
+  @if (periodo(); as periodo) {
+    <p nsPanelEstado class="ns-gm__periodo">
+      <svg lucideIcon="calendar" [size]="16" aria-hidden="true"></svg>
+      <span class="ns-gm__periodo-texto">{{ periodo }}</span>
+    </p>
+  }
+  <button nsPanelPie nsButton type="button" variant="secondary" [disabled]="generando()" (click)="ref.close()">
+    Cancelar
+  </button>
+  <button nsPanelPie nsButton type="submit" form="ns-generar-form" icon="sparkles" [loading]="generando()">
+    {{ generando() ? 'Generando…' : 'Generar menú' }}
+  </button>
+</ns-panel-marca>

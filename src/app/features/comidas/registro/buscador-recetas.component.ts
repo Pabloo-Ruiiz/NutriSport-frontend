@@ -123,6 +123,21 @@ const TAMANO = 10;
     </ng-template>
   `,
   styles: `
+    @use '../../../shared/ui/form/campo';
+
+    // Campo de búsqueda como el de alimentos: grande, con borde verdoso.
+    input[type='search'] {
+      @include campo.caja;
+      height: 52px;
+      padding-inline: var(--ns-space-4);
+      border-color: var(--ns-border-tinted);
+      border-radius: var(--ns-radius-lg);
+      background: rgba(5, 13, 10, 0.6);
+      font-size: 1rem;
+      &:focus {
+        border-color: var(--ns-brand);
+      }
+    }
     :host {
       display: flex;
       flex-direction: column;

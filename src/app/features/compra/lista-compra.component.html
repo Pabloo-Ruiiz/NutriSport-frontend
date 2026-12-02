@@ -1,14 +1,29 @@
-<a class="volver ns-text-body-sm" routerLink="/compra">
+<a class="ns-lcd__volver" routerLink="/compra">
   <svg lucideIcon="chevron-left" [size]="16" aria-hidden="true"></svg>
   Mis listas
 </a>
 
 @switch (estado()) {
   @case ('cargando') {
-    <div class="cargando" aria-busy="true" aria-label="Cargando la lista">
-      <ns-skeleton shape="rect" height="140px" />
-      <ns-skeleton shape="rect" height="240px" />
-      <ns-skeleton shape="rect" height="180px" />
+    <div class="ns-lcd__cargando" aria-busy="true" aria-label="Cargando la lista">
+      <ns-skeleton shape="rect" height="168px" />
+      <ns-skeleton shape="rect" height="56px" />
+      <div class="ns-lcd__secciones">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="ns-lcd__esqueleto">
+            <div class="ns-lcd__esqueleto-fila">
+              <ns-skeleton shape="circle" width="40px" height="40px" />
+              <ns-skeleton shape="line" width="50%" />
+            </div>
+            @for (j of [1, 2, 3]; track j) {
+              <div class="ns-lcd__esqueleto-fila">
+                <ns-skeleton shape="circle" width="26px" height="26px" />
+                <ns-skeleton shape="line" width="70%" />
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
   }
   @case ('no-encontrada') {
@@ -24,82 +39,134 @@
   @case ('error') {
     <ns-alert type="error" titulo="No hemos podido cargar la lista">
       {{ error() }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargar()">
+      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" icon="refresh-cw" (click)="cargar()">
         Reintentar
       </button>
     </ns-alert>
   }
   @default {
     @if (lista(); as l) {
-      <header class="cabecera">
-        <div class="cabecera__titulo">
-          @if (editandoNombre()) {
-            <form class="nombre-form" (ngSubmit)="guardarNombre()" novalidate>
-              <label class="ns-sr-only" for="ns-lista-nombre">Nombre de la lista</label>
-              <input
-                nsInput
-                id="ns-lista-nombre"
-                name="nombre"
-                type="text"
-                autocomplete="off"
-                [maxlength]="maxNombre"
-                [ngModel]="nombreEditado()"
-                (ngModelChange)="nombreEditado.set($event)"
-                (keydown.escape)="cancelarEdicionNombre()"
-              />
-              <button nsButton type="submit" size="sm">Guardar</button>
-              <button nsButton type="button" variant="secondary" size="sm" (click)="cancelarEdicionNombre()">
-                Cancelar
+      <header class="cabecera ns-lcd__hero" [class.ns-lcd__hero--hecha]="completada() || todoComprado()">
+        <img class="ns-lcd__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+        <div class="ns-lcd__hero-principal">
+          <p class="ns-lcd__overline">
+            <svg
+              [lucideIcon]="completada() || todoComprado() ? 'circle-check' : 'shopping-cart'"
+              [size]="14"
+              aria-hidden="true"
+            ></svg>
+            {{ completada() ? 'Compra completada' : todoComprado() ? 'Todo comprado' : 'Compra en curso' }}
+          </p>
+          <div class="cabecera__titulo">
+            @if (editandoNombre()) {
+              <form class="nombre-form" (ngSubmit)="guardarNombre()" novalidate>
+                <label class="ns-sr-only" for="ns-lista-nombre">Nombre de la lista</label>
+                <input
+                  nsInput
+                  id="ns-lista-nombre"
+                  name="nombre"
+                  type="text"
+                  autocomplete="off"
+                  [maxlength]="maxNombre"
+                  [ngModel]="nombreEditado()"
+                  (ngModelChange)="nombreEditado.set($event)"
+                  (keydown.escape)="cancelarEdicionNombre()"
+                />
+                <button nsButton type="submit" size="sm" icon="check">Guardar</button>
+                <button nsButton type="button" variant="ghost" size="sm" (click)="cancelarEdicionNombre()">
+                  Cancelar
+                </button>
+              </form>
+            } @else {
+              <h2 class="nombre">{{ l.nombre }}</h2>
+              <button
+                type="button"
+                class="icono"
+                aria-label="Cambiar el nombre de la lista"
+                [disabled]="guardandoLista()"
+                (click)="empezarEdicionNombre()"
+              >
+                <svg lucideIcon="pencil" [size]="16" aria-hidden="true"></svg>
               </button>
-            </form>
-          } @else {
-            <h2 class="ns-text-h2 nombre">{{ l.nombre }}</h2>
-            <button
-              type="button"
-              class="icono"
-              aria-label="Cambiar el nombre de la lista"
-              [disabled]="guardandoLista()"
-              (click)="empezarEdicionNombre()"
+            }
+            @if (completada()) {
+              <ns-badge variant="success" icon="circle-check">Completada</ns-badge>
+            }
+          </div>
+
+          <p class="origen">
+            @if (l.menuId) {
+              <svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>
+              @if (semanaMenu(); as semana) {
+                <a routerLink="/planificador" [queryParams]="{ semana }">Del menú</a>
+              } @else {
+                Del menú
+              }
+              @if (rango(); as r) {
+                · {{ r }}
+              }
+            } @else {
+              <svg lucideIcon="list" [size]="14" aria-hidden="true"></svg>
+              Lista sin menú de origen
+            }
+            <span class="ns-lcd__separador" aria-hidden="true">·</span>
+            <span class="ns-tnum"
+              >{{ l.secciones.length }} {{ l.secciones.length === 1 ? 'sección' : 'secciones' }}</span
             >
-              <svg lucideIcon="pencil" [size]="18" aria-hidden="true"></svg>
-            </button>
-          }
-          @if (completada()) {
-            <ns-badge variant="success" icon="circle-check">Completada</ns-badge>
-          }
+          </p>
         </div>
 
-        <p class="origen ns-text-body-sm ns-text-secondary">
-          @if (l.menuId) {
-            <svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>
-            @if (semanaMenu(); as semana) {
-              <a routerLink="/planificador" [queryParams]="{ semana }">Del menú</a>
-            } @else {
-              Del menú
-            }
-            @if (rango(); as r) {
-              · {{ r }}
-            }
-          } @else {
-            Lista sin menú de origen
-          }
-        </p>
+        <!-- Progreso -->
+        <div class="ns-lcd__progreso">
+          <div class="ns-lcd__progreso-cifras">
+            <span class="ns-lcd__pct ns-tnum">{{ porcentaje() }}<small>%</small></span>
+            <span class="ns-lcd__restan ns-tnum">
+              @if (l.total === 0) {
+                Sin productos
+              } @else if (l.total - l.comprados === 0) {
+                ¡Lo tienes todo!
+              } @else {
+                {{
+                  l.total - l.comprados === 1 ? 'Falta 1 producto' : 'Faltan ' + (l.total - l.comprados) + ' productos'
+                }}
+              }
+            </span>
+          </div>
+          <ns-progress-bar
+            class="progreso"
+            [value]="l.comprados"
+            [max]="l.total"
+            [alto]="10"
+            [color]="completada() || todoComprado() ? 'success' : 'kcal'"
+            unidad="comprados"
+            etiqueta="Progreso de la compra"
+            showLabel
+          />
+        </div>
+      </header>
 
-        <ns-progress-bar
-          class="progreso"
-          [value]="l.comprados"
-          [max]="l.total"
-          [alto]="10"
-          [color]="completada() || todoComprado() ? 'success' : 'kcal'"
-          unidad="comprados"
-          etiqueta="Progreso de la compra"
-          showLabel
-        />
+      <!-- Compra completada -->
+      @if (todoComprado() && !completada()) {
+        <section class="ns-lcd__hecho" role="status">
+          <span class="ns-lcd__hecho-icono" aria-hidden="true"><svg lucideIcon="party-popper" [size]="22"></svg></span>
+          <div class="ns-lcd__hecho-textos">
+            <p class="ns-lcd__hecho-titulo">¡Compra completada!</p>
+            <p class="ns-lcd__hecho-texto">
+              Has marcado todos los productos. Cierra la lista para guardarla como hecha.
+            </p>
+          </div>
+          <button nsButton type="button" icon="circle-check" [loading]="guardandoLista()" (click)="cambiarEstado()">
+            Completar lista
+          </button>
+        </section>
+      }
 
-        <div class="acciones">
-          @if (!esMovil()) {
-            <button nsButton type="button" icon="plus" (click)="anadirProducto()">Añadir producto</button>
-          }
+      <!-- Acciones -->
+      <div class="acciones ns-lcd__barra">
+        @if (!esMovil()) {
+          <button nsButton type="button" icon="plus" (click)="anadirProducto()">Añadir producto</button>
+        }
+        @if (!(todoComprado() && !completada())) {
           <button
             nsButton
             type="button"
@@ -110,12 +177,12 @@
           >
             {{ completada() ? 'Reabrir lista' : 'Completar lista' }}
           </button>
-          <button nsButton type="button" variant="secondary" icon="share-2" (click)="compartir()">Compartir</button>
-          <ns-switch class="ocultar" [ngModel]="ocultarComprados()" (ngModelChange)="ocultarComprados.set($event)">
-            Ocultar comprados
-          </ns-switch>
-        </div>
-      </header>
+        }
+        <button nsButton type="button" variant="secondary" icon="share-2" (click)="compartir()">Compartir</button>
+        <ns-switch class="ocultar" [ngModel]="ocultarComprados()" (ngModelChange)="ocultarComprados.set($event)">
+          Ocultar comprados
+        </ns-switch>
+      </div>
 
       @if (l.total === 0) {
         <ns-empty-state
@@ -132,7 +199,7 @@
           descripcion="Has comprado todos los productos. Desactiva «Ocultar comprados» para verlos."
         />
       } @else {
-        <div class="secciones">
+        <div class="secciones ns-lcd__secciones">
           @for (s of secciones(); track s.nombre) {
             <app-seccion-compra
               [seccion]="s"

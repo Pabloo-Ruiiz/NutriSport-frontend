@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -34,6 +34,7 @@ import {
 import { claveReceta } from '../recetas-url';
 import { IngredientesRecetaComponent, leerRaciones } from './ingredientes-receta.component';
 import { NutricionRecetaComponent } from './nutricion-receta.component';
+import { NsRecipeImageComponent } from '@shared/ui/data/recipe-image.component';
 
 type Estado = 'cargando' | 'listo' | 'error' | 'no-encontrada';
 
@@ -53,6 +54,7 @@ const MAX_RELACIONADAS = 3;
 @Component({
   selector: 'app-detalle-receta',
   imports: [
+    NsRecipeImageComponent,
     NgTemplateOutlet,
     RouterLink,
     LucideDynamicIcon,
@@ -68,7 +70,7 @@ const MAX_RELACIONADAS = 3;
     NutricionRecetaComponent,
   ],
   templateUrl: './detalle-receta.component.html',
-  styleUrl: './detalle-receta.component.scss',
+  styleUrls: ['./detalle-receta.component.scss', './detalle-receta-pasos.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetalleRecetaComponent {
@@ -115,11 +117,6 @@ export class DetalleRecetaComponent {
     const aprox = r.estadoNutricional === 'APROXIMADO' ? '≈ ' : '';
     return { kcal: aprox + formatearNumero(n.kcal, 0), proteina: aprox + formatearNumero(n.proteinas, 0) };
   });
-  protected readonly textoRaciones = computed(() => {
-    const r = this.receta();
-    if (!r) return '';
-    return `${r.raciones} ${r.raciones === 1 ? 'ración' : 'raciones'}${r.racionesSupuestas ? ' (supuestas)' : ''}`;
-  });
 
   /** Por qué no se puede registrar ni planificar, o null si se puede. */
   protected readonly motivoBloqueo = computed(() => {
@@ -134,6 +131,21 @@ export class DetalleRecetaComponent {
 
   // ---- Favorita
   protected readonly guardandoFavorita = signal(false);
+
+  // ---- Pasos hechos (para seguir la receta mientras se cocina); se vacían al cambiar de receta
+  protected readonly hechos = linkedSignal<string | undefined, ReadonlySet<number>>({
+    source: () => this.receta()?.id,
+    computation: () => new Set(),
+  });
+
+  protected alternarPaso(indice: number): void {
+    this.hechos.update((actual) => {
+      const siguiente = new Set(actual);
+      if (siguiente.has(indice)) siguiente.delete(indice);
+      else siguiente.add(indice);
+      return siguiente;
+    });
+  }
 
   // ---- Relacionadas
   protected readonly relacionadas = signal<RecetaResumenResponse[]>([]);

@@ -1,0 +1,238 @@
+// Producto de la lista de la compra: pendiente (casilla vacía) o comprado (verde y tachado). Filas de
+// 56 px y acciones de 40 px para usarla en el supermercado. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+  margin-top: var(--ns-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.35);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-border-tinted);
+  }
+}
+
+:host(.comprado) {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+}
+
+:host(.ocupado) {
+  opacity: 0.6;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  min-height: 56px;
+  padding: 4px var(--ns-space-1) 4px var(--ns-space-3);
+}
+
+.casilla {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+// Casilla redonda: vacía (pendiente), verde con check (comprado).
+.casilla__nativo {
+  flex-shrink: 0;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--ns-border-input);
+  border-radius: 50%;
+  background: transparent;
+  cursor: inherit;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+
+  .casilla:hover &:not(:checked):not(:disabled) {
+    border-color: var(--ns-brand);
+  }
+
+  &:checked {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.casilla__check {
+  position: absolute;
+  left: 5px;
+  color: var(--ns-brand-surface);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.casilla__nativo:checked ~ .casilla__check {
+  opacity: 1;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--ns-space-2);
+  min-width: 0;
+}
+
+.nombre {
+  color: var(--ns-text);
+  font: 500 0.9375rem/1.25rem var(--ns-font-body);
+  overflow-wrap: anywhere;
+  transition: color var(--ns-duration-fast) var(--ns-ease-out);
+
+  @include bp.down(md) {
+    font-size: 1rem;
+  }
+}
+
+:host(.comprado) .nombre {
+  color: var(--ns-text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: var(--ns-brand);
+}
+
+// Cantidad y unidad bien visibles, a la derecha.
+.cantidad {
+  flex-shrink: 0;
+  padding: 3px var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text);
+  font: 700 0.8125rem/1.125rem var(--ns-font-body);
+  white-space: nowrap;
+}
+
+:host(.comprado) .cantidad {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ns-brand);
+}
+
+.manual {
+  flex-shrink: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  svg {
+    transition: transform var(--ns-duration-fast) var(--ns-ease-out);
+  }
+
+  @include bp.down(md) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.icono--peligro:hover:not(:disabled) {
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+.girado {
+  transform: rotate(180deg);
+}
+
+.desglose {
+  margin: 0 var(--ns-space-3) var(--ns-space-3) calc(26px + var(--ns-space-3) * 2);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border-left: 2px solid var(--ns-brand-border);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.edicion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ns-space-2);
+  margin: 0 var(--ns-space-3) var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.5);
+
+  ns-quantity-input {
+    width: 180px;
+  }
+
+  ns-select {
+    width: 110px;
+  }
+}
+
+.edicion__botones {
+  display: flex;
+  gap: var(--ns-space-2);
+  margin-left: auto;
+}
+
+@include m.reduced-motion {
+  .casilla__nativo,
+  .casilla__check,
+  .nombre {
+    transition: none;
+  }
+}

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 
-import type { MenuResponse, TipoComida } from '@core/models';
-import { ETIQUETAS_TIPO_COMIDA } from '@core/models/etiquetas';
+import type { DiaMenuResponse, MenuResponse, TipoComida } from '@core/models';
+import { ETIQUETAS_TIPO_COMIDA, ICONOS_TIPO_COMIDA } from '@core/models/etiquetas';
+import { formatearNumero } from '@shared/pipes/formato';
 import { hoyLocal } from '@core/util/fechas';
 import { NsDateStripComponent } from '@shared/ui/nav/date-strip.component';
 import { comidasDeFranja, franjasVisibles, type ColumnaSemana } from '../planificador';
 import { PlanificadorEditor } from '../planificador-editor';
-import { CabeceraDiaComponent } from './cabecera-dia.component';
+import { ResumenDiaComponent } from './resumen-dia.component';
 import { MealSlotComponent } from './meal-slot.component';
 
 /**
@@ -18,7 +19,7 @@ import { MealSlotComponent } from './meal-slot.component';
  */
 @Component({
   selector: 'app-dia-planificador',
-  imports: [CabeceraDiaComponent, LucideDynamicIcon, MealSlotComponent, NsDateStripComponent],
+  imports: [LucideDynamicIcon, MealSlotComponent, NsDateStripComponent, ResumenDiaComponent],
   template: `
     <ns-date-strip
       [(selected)]="fecha"
@@ -28,12 +29,18 @@ import { MealSlotComponent } from './meal-slot.component';
       etiqueta="Elegir día del menú"
     />
 
-    <app-cabecera-dia [columna]="columna()" [hoy]="fecha() === hoy()" />
+    <app-resumen-dia [columna]="columna()" [hoy]="fecha() === hoy()" />
 
     @if (columna().dia; as dia) {
       @for (franja of franjas(); track franja) {
         <section class="ns-dp__franja" [attr.aria-labelledby]="'ns-dp-' + franja">
-          <h3 class="ns-dp__titulo" [id]="'ns-dp-' + franja">{{ etiquetas[franja] }}</h3>
+          <h3 class="ns-dp__cabecera" [id]="'ns-dp-' + franja">
+            <span class="ns-dp__icono" aria-hidden="true"><svg [lucideIcon]="iconos[franja]" [size]="16"></svg></span>
+            <span class="ns-dp__titulo">{{ etiquetas[franja] }}</span>
+            @if (kcalFranja(dia, franja); as k) {
+              <span class="ns-dp__kcal ns-tnum">{{ k }} kcal</span>
+            }
+          </h3>
           @for (comida of comidasDeFranja(dia, franja); track comida.id) {
             <app-meal-slot [comida]="comida" />
           } @empty {
@@ -53,58 +60,13 @@ import { MealSlotComponent } from './meal-slot.component';
         </section>
       }
     } @else {
-      <p class="ns-dp__fuera">Este menú no incluye este día.</p>
+      <p class="ns-dp__fuera">
+        <svg lucideIcon="calendar" [size]="18" aria-hidden="true"></svg>
+        Este menú no incluye este día.
+      </p>
     }
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ns-space-4);
-    }
-    .ns-dp__franja {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ns-space-2);
-    }
-    .ns-dp__titulo {
-      margin: 0;
-      color: var(--ns-text-secondary);
-      font-size: 0.8125rem;
-      font-weight: 600;
-    }
-    .ns-dp__vacio,
-    .ns-dp__fuera {
-      margin: 0;
-      color: var(--ns-text-tertiary);
-      font-size: 0.8125rem;
-    }
-    .ns-dp__vacio {
-      padding: var(--ns-space-3);
-      border: 1px dashed var(--ns-border);
-      border-radius: var(--ns-radius-md);
-    }
-    .ns-dp__anadir {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--ns-space-2);
-      min-height: 48px;
-      border: 1px dashed var(--ns-border-strong);
-      border-radius: var(--ns-radius-md);
-      background: transparent;
-      color: var(--ns-text-secondary);
-      font: inherit;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      cursor: pointer;
-
-      &:focus-visible {
-        outline: 2px solid var(--ns-focus-ring);
-        outline-offset: 2px;
-      }
-    }
-  `,
+  styleUrl: './dia-planificador.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiaPlanificadorComponent {
@@ -118,6 +80,7 @@ export class DiaPlanificadorComponent {
 
   protected readonly editor = inject(PlanificadorEditor, { optional: true });
   protected readonly etiquetas = ETIQUETAS_TIPO_COMIDA;
+  protected readonly iconos = ICONOS_TIPO_COMIDA;
   protected readonly comidasDeFranja = comidasDeFranja;
 
   protected readonly columna = computed<ColumnaSemana>(() => {
@@ -125,6 +88,12 @@ export class DiaPlanificadorComponent {
     return { fecha, dia: this.menu().dias.find((d) => d.fecha === fecha) ?? null };
   });
   protected readonly franjas = computed(() => franjasVisibles([this.columna().dia], this.fijas() ?? undefined));
+  /** "520" kcal de la franja (null si no tiene comidas). */
+  protected kcalFranja(dia: DiaMenuResponse, franja: TipoComida): string | null {
+    const comidas = comidasDeFranja(dia, franja);
+    return comidas.length ? formatearNumero(comidas.reduce((t, c) => t + c.nutrientes.kcal, 0)) : null;
+  }
+
   protected readonly diasConComidas = computed(() =>
     this.menu()
       .dias.filter((d) => d.comidas.length > 0)

@@ -1,22 +1,31 @@
-<form (submit)="buscar(); $event.preventDefault()">
-  <label [for]="id">Código de barras (8 a 14 dígitos)</label>
-  <input
-    nsInput
-    [id]="id"
-    type="text"
-    inputmode="numeric"
-    autocomplete="off"
-    maxlength="14"
-    [formControl]="codigo"
-    [attr.aria-invalid]="codigo.touched && codigo.invalid"
-    [attr.aria-describedby]="id + '-ayuda'"
-  />
-  <p [id]="id + '-ayuda'">
+<form class="cm" (submit)="buscar(); $event.preventDefault()">
+  <label class="cm__etiqueta" [for]="id">Código de barras <span class="cm__rango">8 a 14 dígitos</span></label>
+  <div class="cm__caja">
+    <span class="cm__icono" aria-hidden="true"><svg lucideIcon="scan-barcode" [size]="18"></svg></span>
+    <input
+      nsInput
+      class="cm__input"
+      [id]="id"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      maxlength="14"
+      placeholder="p. ej. 8410000000000"
+      [formControl]="codigo"
+      [invalido]="codigo.touched && codigo.invalid"
+      [attr.aria-invalid]="codigo.touched && codigo.invalid"
+      [attr.aria-describedby]="id + '-ayuda'"
+    />
+  </div>
+  <p class="cm__ayuda" [class.cm__ayuda--error]="codigo.touched && codigo.invalid" [id]="id + '-ayuda'">
+    @if (codigo.touched && codigo.invalid) {
+      <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>
+    }
     {{
       codigo.touched && codigo.invalid
         ? 'Introduce entre 8 y 14 dígitos, sin espacios ni letras.'
-        : 'Copia el código que aparece en el envase.'
+        : 'Son los números que aparecen debajo de las barras del envase.'
     }}
   </p>
-  <button nsButton type="submit" [loading]="buscando()">Buscar producto</button>
+  <button nsButton type="submit" icon="search" [loading]="buscando()">Buscar producto</button>
 </form>

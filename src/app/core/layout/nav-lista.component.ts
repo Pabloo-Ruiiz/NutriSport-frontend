@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -14,7 +15,7 @@ import type { GrupoNav } from './navegacion';
  */
 @Component({
   selector: 'ns-nav-lista',
-  imports: [RouterLink, RouterLinkActive, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, LucideDynamicIcon],
   template: `
     @for (grupo of grupos(); track grupo.titulo) {
       <section class="ns-nav__grupo" [attr.aria-labelledby]="colapsada() ? null : idGrupo(grupo)">
@@ -26,22 +27,37 @@ import type { GrupoNav } from './navegacion';
         <ul class="ns-nav__lista" role="list">
           @for (elemento of grupo.elementos; track elemento.ruta) {
             <li>
-              <a
-                class="ns-nav__enlace"
-                [routerLink]="elemento.ruta"
-                routerLinkActive="ns-nav__enlace--activo"
-                ariaCurrentWhenActive="page"
-                [routerLinkActiveOptions]="{ exact: elemento.exacta ?? false }"
-                [attr.data-tooltip]="colapsada() ? elemento.etiqueta : null"
-              >
-                <svg class="ns-nav__icono" [lucideIcon]="elemento.icono" [size]="20" aria-hidden="true"></svg>
-                <span class="ns-nav__etiqueta">{{ elemento.etiqueta }}</span>
-              </a>
+              <ng-container *ngTemplateOutlet="enlace; context: { $implicit: elemento, hijo: false }" />
+              @if (elemento.hijos?.length) {
+                <ul class="ns-nav__hijos" role="list">
+                  @for (hijo of elemento.hijos; track hijo.ruta) {
+                    <li>
+                      <ng-container *ngTemplateOutlet="enlace; context: { $implicit: hijo, hijo: true }" />
+                    </li>
+                  }
+                </ul>
+              }
             </li>
           }
         </ul>
       </section>
     }
+
+    <ng-template #enlace let-elemento let-hijo="hijo">
+      <a
+        class="ns-nav__enlace"
+        [class.ns-nav__enlace--hijo]="hijo"
+        [routerLink]="elemento.ruta"
+        [queryParams]="elemento.query"
+        routerLinkActive="ns-nav__enlace--activo"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: elemento.exacta ?? false }"
+        [attr.data-tooltip]="colapsada() ? elemento.etiqueta : null"
+      >
+        <svg class="ns-nav__icono" [lucideIcon]="elemento.icono" [size]="hijo ? 16 : 20" aria-hidden="true"></svg>
+        <span class="ns-nav__etiqueta">{{ elemento.etiqueta }}</span>
+      </a>
+    </ng-template>
   `,
   styleUrl: './nav-lista.component.scss',
   host: {

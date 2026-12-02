@@ -304,6 +304,38 @@ describe('PlanificadorEditor', () => {
     expect(store.menu()).toBe(regenerado);
   });
 
+  it('regenerar un día o una comida pide confirmación y envía su alcance', async () => {
+    confirmar.mockResolvedValue(true);
+    servicio.regenerar.mockReturnValue(of(menu({ nombre: 'Regenerado' })));
+
+    expect(await editor.regenerarDia(LUNES, 'lunes')).toBe(true);
+    expect(servicio.regenerar).toHaveBeenLastCalledWith('m1', { fecha: LUNES });
+    expect(confirmar).toHaveBeenLastCalledWith(expect.objectContaining({ textoConfirmar: 'Regenerar día' }));
+
+    expect(await editor.regenerarComida(comidaDe('c0'))).toBe(true);
+    expect(servicio.regenerar).toHaveBeenLastCalledWith('m1', { comidaId: 'c0' });
+    expect(confirmar).toHaveBeenLastCalledWith(expect.objectContaining({ textoConfirmar: 'Regenerar comida' }));
+
+    confirmar.mockResolvedValue(false);
+    servicio.regenerar.mockClear();
+    expect(await editor.regenerarComida(comidaDe('c0'))).toBe(false);
+    expect(servicio.regenerar).not.toHaveBeenCalled();
+  });
+
+  it('cambiar las raciones envía PUT { raciones } y no repite si no cambian', async () => {
+    servicio.cambiarComida.mockReturnValue(of(menu()));
+    const c = comidaDe('c0');
+    expect(await editor.cambiarRaciones(c, c.raciones)).toBe(false);
+    expect(await editor.cambiarRaciones(c, 2.5)).toBe(true);
+    expect(servicio.cambiarComida).toHaveBeenLastCalledWith('m1', 'c0', { raciones: 2.5 });
+  });
+
+  it('quitar con confirmación: sin confirmar no borra', async () => {
+    confirmar.mockResolvedValue(false);
+    expect(await editor.confirmarQuitar(comidaDe('c0'))).toBe(false);
+    expect(servicio.quitarComida).not.toHaveBeenCalled();
+  });
+
   it('"Mover a…" abre el diálogo con los días del menú y mueve al destino elegido', async () => {
     const destino = { fecha: sumarDias(LUNES, 2), tipoComida: 'COMIDA' as const };
     abrirDialogo.mockReturnValue({ closed: of(destino) });
@@ -352,7 +384,9 @@ describe('MealSlotComponent · acciones', () => {
   it('tiene todas las acciones; Registrar solo hasta mañana', async () => {
     const items = await abrirMenu(comida('x', hoyLocal(), 'CENA'));
     expect(textos(items)).toEqual([
+      'Ver detalle',
       'Sustituir',
+      'Regenerar comida',
       'Pedir sugerencia IA',
       'Bloquear',
       'Mover a…',
@@ -361,25 +395,37 @@ describe('MealSlotComponent · acciones', () => {
       'Añadir ingredientes a la lista',
       'Quitar',
     ]);
-    expect(items[4].getAttribute('aria-disabled')).not.toBe('true');
+    expect(items[6].getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('una comida futura (después de mañana) no se puede registrar', async () => {
     const items = await abrirMenu(comida('x', sumarDias(hoyLocal(), 3), 'CENA', { bloqueada: true }));
-    expect(items[2].textContent).toContain('Desbloquear');
-    expect(items[4].getAttribute('aria-disabled')).toBe('true');
+    expect(items[4].textContent).toContain('Desbloquear');
+    expect(items[6].getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('una comida consumida solo permite Ver receta', async () => {
+  it('una comida consumida solo permite Ver detalle y Ver receta', async () => {
     const items = await abrirMenu(comida('x', LUNES, 'CENA', { consumida: true }));
-    expect(textos(items)).toEqual(['Ver receta']);
+    expect(textos(items)).toEqual(['Ver detalle', 'Ver receta']);
   });
 
-  it('Quitar llama al editor', async () => {
-    const quitar = vi.spyOn(editor, 'quitar').mockResolvedValue(true);
+  it('Quitar pide confirmación al editor', async () => {
+    const quitar = vi.spyOn(editor, 'confirmarQuitar').mockResolvedValue(true);
     const items = await abrirMenu(comida('x', LUNES, 'CENA'));
     items.find((b) => b.textContent?.includes('Quitar'))!.click();
     expect(quitar).toHaveBeenCalledWith(expect.objectContaining({ id: 'x' }));
+  });
+
+  it('Regenerar comida y Ver detalle llaman al editor', async () => {
+    const regenerar = vi.spyOn(editor, 'regenerarComida').mockResolvedValue(true);
+    const detalle = vi.spyOn(editor, 'abrirDetalle').mockResolvedValue();
+    let items = await abrirMenu(comida('x', LUNES, 'CENA'));
+    items.find((b) => b.textContent?.includes('Regenerar comida'))!.click();
+    expect(regenerar).toHaveBeenCalledWith(expect.objectContaining({ id: 'x' }));
+    document.querySelector('.cdk-overlay-container')?.replaceChildren();
+    items = await abrirMenu(comida('y', LUNES, 'CENA'));
+    items.find((b) => b.textContent?.includes('Ver detalle'))!.click();
+    expect(detalle).toHaveBeenCalledWith(expect.objectContaining({ id: 'y' }));
   });
 });
 

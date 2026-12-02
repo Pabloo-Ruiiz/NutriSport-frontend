@@ -1,31 +1,199 @@
-// Actividad deportiva (DESIGN.md §7.13). Solo tokens --ns-*.
+// Actividad deportiva (DESIGN.md «Actividad»): cabecera de marca con la semana a todo el ancho,
+// KPIs, carga y alimentación en dos paneles iguales y los entrenamientos (actividad-entrenos).
+// Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-  max-width: 960px;
+  gap: var(--ns-space-5);
+  max-width: 1200px;
+  min-width: 0;
 }
 
-.ns-act__cabecera {
+/* ---------- Cabecera de marca ---------- */
+
+.ns-act__hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  padding: var(--ns-space-6);
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-act__marca {
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  right: -30px;
+  width: 300px;
+  opacity: 0.05;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.down(md) {
+    width: 200px;
+  }
+}
+
+.ns-act__hero-fila {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-4);
 }
 
-.ns-act__semana {
+.ns-act__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.ns-act__overline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-act__lema {
+  color: var(--ns-text);
+  font: 800 clamp(1.375rem, 1rem + 1.2vw, 1.875rem) / 1.2 var(--ns-font-display);
+  letter-spacing: -0.015em;
+}
+
+.ns-act__descripcion {
+  max-width: 46ch;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+// Dos acciones de la misma altura (48 px); en móvil, a todo el ancho en dos columnas.
+.ns-act__acciones {
   display: flex;
   align-items: center;
-  gap: var(--ns-space-1);
+  gap: var(--ns-space-2);
+
+  @include bp.down(md) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    width: 100%;
+
+    > * {
+      justify-content: center;
+      min-width: 0;
+    }
+  }
+}
+
+.ns-act__cta {
+  box-shadow: 0 10px 28px -14px var(--ns-brand);
+}
+
+/* ---------- Semana ---------- */
+
+.ns-act__semana-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: rgba(4, 11, 8, 0.55);
+
+  @include bp.down(md) {
+    padding: var(--ns-space-3);
+  }
+}
+
+.ns-act__semana-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ns-space-2) var(--ns-space-4);
+}
+
+.ns-act__semana-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .ns-act__etiqueta {
-  min-width: 9ch;
   margin: 0;
-  text-align: center;
+  color: var(--ns-text);
+  font: 800 1.25rem/1.5rem var(--ns-font-display);
+  white-space: nowrap;
+}
+
+.ns-act__semana-estado {
+  color: var(--ns-text-tertiary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-act__semana-estado--actual {
+  color: var(--ns-brand);
+}
+
+.ns-act__semana-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+}
+
+.ns-act__activos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 600 0.75rem/1 var(--ns-font-body);
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+// Flecha · 7 días iguales · flecha, a todo el ancho.
+.ns-act__semana {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--ns-space-3);
+
+  @include bp.down(md) {
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: var(--ns-space-1);
+  }
 }
 
 .ns-act__flecha {
@@ -33,30 +201,136 @@
   place-items: center;
   width: 40px;
   height: 40px;
-
-  @include bp.down(md) {
-    width: 44px;
-    height: 44px;
-  }
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-md);
-  background: var(--ns-surface);
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: var(--ns-surface-tile);
   color: var(--ns-text);
   cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover {
-    background: var(--ns-surface-muted);
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--ns-focus-ring);
-    outline-offset: 2px;
+    @include m.focus-ring;
+  }
+
+  @include bp.down(md) {
+    width: 32px;
+    height: 44px;
+    border-radius: var(--ns-radius-lg);
   }
 }
 
-.ns-act__filtro {
-  max-width: 320px;
+.ns-act__dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.down(md) {
+    gap: 4px;
+  }
 }
+
+.ns-act__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--ns-space-2) 2px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ns-text-secondary);
+}
+
+.ns-act__dia-inicial {
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+}
+
+.ns-act__dia-num {
+  color: var(--ns-text);
+  font: 800 1.25rem/1.5rem var(--ns-font-display);
+
+  @include bp.down(md) {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+}
+
+.ns-act__dia-min {
+  color: var(--ns-text-tertiary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  white-space: nowrap;
+
+  @include bp.down(sm) {
+    display: none;
+  }
+}
+
+.ns-act__dia-marcas {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: 2px;
+}
+
+.ns-act__punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.ns-act__punto--hecho {
+  background: var(--ns-brand);
+}
+
+.ns-act__punto--plan {
+  border: 1.5px solid var(--ns-info);
+}
+
+.ns-act__dia--hecho {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+
+  .ns-act__dia-min {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-act__dia--hoy {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  box-shadow: 0 8px 20px -12px var(--ns-brand);
+
+  .ns-act__dia-num,
+  .ns-act__dia-min {
+    color: var(--ns-brand-surface);
+  }
+
+  .ns-act__punto--hecho {
+    background: var(--ns-brand-surface);
+  }
+
+  .ns-act__punto--plan {
+    border-color: var(--ns-brand-surface);
+  }
+}
+
+/* ---------- Estados ---------- */
 
 .ns-act__cargando {
   display: flex;
@@ -64,38 +338,85 @@
   gap: var(--ns-space-4);
 }
 
-.ns-act__seccion {
-  display: flex;
-  flex-direction: column;
+.ns-act__kpis-esqueleto {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ns-space-3);
-}
 
-.ns-act__titulo {
-  margin: 0;
-}
-
-.ns-act__cuenta {
-  color: var(--ns-text-secondary);
-  font-weight: 500;
-}
-
-.ns-act__lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ns-act__vacio {
-  margin: 0;
-  color: var(--ns-text-secondary);
-  font-size: 0.875rem;
-}
-
-@include bp.down(md) {
-  .ns-act__cabecera > [nsButton] {
-    width: 100%;
+  @media (max-width: 899.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------- Rejilla: dos paneles iguales y de la misma altura ---------- */
+
+.ns-act__rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-4);
+  align-items: stretch;
+
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  @include bp.down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ns-act__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+  padding: var(--ns-space-5);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+
+  @include bp.down(sm) {
+    padding: var(--ns-space-4);
+  }
+
+  // La carga ocupa el alto que deja el panel vecino.
+  > app-carga-semana {
+    flex: 1;
+  }
+}
+
+.ns-act__panel-cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+  padding-bottom: var(--ns-space-4);
+  border-bottom: 1px solid var(--ns-border-tinted);
+
+  p {
+    margin: 0;
+  }
+}
+
+.ns-act__panel-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-act__panel-titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-act__panel-subtitulo {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
 }

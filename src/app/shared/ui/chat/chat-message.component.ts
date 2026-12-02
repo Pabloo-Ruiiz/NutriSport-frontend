@@ -13,8 +13,8 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
  *   <ns-chat-message rol="ASISTENTE" [contenido]="m.contenido" [datosConsultados]="['Comidas']"
  *                    [valoracion]="m.valoracion" hora="16:42" (valorar)="…" />
  *
- * - Usuario: burbuja a la derecha en ink-950 con texto blanco. Asistente: a la izquierda en surface
- *   con borde y radio 2xl, con el avatar de la IA.
+ * - Usuario: burbuja verde translúcida a la derecha. Asistente: a lo ancho del hilo, sobre superficie
+ *   verdosa, con el isotipo de NutriSport como avatar (oculto en móvil para ganar ancho).
  * - El texto se pinta con bloquesChat (párrafos, saltos de línea, listas y negritas), nunca con
  *   innerHTML: el HTML que pudiera traer el modelo se ve como texto.
  * - Asistente: chips "Datos consultados", y Copiar, 👍 y 👎 (aria-pressed según `valoracion`).
@@ -26,15 +26,21 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
   template: `
     @if (rol() === 'ASISTENTE') {
       <span class="ns-chat-msg__avatar" aria-hidden="true">
-        <svg lucideIcon="sparkles" [size]="18"></svg>
+        <img src="marca/logo-mark.svg" alt="" width="18" height="18" />
       </span>
     }
     <div class="ns-chat-msg__columna">
+      @if (rol() === 'ASISTENTE') {
+        <span class="ns-chat-msg__autor" aria-hidden="true">Asistente NutriSport</span>
+      }
       <div class="ns-chat-msg__burbuja">
         <span class="ns-sr-only">{{ rol() === 'ASISTENTE' ? 'Asistente:' : 'Tú:' }}</span>
         @if (datosConsultados().length) {
           <p class="ns-chat-msg__datos">
-            <span class="ns-sr-only">Datos consultados:</span>
+            <span class="ns-chat-msg__datos-etiqueta">
+              <svg lucideIcon="database" [size]="12" aria-hidden="true"></svg>
+              <span class="ns-sr-only">Datos consultados:</span>
+            </span>
             @for (d of datosConsultados(); track d) {
               <span class="ns-chat-msg__chip">{{ d }}</span>
             }
@@ -136,6 +142,8 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
     </div>
   `,
   styles: `
+    @use 'abstracts/breakpoints' as bp;
+
     :host {
       display: flex;
       gap: var(--ns-space-3);
@@ -152,41 +160,72 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
       justify-content: center;
       width: 32px;
       height: 32px;
+      border: 1px solid var(--ns-brand-border);
       border-radius: var(--ns-radius-full);
-      background: var(--ns-gradient-ai);
-      color: var(--ns-text-inverse);
+      background: var(--ns-brand-bg);
+      @include bp.down(sm) {
+        display: none;
+      }
     }
     .ns-chat-msg__columna {
       display: flex;
       flex-direction: column;
-      gap: var(--ns-space-1);
+      gap: 6px;
       min-width: 0;
-      max-width: min(640px, 85%);
+    }
+    :host(.ns-chat-msg--asistente) .ns-chat-msg__columna {
+      flex: 1;
     }
     :host(.ns-chat-msg--usuario) .ns-chat-msg__columna {
       align-items: flex-end;
+      max-width: min(560px, 82%);
+      @include bp.down(sm) {
+        max-width: 90%;
+      }
+    }
+    .ns-chat-msg__autor {
+      color: var(--ns-text-tertiary);
+      font: 700 0.6875rem/1rem var(--ns-font-body);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 32px;
+      @include bp.down(sm) {
+        line-height: 1rem;
+      }
     }
     .ns-chat-msg__burbuja {
-      padding: var(--ns-space-3) var(--ns-space-4);
-      border-radius: var(--ns-radius-2xl);
-      font: 400 1rem/1.5rem var(--ns-font-body);
+      font: 400 0.9375rem/1.625rem var(--ns-font-body);
       overflow-wrap: anywhere;
     }
+    // Usuario: burbuja verde translúcida a la derecha, con la esquina de origen más recta.
     :host(.ns-chat-msg--usuario) .ns-chat-msg__burbuja {
-      background: var(--ns-bg);
-      color: var(--ns-text-inverse);
-    }
-    :host(.ns-chat-msg--asistente) .ns-chat-msg__burbuja {
-      border: 1px solid var(--ns-border);
-      background: var(--ns-surface);
+      padding: var(--ns-space-3) var(--ns-space-4);
+      border: 1px solid var(--ns-brand-border);
+      border-radius: var(--ns-radius-lg) var(--ns-radius-lg) var(--ns-radius-xs) var(--ns-radius-lg);
+      background: linear-gradient(180deg, rgba(50, 213, 131, 0.2), rgba(11, 154, 93, 0.16));
       color: var(--ns-text);
+    }
+    // Asistente: superficie verdosa a lo ancho del hilo, sin competir con el texto.
+    :host(.ns-chat-msg--asistente) .ns-chat-msg__burbuja {
+      padding: var(--ns-space-4) var(--ns-space-5);
+      border: 1px solid var(--ns-border-tinted);
+      border-radius: var(--ns-radius-xs) var(--ns-radius-lg) var(--ns-radius-lg) var(--ns-radius-lg);
+      background: rgba(9, 34, 23, 0.55);
+      color: var(--ns-text);
+      @include bp.down(sm) {
+        padding: var(--ns-space-3) var(--ns-space-4);
+      }
     }
     :host(.ns-chat-msg--pendiente) .ns-chat-msg__burbuja {
       opacity: 0.7;
     }
     :host(.ns-chat-msg--error) .ns-chat-msg__burbuja {
-      outline: 2px solid var(--ns-error);
-      outline-offset: 1px;
+      border-color: var(--ns-error-border);
+      background: var(--ns-error-bg);
+    }
+    .ns-chat-msg__burbuja strong {
+      color: var(--ns-text);
+      font-weight: 700;
     }
     .ns-chat-msg__parrafo,
     .ns-chat-msg__lista,
@@ -197,31 +236,53 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
       margin-top: var(--ns-space-3);
     }
     .ns-chat-msg__lista {
-      padding-left: var(--ns-space-6);
+      padding-left: var(--ns-space-5);
+      li + li {
+        margin-top: 4px;
+      }
+      li::marker {
+        color: var(--ns-brand);
+        font-weight: 700;
+      }
     }
     .ns-chat-msg__datos {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ns-space-2);
+      gap: 6px;
+      align-items: center;
+      padding-bottom: var(--ns-space-3);
+      border-bottom: 1px solid var(--ns-border-tinted);
+    }
+    .ns-chat-msg__datos-etiqueta {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--ns-radius-full);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
     }
     .ns-chat-msg__chip {
       display: inline-flex;
       align-items: center;
-      padding: 2px var(--ns-space-2);
-      border: 1px solid var(--ns-border);
+      padding: 1px var(--ns-space-3);
+      border: 1px solid var(--ns-brand-border);
       border-radius: var(--ns-radius-full);
-      background: var(--ns-surface-muted);
-      color: var(--ns-text-secondary);
-      font: 500 0.75rem/1.25rem var(--ns-font-body);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
+      font: 600 0.75rem/1.25rem var(--ns-font-body);
     }
     .ns-chat-msg__pie {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ns-space-2);
+      gap: var(--ns-space-1);
       align-items: center;
       min-height: 28px;
       color: var(--ns-text-tertiary);
       font: 500 0.75rem/1rem var(--ns-font-body);
+    }
+    :host(.ns-chat-msg--asistente) .ns-chat-msg__pie > span:first-child {
+      margin-right: var(--ns-space-1);
     }
     .ns-chat-msg__error {
       display: inline-flex;
@@ -234,29 +295,33 @@ export type NsEstadoChat = 'enviado' | 'pendiente' | 'error';
       gap: var(--ns-space-1);
       align-items: center;
       justify-content: center;
-      min-width: 28px;
-      min-height: 28px;
-      padding: 0 var(--ns-space-1);
+      min-width: 32px;
+      min-height: 32px;
+      padding: 0 var(--ns-space-2);
       border: 0;
-      border-radius: var(--ns-radius-sm);
+      border-radius: var(--ns-radius-full);
       background: transparent;
       color: var(--ns-text-tertiary);
       font: inherit;
       cursor: pointer;
+      transition:
+        background-color var(--ns-duration-fast) var(--ns-ease-out),
+        color var(--ns-duration-fast) var(--ns-ease-out);
       &:hover {
-        background: var(--ns-surface-muted);
-        color: var(--ns-text);
+        background: var(--ns-brand-bg);
+        color: var(--ns-brand);
       }
       &:focus-visible {
         outline: 2px solid var(--ns-focus-ring);
         outline-offset: 1px;
       }
       &[aria-pressed='true'] {
-        color: var(--ns-accent);
+        background: var(--ns-brand-bg);
+        color: var(--ns-brand);
       }
     }
     .ns-chat-msg__accion--texto {
-      color: var(--ns-text-link);
+      color: var(--ns-brand);
       font-weight: 600;
     }
   `,

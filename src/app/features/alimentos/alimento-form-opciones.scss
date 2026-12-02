@@ -1,0 +1,320 @@
+// Formulario de alimento: alérgenos (pestañas, chips con icono y resumen) y lactosa y dietas
+// (casillas-tarjeta). Selección en verde; trazas y lactosa en ámbar. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+/* ---------- Pestañas «Contiene · Puede contener trazas» ---------- */
+
+.ns-af__pestanas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.55);
+}
+
+.ns-af__pestana {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ns-space-3);
+  border: 0;
+  border-radius: var(--ns-radius-full);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover:not(.ns-af__pestana--activa) {
+    background: var(--ns-surface-muted);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-af__pestana--activa {
+  background: var(--ns-action-primary);
+  color: #fff;
+
+  .ns-af__contador {
+    background: #fff;
+    color: var(--ns-action-primary);
+  }
+}
+
+.ns-af__pestana--trazas:not(.ns-af__pestana--activa) .ns-af__contador {
+  background: var(--ns-warning);
+}
+
+.ns-af__contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  font: 800 0.6875rem/1 var(--ns-font-body);
+}
+
+/* ---------- Chips de alérgenos ---------- */
+
+.ns-af__panel-alergenos {
+  // La pestaña ya nombra la lista: la etiqueta queda solo para lectores de pantalla.
+  ::ng-deep .ns-form-field__label {
+    @include m.sr-only;
+  }
+
+  ::ng-deep .ns-chip {
+    gap: var(--ns-space-2);
+    height: 40px;
+    padding: 0 var(--ns-space-3) 0 6px;
+    border-color: var(--ns-border-tinted);
+    background: rgba(5, 13, 10, 0.5);
+    color: var(--ns-text-secondary);
+    font-weight: 500;
+
+    // Icono en un círculo.
+    svg {
+      box-sizing: content-box;
+      flex-shrink: 0;
+      padding: 5px;
+      border-radius: 50%;
+      background: var(--ns-surface-muted);
+      color: var(--ns-text-secondary);
+      transition:
+        background-color var(--ns-duration-fast) var(--ns-ease-out),
+        color var(--ns-duration-fast) var(--ns-ease-out);
+    }
+
+    &:hover:not(:disabled):not(.ns-chip--marcado) {
+      border-color: var(--ns-brand-border);
+      color: var(--ns-text);
+
+      svg {
+        background: var(--ns-brand-bg);
+        color: var(--ns-brand);
+      }
+    }
+  }
+
+  // Seleccionado: borde de 2 px, fondo verde y check en un círculo relleno.
+  ::ng-deep .ns-chip--marcado {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+    font-weight: 600;
+
+    svg {
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+}
+
+.ns-af__panel-alergenos--trazas ::ng-deep .ns-chip--marcado {
+  border-color: var(--ns-warning);
+  background: var(--ns-warning-bg);
+  box-shadow: inset 0 0 0 1px var(--ns-warning);
+
+  svg {
+    background: var(--ns-warning);
+  }
+}
+
+/* ---------- Resumen de lo declarado ---------- */
+
+.ns-af__resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-3);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+}
+
+.ns-af__resumen-linea {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-text);
+  font: 500 0.8125rem/1.25rem var(--ns-font-body);
+}
+
+.ns-af__resumen-tipo {
+  flex-shrink: 0;
+  padding: 1px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  .ns-af__resumen-linea--trazas & {
+    background: var(--ns-warning-bg);
+    color: var(--ns-warning);
+  }
+}
+
+.ns-af__resumen-linea--vacio {
+  align-items: center;
+  color: var(--ns-text-tertiary);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+/* ---------- Lactosa y dietas: casillas-tarjeta ---------- */
+
+.ns-af__grupo-titulo {
+  margin: 0 0 calc(var(--ns-space-2) * -1);
+  color: var(--ns-text-tertiary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-af__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--ns-space-2);
+}
+
+.ns-af__opcion {
+  --ns-af-sel: var(--ns-brand);
+  --ns-af-sel-bg: var(--ns-brand-bg);
+
+  display: flex;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.5);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--ns-af-sel);
+    background: var(--ns-af-sel-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-af-sel);
+
+    .ns-af__opcion-icono {
+      border-color: transparent;
+      background: var(--ns-af-sel);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  // Icono y textos a la izquierda; la casilla, redonda, a la derecha.
+  ::ng-deep .ns-checkbox__fila {
+    flex: 1;
+    gap: var(--ns-space-3);
+    min-height: 64px;
+    padding: var(--ns-space-3);
+  }
+
+  ::ng-deep .ns-checkbox__caja {
+    order: 2;
+    width: 20px;
+    height: 20px;
+  }
+
+  ::ng-deep .ns-checkbox__nativo {
+    border-radius: 50%;
+    background: transparent;
+
+    &:checked {
+      border-color: var(--ns-af-sel);
+      background: var(--ns-af-sel);
+    }
+  }
+
+  ::ng-deep .ns-checkbox__texto {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ns-space-3);
+    min-width: 0;
+  }
+}
+
+// La lactosa es un aviso para quien la evita: marcada, en ámbar.
+.ns-af__opcion--aviso {
+  --ns-af-sel: var(--ns-warning);
+  --ns-af-sel-bg: var(--ns-warning-bg);
+}
+
+.ns-af__opcion-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-brand);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  .ns-af__opcion--aviso & {
+    color: var(--ns-warning);
+  }
+}
+
+.ns-af__opcion-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-af__opcion-titulo {
+  color: var(--ns-text);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-af__opcion-detalle {
+  color: var(--ns-text-tertiary);
+  font: 400 0.75rem/1rem var(--ns-font-body);
+}
+
+.ns-af__nota {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}

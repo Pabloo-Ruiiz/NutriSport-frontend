@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideLucideIcons } from '@lucide/angular';
+
+import { ICONOS_APP } from '../../design/iconos';
 import { NsBarcodeScannerComponent } from './barcode-scanner.component';
 
 const alternativa = vi.hoisted(() => ({ iniciar: vi.fn(), parar: vi.fn() }));
@@ -13,6 +16,7 @@ let obtener: ReturnType<typeof vi.fn>;
 let detectar: ReturnType<typeof vi.fn>;
 let flujo: MediaStream;
 beforeEach(() => {
+  TestBed.configureTestingModule({ providers: [provideLucideIcons(...ICONOS_APP)] });
   parar = vi.fn();
   detectar = vi.fn(async () => [{ rawValue: '8412345678905' }]);
   const pista = {

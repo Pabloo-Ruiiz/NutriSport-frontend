@@ -1,0 +1,235 @@
+// Cabecera de marca de Mi perfil (DESIGN.md «Mi perfil»): avatar, nombre, deporte y objetivo, y
+// cuatro datos clave iguales (2 × 2 en móvil). Solo tokens --ns-* y verdes translúcidos.
+@use 'abstracts/breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+/* ---------- Cabecera de marca ---------- */
+
+.ns-perfil__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: var(--ns-space-6);
+  padding: var(--ns-space-6);
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ns-space-5);
+  }
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-perfil__marca {
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  right: -40px;
+  width: 340px;
+  opacity: 0.05;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.down(md) {
+    width: 220px;
+  }
+}
+
+.ns-perfil__identidad {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-4);
+  min-width: 0;
+}
+
+// Avatar pulsable: abre «Foto de perfil». La insignia de cámara dice que se puede cambiar.
+.ns-perfil__avatar-boton {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ns-radius-full);
+  background: none;
+  cursor: pointer;
+
+  &:hover .ns-perfil__avatar {
+    border-color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ns-focus-ring);
+    outline-offset: 8px;
+  }
+}
+
+.ns-perfil__avatar-insignia {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ns-carbon-raised);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.ns-perfil__avatar {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 2px solid var(--ns-brand);
+  border-radius: var(--ns-radius-full);
+  background: radial-gradient(circle at 30% 25%, var(--ns-leaf), var(--ns-action-primary) 70%);
+  box-shadow: 0 0 0 6px var(--ns-brand-bg);
+  color: var(--ns-text-inverse);
+  font: 800 1.5rem/1 var(--ns-font-display);
+  letter-spacing: 0.02em;
+
+  @include bp.down(md) {
+    width: 60px;
+    height: 60px;
+    font-size: 1.25rem;
+  }
+}
+
+.ns-perfil__textos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ns-perfil__overline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-perfil__nombre {
+  margin: 0;
+  color: var(--ns-text);
+  font: 800 clamp(1.375rem, 1.1rem + 1vw, 1.875rem) / 1.2 var(--ns-font-display);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.ns-perfil__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
+  margin: 0;
+}
+
+.ns-perfil__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+// Cuatro datos iguales: 4 columnas; 2 × 2 en móvil (resumen compacto siempre visible).
+.ns-perfil__datos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+
+  @include bp.down(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-2);
+  }
+}
+
+.ns-perfil__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(9, 34, 23, 0.6);
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--ns-text-tertiary);
+    font: 700 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    svg {
+      flex-shrink: 0;
+      color: var(--ns-brand);
+    }
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ns-text);
+    font: 800 1.375rem/1.75rem var(--ns-font-display);
+    white-space: nowrap;
+
+    small {
+      margin-left: 4px;
+      color: var(--ns-text-tertiary);
+      font: 500 0.75rem/1rem var(--ns-font-body);
+    }
+  }
+
+  // El primero (energía) destaca en verde.
+  &:first-child {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+
+    dd {
+      color: var(--ns-brand);
+    }
+  }
+
+  @include bp.down(md) {
+    padding: var(--ns-space-3);
+
+    dd {
+      font-size: 1.125rem;
+      line-height: 1.5rem;
+    }
+  }
+}

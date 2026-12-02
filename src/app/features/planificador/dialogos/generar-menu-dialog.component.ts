@@ -1,10 +1,21 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { catchError, forkJoin, map, of } from 'rxjs';
 
-import type { MenuResponse, TipoMenu } from '@core/models';
+import type { MenuResponse, PerfilResponse, PreferenciaDto, TipoMenu } from '@core/models';
+import {
+  ETIQUETAS_ALERGENO,
+  ETIQUETAS_DIETA,
+  ETIQUETAS_INTOLERANCIA,
+  ETIQUETAS_OBJETIVO,
+  ETIQUETAS_TIPO_COMIDA,
+} from '@core/models/etiquetas';
 import { MenusService } from '@core/services/menus.service';
+import { PerfilService } from '@core/services/perfil.service';
 import { aApiError } from '@core/util/api-error';
 import { hoyLocal } from '@core/util/fechas';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
@@ -14,7 +25,10 @@ import type { NsOpcion } from '@shared/ui/form/control-valor';
 import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
 import { NsInputDirective } from '@shared/ui/form/input.directive';
 import { NsSegmentedComponent } from '@shared/ui/form/segmented.component';
-import { DialogShellComponent } from '@shared/ui/overlay/dialog-shell.component';
+import { formatearFecha, formatearNumero } from '@shared/pipes/formato';
+import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
+import { NsPanelMarcaComponent } from '@shared/ui/overlay/panel-marca.component';
+import { nombreDeporte } from '@core/util/deportes';
 import { fechaInicioSugerida } from '../planificador';
 
 export interface GenerarMenuData {
@@ -41,88 +55,20 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 @Component({
   selector: 'app-generar-menu-dialog',
   imports: [
-    DialogShellComponent,
     FormsModule,
+    LucideDynamicIcon,
     NsAlertComponent,
     NsButtonComponent,
     NsCheckboxComponent,
     NsFormFieldComponent,
     NsInputDirective,
+    NsPanelMarcaComponent,
     NsSegmentedComponent,
+    NsSkeletonComponent,
+    RouterLink,
   ],
-  template: `
-    <ns-dialog-shell>
-      <form id="ns-generar-form" class="ns-generar" (ngSubmit)="generar()" novalidate>
-        <ns-form-field label="Tipo de menú">
-          <ns-segmented name="tipo" [opciones]="tipos" [ngModel]="tipo()" (ngModelChange)="cambiarTipo($event)" />
-        </ns-form-field>
-
-        <ns-form-field
-          label="Fecha de inicio"
-          obligatorio
-          [hint]="tipo() === 'SEMANAL' ? 'Siete días seguidos; de lunes a domingo si empieza en lunes.' : undefined"
-        >
-          <input
-            nsInput
-            type="date"
-            name="fechaInicio"
-            [min]="hoy"
-            [ngModel]="fecha()"
-            (ngModelChange)="cambiarFecha($event)"
-            [invalido]="!!errorFecha()"
-            descritoPor="ns-generar-error-fecha"
-          />
-        </ns-form-field>
-        <p class="ns-generar__error" id="ns-generar-error-fecha" [hidden]="!errorFecha()">{{ errorFecha() }}</p>
-
-        <ns-form-field label="Nombre" hint="Opcional.">
-          <input
-            nsInput
-            type="text"
-            name="nombre"
-            autocomplete="off"
-            [maxlength]="maxNombre"
-            [ngModel]="nombre()"
-            (ngModelChange)="nombre.set($event)"
-          />
-        </ns-form-field>
-
-        <ns-checkbox name="conExplicacion" [ngModel]="conExplicacion()" (ngModelChange)="conExplicacion.set($event)">
-          Pedir una explicación breve
-        </ns-checkbox>
-
-        @if (error(); as error) {
-          <ns-alert type="error">{{ error }}</ns-alert>
-        }
-      </form>
-
-      <button
-        nsDialogAcciones
-        nsButton
-        type="button"
-        variant="secondary"
-        [disabled]="generando()"
-        (click)="ref.close()"
-      >
-        Cancelar
-      </button>
-      <button nsDialogAcciones nsButton type="submit" form="ns-generar-form" icon="plus" [loading]="generando()">
-        Generar menú
-      </button>
-    </ns-dialog-shell>
-  `,
-  styles: `
-    .ns-generar {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ns-space-4);
-    }
-    .ns-generar__error {
-      margin: calc(-1 * var(--ns-space-3)) 0 0;
-      color: var(--ns-error);
-      font-size: 0.8125rem;
-    }
-  `,
+  templateUrl: './generar-menu-dialog.component.html',
+  styleUrl: './generar-menu-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GenerarMenuDialogComponent {
@@ -130,6 +76,22 @@ export class GenerarMenuDialogComponent {
   private readonly menusService = inject(MenusService);
   private readonly router = inject(Router);
   private readonly preferida = inject<GenerarMenuData | null>(DIALOG_DATA, { optional: true })?.fechaPreferida;
+
+  private readonly perfilService = inject(PerfilService);
+
+  /**
+   * Lo que usa el motor para generar (perfil y preferencias): se enseña antes de generar, con un
+   * enlace a Perfil para cambiarlo. undefined mientras carga; null si no se ha podido cargar.
+   */
+  protected readonly configuracion = toSignal(
+    forkJoin({
+      perfil: this.perfilService.obtener(),
+      preferencias: this.perfilService.preferencias().pipe(catchError(() => of([] as PreferenciaDto[]))),
+    }).pipe(
+      map(({ perfil, preferencias }) => resumirConfiguracion(perfil, preferencias)),
+      catchError(() => of(null)),
+    ),
+  );
 
   protected readonly hoy = hoyLocal();
   protected readonly maxNombre = MAX_NOMBRE_MENU;
@@ -145,6 +107,15 @@ export class GenerarMenuDialogComponent {
   protected readonly generando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errorFecha = signal<string | null>(null);
+
+  /** "Del lunes 7 al domingo 13 de diciembre" o "Lunes, 7 de diciembre". */
+  protected readonly periodo = computed(() => {
+    const fecha = this.fecha();
+    if (!FECHA.test(fecha)) return null;
+    return this.tipo() === 'SEMANAL'
+      ? `7 días desde el ${formatearFecha(fecha, 'larga')}`
+      : formatearFecha(fecha, 'larga');
+  });
 
   /** true cuando el usuario ha elegido la fecha: ya no se cambia al cambiar el tipo. */
   private fechaTocada = false;
@@ -174,6 +145,7 @@ export class GenerarMenuDialogComponent {
 
     const nombre = this.nombre().trim();
     this.generando.set(true);
+    this.ref.disableClose = true;
     this.error.set(null);
     this.menusService
       .generar({
@@ -183,10 +155,14 @@ export class GenerarMenuDialogComponent {
         ...(nombre ? { nombre: nombre.slice(0, MAX_NOMBRE_MENU) } : {}),
       })
       .subscribe({
-        next: (menu) => this.ref.close(menu),
+        next: (menu) => {
+          this.ref.disableClose = false;
+          this.ref.close(menu);
+        },
         error: (e: unknown) => {
           const error = aApiError(e);
           this.generando.set(false);
+          this.ref.disableClose = false;
           if (error.esCodigo('PERFIL_REQUERIDO')) {
             this.ref.close();
             void this.router.navigate(['/bienvenida']);
@@ -202,4 +178,58 @@ export class GenerarMenuDialogComponent {
         },
       });
   }
+}
+
+export interface DatoConfiguracion {
+  icono: string;
+  etiqueta: string;
+  valor: string;
+}
+
+const LISTA = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+
+/** Lo que tiene en cuenta el motor, en frases cortas para el resumen previo. */
+export function resumirConfiguracion(
+  perfil: PerfilResponse,
+  preferencias: readonly PreferenciaDto[],
+): DatoConfiguracion[] {
+  const n = formatearNumero;
+  const dietas = preferencias
+    .filter((p) => p.tipo === 'DIETA')
+    .map((p) => (p.dieta ? ETIQUETAS_DIETA[p.dieta] : (p.detalle ?? 'Personalizada')));
+  const restricciones = preferencias
+    .filter((p) => p.tipo === 'ALERGIA' || p.tipo === 'INTOLERANCIA')
+    .map((p) =>
+      p.alergeno
+        ? ETIQUETAS_ALERGENO[p.alergeno]
+        : p.intolerancia
+          ? `${ETIQUETAS_INTOLERANCIA[p.intolerancia]} (intolerancia)`
+          : (p.detalle ?? ''),
+    )
+    .filter(Boolean);
+  const franjas = perfil.tiposComida?.length ? perfil.tiposComida.map((t) => ETIQUETAS_TIPO_COMIDA[t]) : [];
+  return [
+    { icono: 'goal', etiqueta: 'Objetivo', valor: ETIQUETAS_OBJETIVO[perfil.objetivo] },
+    {
+      icono: 'flame',
+      etiqueta: 'Energía diaria',
+      valor: `${n(perfil.objetivoKcal)} kcal · P ${n(perfil.objetivoProteinaG)} g · HC ${n(perfil.objetivoCarbohidratosG)} g · G ${n(perfil.objetivoGrasaG)} g`,
+    },
+    {
+      icono: 'dumbbell',
+      etiqueta: 'Entrenamiento',
+      valor: `${perfil.diasEntrenamientoSemana} ${perfil.diasEntrenamientoSemana === 1 ? 'día' : 'días'}/semana · ${nombreDeporte(perfil.deportePrincipal)}`,
+    },
+    {
+      icono: 'utensils',
+      etiqueta: 'Comidas al día',
+      valor: franjas.length ? `${franjas.length}: ${LISTA.format(franjas)}` : `${perfil.comidasPorDia}`,
+    },
+    { icono: 'leaf', etiqueta: 'Dieta', valor: dietas.length ? LISTA.format(dietas) : 'Sin dieta específica' },
+    {
+      icono: 'shield-check',
+      etiqueta: 'Alergias e intolerancias',
+      valor: restricciones.length ? LISTA.format(restricciones) : 'Ninguna',
+    },
+  ];
 }

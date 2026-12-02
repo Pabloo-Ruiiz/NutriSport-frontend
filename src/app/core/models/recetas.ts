@@ -8,6 +8,13 @@ export type EstadoNutricional = 'COMPLETO' | 'APROXIMADO' | 'INCOMPLETO';
 /** Esquema PaginaResponseRecetaResumenResponse del OpenAPI (misma forma que Pagina<T>). */
 export type PaginaResponseRecetaResumenResponse = Pagina<RecetaResumenResponse>;
 
+/** Autoría de la foto cuando viene de un banco de fotos (Pexels); nula en las demás. */
+export interface CreditoImagen {
+  autor: string | null;
+  autorUrl: string | null;
+  fuente: string;
+  fuenteUrl: string | null;
+}
 export interface RecetaResumenResponse {
   id: string | null; // UUID
   referenciaExterna: string | null;
@@ -16,6 +23,7 @@ export interface RecetaResumenResponse {
   categoria: string | null;
   area: string | null;
   imagenUrl: string | null;
+  creditoImagen?: CreditoImagen | null;
   nutricionRacion: NutricionRacion | null;
   estadoNutricional: string | null;
   alergenosVerificados: boolean;
@@ -32,6 +40,7 @@ export interface RecetaResponse {
   categoria: string | null;
   area: string | null;
   imagenUrl: string | null;
+  creditoImagen?: CreditoImagen | null;
   raciones: number;
   racionesSupuestas: boolean;
   tiempoPreparacionMin: number | null;

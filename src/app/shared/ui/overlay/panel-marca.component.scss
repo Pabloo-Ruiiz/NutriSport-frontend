@@ -1,0 +1,263 @@
+// Panel de marca (ns-panel-marca): estructura común del detalle de la comida, la ficha nutricional
+// y «Duplicar comida». Cabecera y pie fijos, cuerpo con scroll. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  // El panel de NsDialogService pasa su alto máximo; aquí se llena (vendors/_cdk-overlay.scss).
+  max-height: inherit;
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-2xl);
+  background:
+    radial-gradient(80% 50% at 100% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, var(--ns-leaf-ink-raised), var(--ns-carbon-raised));
+  color: var(--ns-text);
+  animation: ns-pm-entrada var(--ns-duration-base) var(--ns-ease-out);
+}
+
+:host(.ns-pm--sheet) {
+  border-bottom: 0;
+  border-radius: var(--ns-radius-2xl) var(--ns-radius-2xl) 0 0;
+  animation-name: ns-pm-sheet;
+  animation-duration: var(--ns-duration-slow);
+}
+
+.ns-pm__marca-agua {
+  position: absolute;
+  z-index: -1;
+  right: -80px;
+  bottom: 60px;
+  width: 380px;
+  height: auto;
+  opacity: 0.045;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-pm__asa {
+  align-self: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 4px;
+  margin-top: var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-border);
+}
+
+/* ---------- Cabecera (fija) ---------- */
+
+.ns-pm__cabecera {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-5) var(--ns-space-6) var(--ns-space-4);
+  border-bottom: 1px solid var(--ns-border-tinted);
+
+  :host(.ns-pm--sheet) & {
+    padding: var(--ns-space-3) var(--ns-space-4);
+  }
+}
+
+.ns-pm__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  :host(.ns-pm--sheet) & {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.ns-pm__titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.ns-pm__overline {
+  margin: 0 0 2px;
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-pm__titulo {
+  margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+
+  @include bp.up(md) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+.ns-pm__subtitulo {
+  @include m.truncate;
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-pm__cerrar {
+  display: grid;
+  flex-shrink: 0;
+  align-self: flex-start;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.6);
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not(:disabled) {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* ---------- Cuerpo (con scroll) ---------- */
+
+.ns-pm__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ns-space-5) var(--ns-space-6);
+  scrollbar-color: var(--ns-brand-border) transparent;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-brand-border) padding-box;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  :host(.ns-pm--sheet) & {
+    padding: var(--ns-space-4);
+  }
+}
+
+/* ---------- Pie (fijo) ---------- */
+
+.ns-pm__pie {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4) var(--ns-space-6);
+  border-top: 1px solid var(--ns-border-tinted);
+  background: rgba(5, 13, 10, 0.7);
+  backdrop-filter: var(--ns-blur);
+
+  ::ng-deep [nsPanelPie] {
+    flex-shrink: 0;
+  }
+
+  // La acción principal (la última) con presencia.
+  ::ng-deep [nsPanelPie]:last-child {
+    min-width: 148px;
+  }
+
+  :host(.ns-pm--sheet) & {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--ns-space-2);
+    padding: var(--ns-space-3) var(--ns-space-4) calc(var(--ns-space-3) + env(safe-area-inset-bottom));
+
+    ::ng-deep [nsPanelPie] {
+      min-width: 0;
+      min-height: 48px;
+    }
+
+    // Un solo botón: a todo el ancho.
+    ::ng-deep [nsPanelPie]:only-of-type {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.ns-pm__estado {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  &:empty {
+    visibility: hidden;
+  }
+
+  :host(.ns-pm--sheet) & {
+    grid-column: 1 / -1;
+    font-size: 0.75rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+@keyframes ns-pm-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes ns-pm-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@include m.reduced-motion {
+  :host {
+    animation: none;
+  }
+}

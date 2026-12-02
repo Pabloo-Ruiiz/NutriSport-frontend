@@ -1,14 +1,16 @@
-// Asistente IA (DESIGN.md §7.15): layout de chat (280 px lista + flexible + 300 px de contexto
-// desde xl). Ocupa el alto disponible bajo la topbar para que solo hagan scroll los mensajes y el
-// compositor quede fijo abajo. Solo tokens --ns-*.
+// Asistente IA (DESIGN.md «Asistente IA»): tres paneles en tarjetas de superficie verdosa —historial
+// (296 px), chat (flexible, el protagonista) y contexto de hoy (320 px desde xl)—, a la misma altura
+// y con el mismo radio, borde y separación. Ocupa el alto disponible bajo la topbar para que solo
+// hagan scroll los mensajes y las listas, y el compositor quede siempre visible abajo.
+// Por debajo de lg, solo el chat: historial y contexto van en paneles desplegables.
 @use 'abstracts/breakpoints' as bp;
 
 :host {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-3);
   height: calc(100dvh - var(--ns-topbar-height) - 2 * var(--ns-space-8));
-  min-height: 420px;
+  min-height: 460px;
 
   @include bp.down(lg) {
     height: calc(100dvh - var(--ns-topbar-height) - 2 * var(--ns-space-6));
@@ -19,37 +21,53 @@
     height: calc(
       100dvh - var(--ns-topbar-height) - var(--ns-space-4) - 64px - var(--ns-space-6) - env(safe-area-inset-bottom)
     );
-    min-height: 360px;
+    min-height: 380px;
   }
 
   @include bp.up(lg) {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 264px minmax(0, 1fr);
   }
 
   @include bp.up(xl) {
-    grid-template-columns: 280px minmax(0, 1fr) 300px;
+    grid-template-columns: 272px minmax(0, 1fr) 300px;
   }
 }
 
+// Las tres columnas comparten la piel de tarjeta tintada.
 .ns-asis__lista,
+.ns-asis__chat,
 .ns-asis__contexto {
+  min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
 }
 
 .ns-asis__lista {
   display: flex;
   flex-direction: column;
+  padding: var(--ns-space-4);
 }
 
+// El chat destaca con un borde de marca y el halo del héroe.
 .ns-asis__chat {
-  overflow: hidden;
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-xl);
-  background: var(--ns-surface);
+  border-color: var(--ns-brand-border);
+  background: var(--ns-gradient-hero);
 }
 
 .ns-asis__contexto {
-  padding-left: var(--ns-space-6);
-  border-left: 1px solid var(--ns-border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ns-space-4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ns-brand-border) transparent;
+}
+
+// Móvil: el chat ocupa todo; sin radio en los laterales estrechos se gana espacio útil.
+@include bp.down(sm) {
+  .ns-asis__chat {
+    border-radius: var(--ns-radius-lg);
+  }
 }

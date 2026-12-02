@@ -75,6 +75,17 @@ export class AlimentosService {
     return detalle$;
   }
 
+  /**
+   * GET /alimentos/propios: tus alimentos privados activos, del creado más recientemente al más
+   * antiguo (size: máximo 50).
+   */
+  propios(opciones: { page?: number; size?: number } = {}): Observable<Pagina<AlimentoResumenResponse>> {
+    const page = Math.max(0, Math.floor(opciones.page ?? 0));
+    const size = Math.min(MAX_TAMANO_PAGINA, Math.max(1, Math.floor(opciones.size ?? 20)));
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Pagina<AlimentoResumenResponse>>(`${this.url}/propios`, { params });
+  }
+
   /** GET /alimentos/recientes: los 20 últimos alimentos distintos de tus comidas. */
   recientes(): Observable<AlimentoResumenResponse[]> {
     return this.http.get<AlimentoResumenResponse[]>(`${this.url}/recientes`);

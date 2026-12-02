@@ -1,0 +1,186 @@
+// Carga por día (DESIGN.md §7.13). Intensidad por color y patrón; planificado, hueco y discontinuo.
+@use 'abstracts/mixins' as m;
+
+:host {
+  --ns-int-baja: var(--ns-brand);
+  --ns-int-media: var(--ns-warning);
+  --ns-int-alta: var(--ns-error);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  min-height: 0;
+}
+
+.ns-carga__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-1) var(--ns-space-4);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  strong {
+    color: var(--ns-brand);
+    font: 800 1rem/1 var(--ns-font-display);
+  }
+}
+
+.ns-carga__resumen-plan strong {
+  color: var(--ns-info);
+}
+
+.ns-carga {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  // Líneas guía horizontales al 25, 50 y 75 %.
+  background: repeating-linear-gradient(
+      to top,
+      transparent 0 calc(25% - 1px),
+      var(--ns-border-tinted) calc(25% - 1px) 25%
+    )
+    0 0 / 100% calc(100% - 36px) no-repeat;
+  list-style: none;
+  // Crece con el panel (mismo alto que el vecino) sin bajar de 168 px de pista.
+  flex: 1;
+  min-height: calc(168px + 36px);
+}
+
+.ns-carga__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-carga__pista {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  min-height: 168px;
+  padding-top: 20px;
+  border-radius: var(--ns-radius-md);
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-carga__dia--hoy .ns-carga__pista {
+  background: linear-gradient(to top, var(--ns-brand-bg), transparent);
+  box-shadow: inset 0 -2px 0 var(--ns-brand);
+}
+
+.ns-carga__barra {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(34px, 72%);
+  min-height: 0;
+  max-height: 100%;
+}
+
+.ns-carga__minutos {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  color: var(--ns-text);
+  font: 700 0.6875rem/1 var(--ns-font-body);
+  transform: translateX(-50%);
+}
+
+.ns-carga__tramo {
+  --ns-int: var(--ns-int-media);
+
+  flex-basis: 0;
+  min-height: 4px;
+  border-radius: 4px;
+  background: var(--ns-int);
+}
+
+.ns-carga__tramo--baja {
+  --ns-int: var(--ns-int-baja);
+
+  background-color: var(--ns-int);
+  background-image: radial-gradient(rgba(5, 13, 10, 0.35) 1px, transparent 1.5px);
+  background-size: 6px 6px;
+}
+
+.ns-carga__tramo--media {
+  --ns-int: var(--ns-int-media);
+
+  background: repeating-linear-gradient(135deg, var(--ns-int) 0 5px, rgba(253, 176, 34, 0.7) 5px 8px);
+}
+
+.ns-carga__tramo--alta {
+  --ns-int: var(--ns-int-alta);
+}
+
+// Planificado: hueco con borde discontinuo del color de su intensidad.
+.ns-carga__tramo--planificado {
+  border: 2px dashed var(--ns-int);
+  background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.06) 4px 6px);
+}
+
+.ns-carga__inicial {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-carga__dia--hoy .ns-carga__inicial {
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.ns-carga__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ns-space-2) var(--ns-space-4);
+  padding-top: var(--ns-space-3);
+  border-top: 1px solid var(--ns-border-tinted);
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ns-space-2) var(--ns-space-3);
+    margin: 0;
+    padding: 0;
+    color: var(--ns-text-secondary);
+    font-size: 0.75rem;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.ns-carga__muestra {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.ns-carga__muestra--hecho {
+  background: var(--ns-text-secondary);
+}
+
+@include m.reduced-motion {
+  .ns-carga__pista {
+    transition: none;
+  }
+}

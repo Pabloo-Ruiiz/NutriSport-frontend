@@ -45,7 +45,9 @@
   font-weight: 400;
 }
 
-@include bp.down(sm) {
+// Fila estrecha (móvil, o el buscador en un panel estrecho): el nombre ocupa su línea y debajo van
+// las kcal y la fuente.
+@mixin fila-apilada {
   .ns-alimento {
     flex-wrap: wrap;
     row-gap: var(--ns-space-1);
@@ -56,32 +58,27 @@
   }
 }
 
+@include bp.down(sm) {
+  @include fila-apilada;
+}
+
+@container buscador (max-width: 459.98px) {
+  @include fila-apilada;
+}
+
 .ns-buscador {
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-3);
+  // La barra de listas se adapta al ancho del buscador, no al de la ventana.
+  container: buscador / inline-size;
 }
 
 .ns-buscador__etiqueta {
-  font: 500 0.8125rem/1.125rem var(--ns-font-body);
-}
-
-.ns-buscador__caja {
-  position: relative;
-}
-
-.ns-buscador__lupa {
-  position: absolute;
-  top: 50%;
-  left: var(--ns-space-3);
-  color: var(--ns-text-tertiary);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.ns-buscador__input {
-  @include campo.caja;
-  padding-left: 38px;
+  color: var(--ns-text-secondary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .ns-buscador__panel {
@@ -95,62 +92,80 @@
 .ns-buscador__lista {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ns-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Fila: inicial del alimento, nombre y marca, kcal/100 g, fuente y botón + verde.
 .ns-buscador__opcion {
   display: flex;
   align-items: center;
   gap: var(--ns-space-3);
   width: 100%;
-  min-height: 52px;
+  min-height: 60px;
   padding: var(--ns-space-2) var(--ns-space-3);
-  border: 1px solid transparent;
-  border-radius: var(--ns-radius-md);
-  background: transparent;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.5);
   color: var(--ns-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover {
-    border-color: var(--ns-border);
-    background: var(--ns-surface-muted);
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+
+    .ns-buscador__mas {
+      background: var(--ns-action-primary);
+      color: var(--ns-text-inverse);
+    }
   }
 
   &:focus-visible {
     @include m.focus-ring;
   }
+
+  &:active .ns-buscador__mas {
+    transform: scale(0.92);
+  }
+}
+
+.ns-buscador__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-brand);
+  font: 800 0.875rem/1 var(--ns-font-display);
+  text-transform: uppercase;
 }
 
 .ns-buscador__mas {
+  display: grid;
   flex-shrink: 0;
-  color: var(--ns-accent);
-}
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
 
-.ns-buscador__aviso {
-  margin: 0;
-  padding: var(--ns-space-4) 0;
-  color: var(--ns-text-secondary);
-  text-align: center;
-}
-
-.ns-buscador__aviso--error {
-  color: var(--ns-error);
-}
-
-.ns-buscador__reintentar {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ns-text-link);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
+  @include m.reduced-motion {
+    transition: none;
+  }
 }
 
 .ns-buscador__atribucion {

@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { LucideDynamicIcon } from '@lucide/angular';
 
 import type { ProductoCompraResponse, SeccionCompraResponse } from '@core/models';
+import { iconoSeccion } from './compra';
 import { type EdicionProducto, ProductoCompraItemComponent } from './producto-compra-item.component';
 
 let siguienteId = 0;
 
 /**
- * Sección del supermercado (DESIGN.md §7.12): cabecera colapsable con el nombre y el contador de
+ * Sección del supermercado (DESIGN.md «Lista de la compra»): cabecera colapsable con el icono de la
+ * sección (check verde si está todo comprado), el nombre, una barra de progreso y el contador de
  * pendientes, y sus productos. Reenvía los eventos de los productos.
  */
 @Component({
@@ -22,13 +24,25 @@ let siguienteId = 0;
         [attr.aria-controls]="idLista"
         (click)="abierta.set(!abierta())"
       >
-        <span class="cabecera__nombre">{{ seccion().nombre }}</span>
+        <span class="cabecera__icono" [class.cabecera__icono--hecho]="pendientes() === 0" aria-hidden="true">
+          <svg [lucideIcon]="pendientes() === 0 ? 'circle-check' : icono()" [size]="18"></svg>
+        </span>
+        <span class="cabecera__textos">
+          <span class="cabecera__nombre">{{ seccion().nombre }}</span>
+          <span class="cabecera__barra" aria-hidden="true"><span [style.width.%]="porcentaje()"></span></span>
+        </span>
         <span class="contador ns-tnum" [class.contador--hecho]="pendientes() === 0">
           {{
             pendientes() === 0 ? 'Todo comprado' : pendientes() + (pendientes() === 1 ? ' pendiente' : ' pendientes')
           }}
         </span>
-        <svg lucideIcon="chevron-down" [size]="20" [class.girado]="!abierta()" aria-hidden="true"></svg>
+        <svg
+          class="cabecera__chevron"
+          lucideIcon="chevron-down"
+          [size]="20"
+          [class.girado]="!abierta()"
+          aria-hidden="true"
+        ></svg>
       </button>
     </h3>
     <div class="productos" [id]="idLista" [hidden]="!abierta()" role="list">
@@ -44,69 +58,7 @@ let siguienteId = 0;
       }
     </div>
   `,
-  styles: `
-    :host {
-      display: block;
-      border: 1px solid var(--ns-border);
-      border-radius: var(--ns-radius-lg);
-      background: var(--ns-surface);
-    }
-    .cabecera {
-      margin: 0;
-    }
-    .cabecera__boton {
-      display: flex;
-      align-items: center;
-      gap: var(--ns-space-2);
-      width: 100%;
-      min-height: 56px;
-      padding: 0 var(--ns-space-4);
-      border: 0;
-      border-radius: var(--ns-radius-lg);
-      background: transparent;
-      color: var(--ns-text);
-      font: 600 1rem/1.5rem var(--ns-font-body);
-      text-align: left;
-      cursor: pointer;
-
-      &:hover {
-        background: var(--ns-surface-muted);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--ns-focus-ring);
-        outline-offset: -2px;
-      }
-    }
-    .cabecera__nombre {
-      flex: 1;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .contador {
-      padding: 2px var(--ns-space-2);
-      border-radius: var(--ns-radius-full);
-      background: var(--ns-surface-sunken);
-      color: var(--ns-text-secondary);
-      font-size: 0.75rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .contador--hecho {
-      background: var(--ns-success-bg);
-      color: var(--ns-success);
-    }
-    .girado {
-      transform: rotate(-90deg);
-    }
-    .productos {
-      padding: 0 var(--ns-space-4);
-      border-top: 1px solid var(--ns-border);
-
-      &[hidden] {
-        display: none;
-      }
-    }
-  `,
+  styleUrl: './seccion-compra.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeccionCompraComponent {
@@ -121,4 +73,10 @@ export class SeccionCompraComponent {
   protected readonly idLista = `ns-seccion-${++siguienteId}`;
   protected readonly abierta = signal(true);
   protected readonly pendientes = computed(() => this.seccion().productos.filter((p) => !p.comprado).length);
+  protected readonly icono = computed(() => iconoSeccion(this.seccion().nombre));
+  /** % comprado de la sección (sobre lo que se ve). */
+  protected readonly porcentaje = computed(() => {
+    const total = this.seccion().productos.length;
+    return total ? ((total - this.pendientes()) / total) * 100 : 0;
+  });
 }

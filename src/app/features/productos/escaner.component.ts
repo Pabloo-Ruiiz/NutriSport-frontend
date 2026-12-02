@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { ProductoResponse } from '@core/models';
 import { ProductosService } from '@core/services/productos.service';
@@ -13,10 +14,17 @@ import { CodigoManualComponent } from './codigo-manual.component';
 import { FichaProductoComponent } from './ficha-producto.component';
 
 type EstadoEscaner = 'listo' | 'buscando' | 'encontrado' | 'no-encontrado' | 'proveedor' | 'error';
+/**
+ * Escanear código (/escaner): cabecera de marca, la cámara (ns-barcode-scanner, con marco de
+ * escaneo) o el código introducido a mano, y el resultado: buscando, producto encontrado (ficha
+ * compacta con "Añadir a la comida"), no encontrado (crear alimento o buscar por nombre), proveedor
+ * no disponible o error (con "Volver a intentar"). Al lado, en ordenador, la ayuda para escanear.
+ */
 @Component({
   selector: 'app-escaner',
   imports: [
     RouterLink,
+    LucideDynamicIcon,
     NsButtonComponent,
     NsAlertComponent,
     NsBarcodeScannerComponent,
@@ -39,6 +47,8 @@ export class EscanerComponent {
   protected readonly mensaje = signal('');
   protected readonly creando = signal(false);
   protected readonly creado = signal(false);
+  /** Último código buscado (se muestra mientras se busca y permite "Volver a intentar"). */
+  protected readonly codigo = signal('');
   private intento = 0;
 
   protected errorCamara(error: ErrorEscaner): void {
@@ -54,6 +64,7 @@ export class EscanerComponent {
   protected async buscar(codigo: string): Promise<void> {
     if (!/^\d{8,14}$/.test(codigo) || this.estado() === 'buscando') return;
     const intento = ++this.intento;
+    this.codigo.set(codigo);
     this.estado.set('buscando');
     this.producto.set(null);
     this.mensaje.set('');
@@ -76,6 +87,12 @@ export class EscanerComponent {
       );
       this.mensaje.set(error.detalle + (error.retryAfterSegundos !== null ? ' ' + error.mensajeEspera() : ''));
     }
+  }
+
+  /** "Volver a intentar" tras un fallo del proveedor o de la red: repite la búsqueda del mismo código. */
+  protected reintentar(): void {
+    const codigo = this.codigo();
+    if (codigo) void this.buscar(codigo);
   }
 
   protected escanearOtro(): void {

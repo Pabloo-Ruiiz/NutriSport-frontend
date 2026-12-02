@@ -21,9 +21,18 @@ const ENTERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
  * a RecetasService y actualiza `receta.favorita`. Las de TheMealDB sin importar (id null) muestran
  * "Cálculo pendiente": sus nutrientes se calculan al abrirlas.
  */
+import { NsRecipeImageComponent } from './recipe-image.component';
+
 @Component({
   selector: 'ns-recipe-card',
-  imports: [LucideDynamicIcon, NsBadgeComponent, NsCalcStatusComponent, NsSourceBadgeComponent, NsSpinnerComponent],
+  imports: [
+    LucideDynamicIcon,
+    NsBadgeComponent,
+    NsCalcStatusComponent,
+    NsRecipeImageComponent,
+    NsSourceBadgeComponent,
+    NsSpinnerComponent,
+  ],
   templateUrl: './recipe-card.component.html',
   styleUrl: './recipe-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

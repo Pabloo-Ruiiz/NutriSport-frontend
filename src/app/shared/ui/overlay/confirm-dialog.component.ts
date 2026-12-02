@@ -19,6 +19,8 @@ export interface NsConfirmOpciones {
   peligro?: boolean;
   /** Pide la contraseña antes de confirmar y la devuelve (p. ej. para eliminar la cuenta). */
   pedirPassword?: boolean;
+  /** Lista opcional de consecuencias concretas, con icono de aviso (p. ej. al revocar o eliminar). */
+  consecuencias?: readonly string[];
 }
 
 /**
@@ -34,6 +36,13 @@ export interface NsConfirmOpciones {
     <ns-dialog-shell>
       <form class="ns-confirm" [id]="idFormulario" (submit)="confirmar($event)" novalidate>
         <p class="ns-confirm__mensaje">{{ opciones.mensaje }}</p>
+        @if (opciones.consecuencias?.length) {
+          <ul class="ns-confirm__consecuencias" [class.ns-confirm__consecuencias--peligro]="opciones.peligro">
+            @for (c of opciones.consecuencias; track c) {
+              <li>{{ c }}</li>
+            }
+          </ul>
+        }
         @if (opciones.pedirPassword) {
           <ns-form-field label="Contraseña" hint="Escribe tu contraseña actual para confirmar." obligatorio>
             <input nsInput type="password" autocomplete="current-password" [formControl]="password" cdkFocusInitial />
@@ -69,6 +78,29 @@ export interface NsConfirmOpciones {
     }
     .ns-confirm__mensaje {
       color: var(--ns-text-secondary);
+    }
+    .ns-confirm__consecuencias {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ns-space-2);
+      margin: 0;
+      padding: var(--ns-space-3) var(--ns-space-4) var(--ns-space-3) var(--ns-space-8);
+      border: 1px solid var(--ns-brand-border);
+      border-radius: var(--ns-radius-lg);
+      background: var(--ns-brand-bg);
+      color: var(--ns-text);
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      li::marker {
+        color: var(--ns-brand);
+      }
+    }
+    .ns-confirm__consecuencias--peligro {
+      border-color: var(--ns-error-border);
+      background: var(--ns-error-bg);
+      li::marker {
+        color: var(--ns-error);
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

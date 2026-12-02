@@ -1,11 +1,21 @@
 @let r = receta();
-<header class="cabecera">
-  <div>
-    <div role="heading" [attr.aria-level]="nivelTitulo()" class="ns-text-card-title">Ingredientes y cantidades</div>
-    <p class="ns-text-body-sm ns-text-secondary">Medida original de la receta y su conversión a gramos</p>
+<header class="ns-ing__cabecera">
+  <div class="ns-ing__titulos">
+    <div role="heading" [attr.aria-level]="nivelTitulo()" class="ns-ing__titulo">
+      <span class="ns-ing__icono" aria-hidden="true"><svg lucideIcon="shopping-basket" [size]="16"></svg></span>
+      Ingredientes
+      <span class="ns-ing__contador ns-tnum">{{ r.ingredientes.length }}</span>
+    </div>
+    <p class="ns-ing__ayuda">Cantidades para las raciones elegidas, en gramos. Marca lo que ya tienes listo.</p>
   </div>
-  <div class="raciones">
-    <label class="ns-text-label" for="raciones-receta">Raciones</label>
+
+  <div class="ns-ing__raciones">
+    <label class="ns-ing__raciones-etiqueta" for="raciones-receta">
+      Para <strong class="ns-tnum">{{ raciones() }}</strong> {{ raciones() === 1 ? 'ración' : 'raciones' }}
+      @if (r.racionesSupuestas) {
+        <ns-badge variant="warning">Supuestas</ns-badge>
+      }
+    </label>
     <ns-quantity-input
       id="raciones-receta"
       etiqueta="Raciones"
@@ -15,63 +25,67 @@
       [ngModel]="raciones()"
       (ngModelChange)="cambiarRaciones($event)"
     />
-    @if (r.racionesSupuestas) {
-      <ns-badge variant="warning">Supuestas</ns-badge>
-    }
   </div>
 </header>
 
-<div class="tabla-scroll" [attr.aria-busy]="actualizando()">
-  <table class="tabla" [class.tabla--actualizando]="actualizando()">
-    <caption class="ns-sr-only">
-      Ingredientes para
-      {{
-        r.raciones
-      }}
-      {{
-        r.raciones === 1 ? 'ración' : 'raciones'
-      }}
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col"><span class="ns-sr-only">Tachar</span></th>
-        <th scope="col">Ingrediente</th>
-        <th scope="col">Medida original</th>
-        <th scope="col" class="num">Gramos</th>
-        <th scope="col">Conversión</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (i of r.ingredientes; track $index) {
-        @let tachado = tachados().has($index);
-        <tr [class.sin-datos]="i.estadoConversion === 'SIN_DATOS'" [class.tachado]="tachado">
-          <td class="check">
-            <ns-checkbox [ngModel]="tachado" (ngModelChange)="alternar($index)"
-              ><span class="ns-sr-only">Tachar {{ i.nombre }}</span></ns-checkbox
-            >
-          </td>
-          <td>
-            <span class="nombre">{{ i.nombre }}</span>
-            @if (subtitulo(i); as sub) {
-              <span class="original ns-text-caption ns-text-secondary">{{ sub }}</span>
-            }
-          </td>
-          <td>{{ i.medidaOriginal ?? '—' }}</td>
-          <td class="num ns-tnum">{{ textoGramos(i) }}</td>
-          <td>
-            <span [class]="'conversion conversion--' + i.estadoConversion">
-              {{ etiquetaConversion(i.estadoConversion) }}
-            </span>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
+@if (tachados().size) {
+  <p class="ns-ing__progreso ns-tnum" aria-live="polite">
+    <span class="ns-ing__barra" aria-hidden="true"
+      ><span [style.width.%]="(tachados().size / r.ingredientes.length) * 100"></span
+    ></span>
+    {{ tachados().size }} de {{ r.ingredientes.length }} listos
+  </p>
+}
+
+<ul
+  class="ns-ing__lista"
+  role="list"
+  [class.ns-ing__lista--actualizando]="actualizando()"
+  [attr.aria-busy]="actualizando()"
+  [attr.aria-label]="'Ingredientes para ' + r.raciones + (r.raciones === 1 ? ' ración' : ' raciones')"
+>
+  @for (i of r.ingredientes; track $index) {
+    @let tachado = tachados().has($index);
+    <li class="ns-ing__fila" [class.sin-datos]="i.estadoConversion === 'SIN_DATOS'" [class.tachado]="tachado">
+      <ns-checkbox class="ns-ing__check" [ngModel]="tachado" (ngModelChange)="alternar($index)"
+        ><span class="ns-sr-only">Marcar {{ i.nombre }} como listo</span></ns-checkbox
+      >
+      <span class="ns-ing__textos">
+        <span class="nombre">{{ i.nombre }}</span>
+        @if (subtitulo(i); as sub) {
+          <span class="original">{{ sub }}</span>
+        }
+      </span>
+      <span class="ns-ing__cantidades">
+        <span class="ns-ing__gramos ns-tnum">
+          {{ textoGramos(i) }}
+          @if (textoGramos(i) !== '—') {
+            <small>g</small>
+          }
+        </span>
+        <span class="ns-ing__medida">
+          {{ i.medidaOriginal ?? '—' }}
+          <span
+            [class]="'conversion conversion--' + i.estadoConversion"
+            [attr.title]="etiquetaConversion(i.estadoConversion)"
+          >
+            <span class="ns-sr-only">· </span>{{ etiquetaConversion(i.estadoConversion) }}
+          </span>
+        </span>
+      </span>
+    </li>
+  }
+</ul>
+
+<p class="ns-ing__leyenda">
+  <span class="conversion conversion--EXACTA">Exacta</span> medida en gramos ·
+  <span class="conversion conversion--ESTIMADA">Estimada</span> convertida de tazas o unidades (≈) ·
+  <span class="conversion conversion--SIN_DATOS">Sin datos</span> no cuenta en los totales
+</p>
 
 @if (hayOriginales()) {
-  <p class="nota ns-text-caption ns-text-secondary">
+  <p class="nota">
     <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
-    Los nombres en español salen del catálogo; el original de la receta aparece debajo.
+    Los nombres en español salen de nuestro catálogo; el de la receta original aparece debajo.
   </p>
 }

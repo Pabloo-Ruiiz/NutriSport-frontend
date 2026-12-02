@@ -37,6 +37,14 @@ const MEDIDAS: { clave: keyof Nutrientes; nombre: string; unidad: string; color:
         @if (r.diasEntreno + r.diasDescanso === 0) {
           <p class="ns-ed__vacio">Sin comidas registradas en el periodo.</p>
         } @else {
+          <div class="ns-ed__dias" aria-hidden="true">
+            <span class="ns-ed__dia ns-ed__dia--entreno"
+              ><strong class="ns-tnum">{{ r.diasEntreno }}</strong> días de entreno</span
+            >
+            <span class="ns-ed__dia"
+              ><strong class="ns-tnum">{{ r.diasDescanso }}</strong> días de descanso</span
+            >
+          </div>
           @for (f of filas(); track f.clave) {
             <div class="ns-ed__bloque">
               <p class="ns-ed__cabecera">
@@ -103,12 +111,44 @@ const MEDIDAS: { clave: keyof Nutrientes; nombre: string; unidad: string; color:
     p {
       margin: 0;
     }
+    .ns-ed__dias {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--ns-space-2);
+      margin-bottom: var(--ns-space-3);
+    }
+    .ns-ed__dia {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: var(--ns-space-2) var(--ns-space-3);
+      border: 1px solid var(--ns-border-tinted);
+      border-radius: var(--ns-radius-lg);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ns-text-tertiary);
+      font-size: 0.75rem;
+      strong {
+        color: var(--ns-text);
+        font: 800 1.125rem/1.375rem var(--ns-font-display);
+      }
+    }
+    .ns-ed__dia--entreno {
+      border-color: var(--ns-brand-border);
+      background: var(--ns-brand-bg);
+      strong {
+        color: var(--ns-brand);
+      }
+    }
     .ns-ed__bloque {
       display: flex;
       flex-direction: column;
       gap: var(--ns-space-2);
+      padding: var(--ns-space-3);
+      border: 1px solid var(--ns-border-tinted);
+      border-radius: var(--ns-radius-lg);
+      background: rgba(9, 34, 23, 0.45);
       & + & {
-        margin-top: var(--ns-space-4);
+        margin-top: var(--ns-space-2);
       }
     }
     .ns-ed__cabecera {
