@@ -83,9 +83,9 @@
   gap: var(--ns-space-3);
   min-height: 52px;
   padding: var(--ns-space-3);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
   color: var(--ns-text);
   cursor: pointer;
   transition:
@@ -94,7 +94,7 @@
 
   &:hover {
     border-color: var(--ns-brand-border);
-    background: var(--ns-surface-sunken);
+    background: rgba(50, 213, 131, 0.06);
   }
 
   // Seleccionada: borde verde de 2 px, fondo verde suave y check (no solo color).
@@ -129,9 +129,9 @@
   box-sizing: content-box;
   flex-shrink: 0;
   padding: 7px;
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-md);
-  background: var(--ns-surface-sunken);
+  background: rgba(50, 213, 131, 0.06);
   color: var(--ns-text-secondary);
 }
 

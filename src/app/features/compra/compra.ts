@@ -138,3 +138,32 @@ export function textoCompartir(lista: ListaCompraResponse): string {
   }
   return lineas.join('\n');
 }
+
+// ---- Iconos de las secciones del supermercado
+
+/** Palabras clave (sin tildes, en minúscula) → icono de Lucide. La primera que encaja gana. */
+const ICONOS_SECCION: readonly [RegExp, string][] = [
+  [/fruta|verdura|hortaliza/, 'carrot'],
+  [/carne|cerdo|ternera|pollo|cordero/, 'beef'],
+  [/pescad|marisco/, 'fish'],
+  [/lacteo|leche|queso|yogur/, 'milk'],
+  [/huevo/, 'egg'],
+  [/congelad/, 'snowflake'],
+  [/bebida/, 'cup-soda'],
+  [/aceite|grasa/, 'droplet'],
+  [/frutos secos/, 'nut'],
+  [/legumbre/, 'bean'],
+  [/cereal|pan|pasta|arroz/, 'wheat'],
+  [/suplemento|preparado/, 'dumbbell'],
+  [/despensa|conserva/, 'package'],
+  [/snack|dulce|postre/, 'cookie'],
+];
+
+/** Icono de una sección ("Frutas y verduras" → carrot); el carro para las demás ("Otros"). */
+export function iconoSeccion(nombre: string): string {
+  const clave = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return ICONOS_SECCION.find(([patron]) => patron.test(clave))?.[1] ?? 'shopping-cart';
+}

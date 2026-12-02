@@ -1,0 +1,207 @@
+// Tarjeta de comida planificada (DESIGN.md «Planificador»). Estados: normal, hover, foco,
+// consumida (verde), pendiente, bloqueada, arrastrando. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+}
+
+:host(.ns-slot--consumida) {
+  border-color: var(--ns-brand);
+  background: linear-gradient(180deg, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0.04)), var(--ns-carbon-raised);
+  box-shadow: inset 3px 0 0 var(--ns-brand);
+}
+
+:host(.ns-slot--bloqueada:not(.ns-slot--consumida)) {
+  border-style: dashed;
+}
+
+.ns-slot__abrir {
+  display: flex;
+  gap: var(--ns-space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--ns-space-2);
+  padding-right: 32px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.ns-slot__miniatura {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ns-slot__cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ns-slot__nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ns-text);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.ns-slot__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+
+  abbr {
+    text-decoration: none;
+    font-weight: 800;
+  }
+}
+
+.ns-slot__kcal {
+  padding: 1px 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+}
+
+.ns-slot__macro,
+.ns-slot__raciones {
+  color: var(--ns-text-secondary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+}
+
+.ns-slot__macro--p abbr {
+  color: var(--ns-data-protein-text);
+}
+
+.ns-slot__macro--hc abbr {
+  color: var(--ns-data-carbs-text);
+}
+
+.ns-slot__macro--g abbr {
+  color: var(--ns-data-fat-text);
+}
+
+.ns-slot__estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ns-slot__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ns-text-tertiary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+}
+
+.ns-slot__punto {
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--ns-text-tertiary);
+  border-radius: 50%;
+}
+
+.ns-slot__chip--ok {
+  color: var(--ns-brand);
+}
+
+.ns-slot__chip--bloqueada {
+  color: var(--ns-text-secondary);
+}
+
+.ns-slot__mas {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  // Visible al pasar el ratón, con el foco dentro, con el menú abierto y en pantallas táctiles.
+  :host(:hover) &,
+  :host(:focus-within) &,
+  &[aria-expanded='true'] {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    width: 40px;
+    height: 40px;
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .ns-slot__abrir {
+    min-height: 56px;
+    padding-right: 44px;
+  }
+}

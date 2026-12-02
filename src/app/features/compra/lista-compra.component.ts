@@ -103,6 +103,11 @@ export class ListaCompraComponent {
     const fecha = l?.fechaDesde ?? l?.fechaHasta;
     return l?.menuId && fecha ? lunesDeLaSemana(fecha) : null;
   });
+  /** % de productos comprados (entero). */
+  protected readonly porcentaje = computed(() => {
+    const l = this.lista();
+    return l && l.total > 0 ? Math.round((l.comprados / l.total) * 100) : 0;
+  });
   protected readonly completada = computed(() => this.lista()?.estado === 'COMPLETADA');
   protected readonly todoComprado = computed(() => {
     const l = this.lista();

@@ -1,0 +1,194 @@
+@let f = borrador();
+<ns-panel-marca
+  icono="sliders-horizontal"
+  overline="Recetas"
+  [subtitulo]="
+    cuenta() === 0
+      ? 'Sin filtros: todas las recetas'
+      : cuenta() === 1
+        ? '1 filtro seleccionado'
+        : cuenta() + ' filtros seleccionados'
+  "
+  etiquetaCerrar="Cerrar filtros"
+>
+  <div class="ns-frs">
+    <!-- Categoría -->
+    @if (categorias.length) {
+      <fieldset class="ns-frs__bloque ns-frs__bloque--ancho">
+        <legend class="ns-frs__titulo"><svg lucideIcon="tag" [size]="16" aria-hidden="true"></svg>Categoría</legend>
+        <div class="ns-frs__categorias">
+          @for (c of categorias; track c.valor) {
+            @let activa = f.categoria === c.valor;
+            <button
+              type="button"
+              class="ns-frs__categoria"
+              [attr.aria-pressed]="activa"
+              (click)="alternarCategoria(c.valor)"
+            >
+              <span class="ns-frs__categoria-icono" aria-hidden="true">
+                <svg [lucideIcon]="activa ? 'check' : c.icono" [size]="16"></svg>
+              </span>
+              <span class="ns-frs__categoria-texto">{{ c.etiqueta }}</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <!-- Ingrediente y cocina -->
+    <fieldset class="ns-frs__bloque">
+      <legend class="ns-frs__titulo">
+        <svg lucideIcon="carrot" [size]="16" aria-hidden="true"></svg>Ingredientes y cocina
+      </legend>
+      <label class="ns-frs__campo">
+        <span class="ns-frs__etiqueta">Ingrediente principal</span>
+        <span class="ns-frs__caja">
+          <svg lucideIcon="search" [size]="16" aria-hidden="true"></svg>
+          <input
+            type="search"
+            autocomplete="off"
+            placeholder="Pollo, garbanzos…"
+            [attr.maxlength]="maxTexto"
+            [value]="f.ingrediente ?? ''"
+            (input)="texto('ingrediente', $event)"
+          />
+        </span>
+      </label>
+      <label class="ns-frs__campo">
+        <span class="ns-frs__etiqueta">Cocina</span>
+        <span class="ns-frs__caja">
+          <svg lucideIcon="utensils" [size]="16" aria-hidden="true"></svg>
+          <input
+            type="search"
+            autocomplete="off"
+            placeholder="Italiana, mexicana…"
+            [attr.maxlength]="maxTexto"
+            [value]="f.area ?? ''"
+            (input)="texto('area', $event)"
+          />
+        </span>
+      </label>
+    </fieldset>
+
+    <!-- Origen -->
+    <fieldset class="ns-frs__bloque">
+      <legend class="ns-frs__titulo"><svg lucideIcon="library" [size]="16" aria-hidden="true"></svg>Origen</legend>
+      <div class="ns-frs__opciones" role="radiogroup" aria-label="Origen de la receta">
+        @for (o of origenes; track o.valor) {
+          <button
+            type="button"
+            role="radio"
+            class="ns-frs__opcion"
+            [attr.aria-checked]="f.origen === o.valor"
+            (click)="cambiar({ origen: o.valor })"
+          >
+            <span class="ns-frs__opcion-icono" aria-hidden="true"><svg [lucideIcon]="o.icono" [size]="16"></svg></span>
+            {{ o.etiqueta }}
+            <svg class="ns-frs__check" lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Franja -->
+    <fieldset class="ns-frs__bloque ns-frs__bloque--ancho">
+      <legend class="ns-frs__titulo"><svg lucideIcon="clock" [size]="16" aria-hidden="true"></svg>Franja</legend>
+      <div class="ns-frs__franjas">
+        @for (t of franjas; track t.valor) {
+          <button
+            type="button"
+            class="ns-frs__opcion"
+            [attr.aria-pressed]="f.franja === t.valor"
+            (click)="alternarFranja(t.valor)"
+          >
+            <span class="ns-frs__opcion-icono" aria-hidden="true"><svg [lucideIcon]="t.icono" [size]="16"></svg></span>
+            {{ t.etiqueta }}
+            <svg class="ns-frs__check" lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <!-- Nutrición por ración -->
+    <fieldset class="ns-frs__bloque ns-frs__bloque--ancho" aria-describedby="ns-frs-nota">
+      <legend class="ns-frs__titulo"><svg lucideIcon="flame" [size]="16" aria-hidden="true"></svg>Por ración</legend>
+      <div class="ns-frs__nutricion">
+        <div class="ns-frs__campo">
+          <label class="ns-frs__etiqueta" for="ns-frs-kcal">Calorías máximas</label>
+          <span class="ns-frs__caja ns-frs__caja--numero">
+            <input
+              id="ns-frs-kcal"
+              type="number"
+              inputmode="numeric"
+              placeholder="Sin límite"
+              [min]="kcal.min"
+              [max]="kcal.max"
+              step="10"
+              [value]="f.maxKcal ?? ''"
+              (change)="numero('maxKcal', $event)"
+            />
+            <span class="ns-frs__unidad">kcal</span>
+          </span>
+          <div class="ns-frs__atajos" role="group" aria-label="Calorías máximas rápidas">
+            @for (v of atajosKcal; track v) {
+              <button
+                type="button"
+                class="ns-frs__chip"
+                [attr.aria-pressed]="f.maxKcal === v"
+                (click)="atajo('maxKcal', v)"
+              >
+                ≤ {{ v }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="ns-frs__campo">
+          <label class="ns-frs__etiqueta" for="ns-frs-proteina">Proteínas mínimas</label>
+          <span class="ns-frs__caja ns-frs__caja--numero">
+            <input
+              id="ns-frs-proteina"
+              type="number"
+              inputmode="numeric"
+              placeholder="Sin mínimo"
+              [min]="proteina.min"
+              [max]="proteina.max"
+              step="1"
+              [value]="f.minProteina ?? ''"
+              (change)="numero('minProteina', $event)"
+            />
+            <span class="ns-frs__unidad">g</span>
+          </span>
+          <div class="ns-frs__atajos" role="group" aria-label="Proteínas mínimas rápidas">
+            @for (v of atajosProteina; track v) {
+              <button
+                type="button"
+                class="ns-frs__chip"
+                [attr.aria-pressed]="f.minProteina === v"
+                (click)="atajo('minProteina', v)"
+              >
+                ≥ {{ v }} g
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+      <p class="ns-frs__nota" id="ns-frs-nota">
+        <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+        Los filtros nutricionales solo incluyen recetas con cálculo nutricional.
+      </p>
+    </fieldset>
+  </div>
+
+  <p nsPanelEstado class="ns-frs__estado">
+    @if (cuenta()) {
+      <span class="ns-frs__contador ns-tnum" aria-hidden="true">{{ cuenta() }}</span>
+      {{ cuenta() === 1 ? 'filtro activo' : 'filtros activos' }}
+    } @else {
+      Sin filtros
+    }
+  </p>
+  <button nsPanelPie nsButton type="button" variant="secondary" [disabled]="cuenta() === 0" (click)="limpiar()">
+    Limpiar filtros
+  </button>
+  <button nsPanelPie nsButton type="button" icon="check" (click)="ref.close(borrador())">Aplicar filtros</button>
+</ns-panel-marca>

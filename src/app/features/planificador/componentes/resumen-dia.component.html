@@ -1,0 +1,102 @@
+<section class="ns-rd" aria-labelledby="ns-rd-titulo">
+  <header class="ns-rd__cabecera">
+    <div class="ns-rd__titulos">
+      <p class="ns-rd__overline">Resumen del día</p>
+      <h3 class="ns-rd__titulo" id="ns-rd-titulo">
+        {{ titulo() }}
+        @if (hoy()) {
+          <span class="ns-rd__hoy">Hoy</span>
+        }
+        @if (dia()?.diaEntreno) {
+          <span class="ns-rd__entreno"><svg lucideIcon="activity" [size]="12" aria-hidden="true"></svg>Entreno</span>
+        }
+      </h3>
+    </div>
+    @if (regenerable()) {
+      <button
+        nsButton
+        type="button"
+        size="sm"
+        variant="secondary"
+        icon="refresh-cw"
+        [loading]="editor!.ocupado()"
+        (click)="regenerar()"
+      >
+        Regenerar día
+      </button>
+    }
+  </header>
+
+  @if (dia(); as d) {
+    <div class="ns-rd__rejilla">
+      <!-- Energía -->
+      <div class="ns-rd__energia" [class.ns-rd__energia--fuera]="kcal().objetivo !== null && !kcal().enRango">
+        <p class="ns-rd__etiqueta">Energía planificada</p>
+        <p class="ns-rd__kcal ns-tnum">
+          <strong>{{ n(kcal().planificado) }}</strong>
+          @if (kcal().objetivo !== null) {
+            <span> / {{ n(kcal().objetivo) }} kcal</span>
+          } @else {
+            <span> kcal</span>
+          }
+        </p>
+        @if (kcal().objetivo !== null) {
+          <span class="ns-rd__barra" aria-hidden="true"><span [style.width.%]="kcal().pct"></span></span>
+          <p class="ns-rd__nota ns-tnum">
+            {{ n(d.porcentajeObjetivo) }} % del objetivo ·
+            @if (kcal().diferencia! < 0) {
+              faltan {{ n(-kcal().diferencia!) }} kcal
+            } @else if (kcal().diferencia! > 0) {
+              {{ n(kcal().diferencia!) }} kcal de más
+            } @else {
+              justo en el objetivo
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Macros -->
+      <ul class="ns-rd__macros" role="list">
+        @for (m of macros(); track m.clave) {
+          <li [class]="'ns-rd__macro ns-rd__macro--' + m.clave">
+            <span class="ns-rd__macro-fila ns-tnum">
+              <span class="ns-rd__macro-nombre">{{ m.nombre }}</span>
+              <span>
+                <strong>{{ n(m.planificado) }}</strong>
+                @if (m.objetivo !== null) {
+                  / {{ n(m.objetivo) }}
+                }
+                g
+              </span>
+            </span>
+            <span class="ns-rd__barra" aria-hidden="true"
+              ><span [style.width.%]="ancho(m.planificado, m.objetivo)"></span
+            ></span>
+          </li>
+        }
+      </ul>
+
+      <!-- Comidas registradas -->
+      <div class="ns-rd__registro">
+        <p class="ns-rd__etiqueta">Comidas</p>
+        <p class="ns-rd__contadores ns-tnum">
+          <span class="ns-rd__contador ns-rd__contador--ok">
+            <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+            {{ comidas().consumidas }} consumidas
+          </span>
+          <span class="ns-rd__contador">
+            <svg lucideIcon="circle-dashed" [size]="16" aria-hidden="true"></svg>
+            {{ comidas().pendientes }} pendientes
+          </span>
+        </p>
+        <span class="ns-rd__puntos" aria-hidden="true">
+          @for (c of d.comidas; track c.id) {
+            <span class="ns-rd__punto" [class.ns-rd__punto--ok]="c.consumida"></span>
+          }
+        </span>
+      </div>
+    </div>
+  } @else {
+    <p class="ns-rd__fuera">Este menú no incluye este día. Genera otro menú o cambia de semana.</p>
+  }
+</section>

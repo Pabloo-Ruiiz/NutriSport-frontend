@@ -5,15 +5,15 @@ import { Injectable, InjectionToken, Injector, inject } from '@angular/core';
 import { LayoutService } from '@core/layout/layout.service';
 import { idUnico } from '../form/control-campo';
 
-export type NsDialogSize = 'sm' | 'md' | 'lg';
+export type NsDialogSize = 'sm' | 'md' | 'lg' | 'xl';
 
 /** Ancho del panel en escritorio (DESIGN.md §5.6). */
-const ANCHOS: Record<NsDialogSize, string> = { sm: '400px', md: '560px', lg: '720px' };
+const ANCHOS: Record<NsDialogSize, string> = { sm: '400px', md: '560px', lg: '720px', xl: '960px' };
 
 export interface NsDialogConfig<D = unknown> {
   /** Datos para el componente: se leen con inject(DIALOG_DATA). */
   data?: D;
-  /** Ancho en escritorio: sm 400 px, md 560 px (por defecto), lg 720 px. En móvil, ancho completo. */
+  /** Ancho en escritorio: sm 400 px, md 560 px (por defecto), lg 720 px, xl 960 px (formularios largos). En móvil, ancho completo. */
   size?: NsDialogSize;
   /** Título de la cabecera de ns-dialog-shell; también es el nombre accesible del diálogo. */
   titulo?: string;

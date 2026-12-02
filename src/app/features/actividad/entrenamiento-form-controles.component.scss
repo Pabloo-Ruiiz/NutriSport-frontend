@@ -1,0 +1,305 @@
+// Ajustes locales de los controles compartidos (campos, segmentado, cantidad) y atajos en chip del
+// formulario de entrenamiento. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+/* ---------- Controles compartidos (ajustes locales) ---------- */
+
+// Campos de texto, fecha y selector: superficie hundida verdosa y foco verde.
+.ns-ef {
+  ::ng-deep .ns-select__nativo,
+  ::ng-deep .ns-input {
+    min-height: 48px;
+    border-color: var(--ns-border-tinted);
+    background-color: rgba(9, 34, 23, 0.72);
+    transition:
+      border-color var(--ns-duration-fast) var(--ns-ease-out),
+      box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+    &:hover:not(:disabled) {
+      border-color: var(--ns-brand-border);
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: var(--ns-brand);
+      box-shadow: 0 0 0 3px rgba(50, 213, 131, 0.15);
+    }
+  }
+
+  // Validación: el borde rojo prevalece sobre el verde (también en hover y foco).
+  ::ng-deep .ns-select__nativo--error,
+  ::ng-deep .ns-input--error {
+    &,
+    &:hover:not(:disabled),
+    &:focus,
+    &:focus-visible {
+      border-color: var(--ns-error);
+      box-shadow: 0 0 0 3px var(--ns-error-bg);
+    }
+  }
+
+  ::ng-deep .ns-select__nativo {
+    font-weight: 600;
+  }
+
+  ::ng-deep .ns-select__chevron {
+    color: var(--ns-brand);
+  }
+
+  ::ng-deep input[type='datetime-local'] {
+    color-scheme: dark;
+    font-variant-numeric: tabular-nums;
+
+    &::-webkit-calendar-picker-indicator {
+      opacity: 0.8;
+      cursor: pointer;
+      filter: invert(70%) sepia(50%) saturate(500%) hue-rotate(95deg);
+    }
+  }
+
+  ::ng-deep textarea {
+    min-height: 112px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  ::ng-deep .ns-form-field__obligatorio {
+    color: var(--ns-brand);
+  }
+}
+
+// Segmentado a lo ancho, en píldora, con la opción activa verde.
+.ns-ef__bloque ns-segmented {
+  display: flex;
+  width: 100%;
+
+  ::ng-deep .ns-segmented__grupo {
+    padding: 4px;
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-full);
+    background: rgba(9, 34, 23, 0.72);
+  }
+
+  ::ng-deep .ns-segmented__opcion {
+    height: 40px;
+    border-radius: var(--ns-radius-full);
+    font-weight: 600;
+
+    @include bp.down(md) {
+      height: 44px;
+    }
+  }
+
+  ::ng-deep .ns-segmented__opcion--activa {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+    box-shadow: 0 6px 16px -8px var(--ns-brand);
+  }
+}
+
+// Cantidad (duración y distancia): una sola píldora simétrica − | cifra + unidad | +, con los botones
+// dentro, la cifra grande centrada junto a su unidad y foco y error en el contenedor.
+.ns-ef__bloque ns-quantity-input {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--ns-space-1);
+  width: 100%;
+  height: 56px;
+  padding: 5px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: rgba(9, 34, 23, 0.72);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:focus-within {
+    border-color: var(--ns-brand);
+    box-shadow: 0 0 0 3px rgba(50, 213, 131, 0.15);
+  }
+
+  &:has(.ns-quantity__caja--error) {
+    border-color: var(--ns-error);
+    box-shadow: 0 0 0 3px var(--ns-error-bg);
+  }
+
+  ::ng-deep .ns-quantity__boton {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--ns-brand-border);
+    border-radius: 50%;
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+    transition:
+      background-color var(--ns-duration-fast) var(--ns-ease-out),
+      border-color var(--ns-duration-fast) var(--ns-ease-out),
+      transform var(--ns-duration-fast) var(--ns-ease-out);
+
+    &:hover:not(:disabled) {
+      border-color: var(--ns-brand);
+      background: rgba(50, 213, 131, 0.2);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  // Cifra y unidad centradas juntas («60 min», «10 km»).
+  ::ng-deep .ns-quantity__caja {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    height: 100%;
+  }
+
+  ::ng-deep .ns-quantity__input,
+  ::ng-deep .ns-quantity__caja:has(.ns-quantity__unidad) .ns-quantity__input {
+    width: 100% !important;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ns-text);
+    font: 800 1.375rem/1 var(--ns-font-display);
+    text-align: center;
+    outline: none;
+  }
+
+  ::ng-deep .ns-quantity__unidad {
+    position: static;
+    flex-shrink: 0;
+    color: var(--ns-brand);
+    font: 600 0.875rem/1 var(--ns-font-body);
+  }
+
+  @supports (field-sizing: content) {
+    ::ng-deep .ns-quantity__input,
+    ::ng-deep .ns-quantity__caja:has(.ns-quantity__unidad) .ns-quantity__input {
+      width: auto !important;
+      min-width: 2ch;
+      max-width: 100%;
+      field-sizing: content;
+      text-align: right;
+    }
+  }
+}
+
+// Sin unidad dentro en navegadores sin field-sizing: la unidad va a la derecha de la cifra centrada.
+@supports not (field-sizing: content) {
+  .ns-ef__bloque ns-quantity-input ::ng-deep .ns-quantity__caja {
+    position: relative;
+  }
+
+  .ns-ef__bloque ns-quantity-input ::ng-deep .ns-quantity__unidad {
+    position: absolute;
+    top: 50%;
+    right: var(--ns-space-3);
+    transform: translateY(-50%);
+  }
+}
+
+/* ---------- Medida: cantidad + atajos, mismo ancho ---------- */
+
+.ns-ef__medida {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  min-width: 0;
+}
+
+/* ---------- Atajos (duración, distancia, «Ahora») ---------- */
+
+.ns-ef__atajos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ns-ef__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.ns-ef__chip--medida {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: var(--ns-radius-lg);
+  font-size: 0.8125rem;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.ns-ef__chip-sub {
+  color: var(--ns-text-tertiary);
+  font: 500 0.75rem/1 var(--ns-font-body);
+
+  [aria-pressed='true'] > & {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-ef__chip--mini {
+  flex-shrink: 0;
+  min-height: 28px;
+  color: var(--ns-brand);
+
+  @media (pointer: coarse) {
+    min-height: 36px;
+  }
+}

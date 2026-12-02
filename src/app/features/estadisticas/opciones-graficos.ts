@@ -9,7 +9,7 @@
  * del periodo (en DIA, lo del día) y es cero si no hay ninguno; `objetivo` puede llegar nulo si ningún
  * día del periodo tiene objetivo guardado.
  */
-import type { EChartsOption } from 'echarts';
+import type { EChartsOption, MarkAreaComponentOption } from 'echarts';
 
 import type {
   Agrupacion,
@@ -85,6 +85,81 @@ function sinRegistro(punto: PuntoSerieResponse): boolean {
   return punto.diasConRegistro === 0;
 }
 
+// ---- Estilo común: tooltip verde de marca, leyenda y ejes
+
+type Tooltip = NonNullable<EChartsOption['tooltip']>;
+
+/**
+ * Tooltip de marca: superficie verde oscura con borde verde, contenido dentro del gráfico (no se sale
+ * en móvil); por defecto se abre al pasar el ratón y al tocar.
+ */
+export function tooltipMarca(extra: Record<string, unknown> = {}): Tooltip {
+  return {
+    confine: true,
+    backgroundColor: TOKENS.panelMarca,
+    borderColor: TOKENS.bordeMarca,
+    borderWidth: 1,
+    padding: [10, 12],
+    textStyle: { color: TOKENS.texto, fontSize: 12 },
+    extraCssText: 'border-radius:12px;box-shadow:0 16px 32px -16px rgba(0,0,0,0.7);',
+    ...extra,
+  } as Tooltip;
+}
+
+/** Leyenda arriba a la izquierda con muestras redondeadas. */
+function leyenda(data: string[], extra: Record<string, unknown> = {}): EChartsOption['legend'] {
+  return { data, top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 8, itemGap: 16, ...extra };
+}
+
+/** Líneas guía horizontales discontinuas y verdosas. */
+const GUIAS = { show: true, lineStyle: { color: TOKENS.guia, type: 'dashed' as const } };
+
+const ENTIDADES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escapar = (t: string) => t.replace(/[&<>"]/g, (c) => ENTIDADES[c]);
+
+/** Cabecera del tooltip: periodo en negrita y, si hay, una línea secundaria. */
+function cabeceraTooltip(titulo: string, detalle?: string | null): string {
+  return (
+    `<div style="font-weight:700;margin-bottom:6px">${escapar(titulo)}</div>` +
+    (detalle ? `<div style="color:${TOKENS.textTertiary};margin:-4px 0 6px">${escapar(detalle)}</div>` : '')
+  );
+}
+
+/** Fila del tooltip: muestra de color, nombre y valor alineado a la derecha. */
+function filaTooltip(color: string, nombre: string, valor: string, colorValor: string = TOKENS.texto): string {
+  return (
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:180px;line-height:20px">' +
+    `<span style="display:inline-flex;align-items:center;gap:6px;color:${TOKENS.textSecondary}">` +
+    `<span style="width:8px;height:8px;border-radius:2px;background:${color}"></span>${escapar(nombre)}</span>` +
+    `<strong style="color:${colorValor}">${escapar(valor)}</strong></div>`
+  );
+}
+
+const avisoSinRegistro = () =>
+  `<div style="color:${TOKENS.textTertiary};font-style:italic">Sin comidas registradas (no cuenta como 0)</div>`;
+
+/** Fecha larga en los puntos por día; en los semanales o mensuales, los días con registro. */
+function detalleDias(p: PuntoSerieResponse, agrupacion: Agrupacion): string | null {
+  if (agrupacion === 'DIA') return formatearFecha(p.desde, 'larga');
+  return `${p.diasConRegistro} ${p.diasConRegistro === 1 ? 'día' : 'días'} con registro`;
+}
+
+/** Bandas sombreadas en los periodos sin registros (se distinguen de un consumo real de 0). */
+function bandasSinRegistro(serie: PuntoSerieResponse[]): MarkAreaComponentOption | undefined {
+  const data = serie.flatMap((p, i) =>
+    sinRegistro(p) ? [[{ xAxis: i }, { xAxis: i }] as [{ xAxis: number }, { xAxis: number }]] : [],
+  );
+  return data.length ? { silent: true, itemStyle: { color: TOKENS.sinRegistro }, data } : undefined;
+}
+
+/** Índice del punto de un tooltip de eje. */
+const indice = (p: unknown) => ((Array.isArray(p) ? p[0] : p) as { dataIndex: number }).dataIndex;
+
+/** Periodos sin registros (para la leyenda de la tarjeta). */
+export function periodosSinRegistro(est: EstadisticasResponse): number {
+  return est.serie.filter(sinRegistro).length;
+}
+
 // ---- Energía consumida frente al objetivo
 
 export const SERIE_MEDIA_ANTERIOR = 'Media del periodo anterior';
@@ -102,16 +177,20 @@ export function opcionesEnergia(est: EstadisticasResponse, mediaAnterior?: numbe
       name: 'Consumido',
       type: 'bar',
       barMaxWidth: 32,
-      itemStyle: { color: TOKENS.kcal },
+      itemStyle: { color: TOKENS.kcal, borderRadius: [6, 6, 0, 0] },
+      emphasis: { itemStyle: { color: TOKENS.marca } },
+      markArea: bandasSinRegistro(est.serie),
       data: est.serie.map((p) => (sinRegistro(p) ? null : redondear(p.consumido.kcal))),
     },
     {
       name: 'Objetivo',
       type: 'line',
-      symbol: 'none',
+      symbol: 'circle',
+      symbolSize: 5,
+      showSymbol: false,
       connectNulls: false,
       itemStyle: { color: TOKENS.linea },
-      lineStyle: { width: 2, color: TOKENS.linea },
+      lineStyle: { width: 2, color: TOKENS.linea, type: [6, 4] },
       data: est.serie.map((p) => redondear(p.objetivo?.kcal)),
     },
   ];
@@ -127,17 +206,48 @@ export function opcionesEnergia(est: EstadisticasResponse, mediaAnterior?: numbe
     });
   }
   return {
-    legend: { data: ['Consumido', 'Objetivo', ...(conAnterior ? [SERIE_MEDIA_ANTERIOR] : [])] },
-    grid: { top: 40, bottom: 8, containLabel: true },
-    tooltip: {
+    legend: leyenda(['Consumido', 'Objetivo', ...(conAnterior ? [SERIE_MEDIA_ANTERIOR] : [])]),
+    grid: { top: 40, bottom: 8, left: 4, right: 8, containLabel: true },
+    tooltip: tooltipMarca({
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      valueFormatter: (v: unknown) => kcal(v as number | null),
-    },
+      formatter: (params: unknown) => tooltipEnergia(est, indice(params), mediaAnterior ?? null),
+    }),
     xAxis: { type: 'category', data: etiquetas, axisLabel: { hideOverlap: true } },
-    yAxis: { type: 'value', splitNumber: 4, axisLabel: { formatter: (v: number) => formatearNumero(v) } },
+    yAxis: {
+      type: 'value',
+      splitNumber: 4,
+      splitLine: GUIAS,
+      axisLabel: { formatter: (v: number) => formatearNumero(v) },
+    },
     series,
   };
+}
+
+/** Tooltip de la energía: consumido, objetivo y la diferencia (en verde si está dentro del ±10 %). */
+export function tooltipEnergia(est: EstadisticasResponse, i: number, mediaAnterior: number | null): string {
+  const p = est.serie[i];
+  if (!p) return '';
+  let html = cabeceraTooltip(etiquetaPeriodo(p, est.agrupacion), detalleDias(p, est.agrupacion));
+  const objetivo = p.objetivo?.kcal ?? null;
+  html += sinRegistro(p) ? avisoSinRegistro() : filaTooltip(TOKENS.kcal, 'Consumido', kcal(p.consumido.kcal));
+  html += filaTooltip(TOKENS.linea, 'Objetivo', kcal(objetivo));
+  if (!sinRegistro(p) && objetivo) {
+    const ratio = p.consumido.kcal / objetivo;
+    const dif = Math.round(p.consumido.kcal - objetivo);
+    const enRango = Math.abs(ratio - 1) <= 0.1;
+    const color = enRango ? TOKENS.marca : TOKENS.warning;
+    html += filaTooltip(
+      color,
+      enRango ? 'En objetivo' : 'Diferencia',
+      `${dif > 0 ? '+' : ''}${formatearNumero(dif)} kcal · ${formatearNumero(ratio * 100)} %`,
+      color,
+    );
+  }
+  if (typeof mediaAnterior === 'number') {
+    html += filaTooltip(TOKENS.textTertiary, 'Periodo anterior', kcal(mediaAnterior));
+  }
+  return html;
 }
 
 /** Tabla de la energía: periodo, consumido (media diaria), objetivo y, si se compara, la media anterior. */
@@ -160,28 +270,56 @@ export function tablaEnergia(est: EstadisticasResponse, mediaAnterior?: number |
 /** Barras apiladas de gramos de proteína, carbohidratos y grasa (media diaria de cada periodo). */
 export function opcionesMacros(est: EstadisticasResponse): EChartsOption {
   return {
-    legend: { data: MACROS.map((m) => m.nombre) },
-    grid: { top: 40, bottom: 8, containLabel: true },
-    tooltip: {
+    legend: leyenda(MACROS.map((m) => m.nombre)),
+    grid: { top: 40, bottom: 8, left: 4, right: 8, containLabel: true },
+    tooltip: tooltipMarca({
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      valueFormatter: (v: unknown) => gramos(v as number | null),
-    },
+      formatter: (params: unknown) => tooltipMacros(est, indice(params)),
+    }),
     xAxis: {
       type: 'category',
       data: est.serie.map((p) => etiquetaPeriodo(p, est.agrupacion)),
       axisLabel: { hideOverlap: true },
     },
-    yAxis: { type: 'value', splitNumber: 4, axisLabel: { formatter: (v: number) => `${formatearNumero(v)} g` } },
-    series: MACROS.map((m) => ({
+    yAxis: {
+      type: 'value',
+      splitNumber: 4,
+      splitLine: GUIAS,
+      axisLabel: { formatter: (v: number) => `${formatearNumero(v)} g` },
+    },
+    series: MACROS.map((m, i) => ({
       name: m.nombre,
       type: 'bar' as const,
       stack: 'macros',
       barMaxWidth: 32,
-      itemStyle: { color: m.color },
+      // Solo el tramo de arriba (grasa) lleva las esquinas redondeadas.
+      itemStyle: { color: m.color, borderRadius: i === MACROS.length - 1 ? [6, 6, 0, 0] : 0 },
+      emphasis: { focus: 'series' as const },
+      markArea: i === 0 ? bandasSinRegistro(est.serie) : undefined,
       data: est.serie.map((p) => (sinRegistro(p) ? null : redondear(p.consumido[m.clave]))),
     })),
   };
+}
+
+/** Kcal por gramo de cada macro (para su % de la energía en el tooltip). */
+const KCAL_POR_GRAMO = { proteina: 4, carbohidratos: 4, grasa: 9 } as const;
+
+/** Tooltip de las macros: gramos de cada una con su % de la energía. */
+export function tooltipMacros(est: EstadisticasResponse, i: number): string {
+  const p = est.serie[i];
+  if (!p) return '';
+  const html = cabeceraTooltip(etiquetaPeriodo(p, est.agrupacion), detalleDias(p, est.agrupacion));
+  if (sinRegistro(p)) return html + avisoSinRegistro();
+  const total = MACROS.reduce((s, m) => s + p.consumido[m.clave] * KCAL_POR_GRAMO[m.clave], 0) || 1;
+  return (
+    html +
+    MACROS.map((m) => {
+      const g = p.consumido[m.clave];
+      const parte = formatearNumero(((g * KCAL_POR_GRAMO[m.clave]) / total) * 100);
+      return filaTooltip(m.color, m.nombre, `${gramos(g)} · ${parte} %`);
+    }).join('')
+  );
 }
 
 /** Tabla de las macros: periodo y gramos de cada macro. */
@@ -207,11 +345,17 @@ function repartoOrdenado(reparto: Record<string, number>): { nombre: string; col
 export function opcionesReparto(est: EstadisticasResponse): EChartsOption {
   const datos = repartoOrdenado(est.repartoMacrosPct);
   return {
-    legend: { bottom: 0, data: datos.map((d) => d.nombre) },
-    tooltip: {
+    legend: leyenda(
+      datos.map((d) => d.nombre),
+      { top: 'auto', bottom: 0, left: 'center' },
+    ),
+    tooltip: tooltipMarca({
       trigger: 'item',
-      formatter: (p: unknown) => `${(p as { name: string }).name}: ${pct((p as { value: number }).value)}`,
-    },
+      formatter: (p: unknown) => {
+        const d = p as { name: string; value: number; color: string };
+        return filaTooltip(d.color, d.name, `${pct(d.value)} de la energía`);
+      },
+    }),
     series: [
       {
         name: 'Reparto de macros',
@@ -219,7 +363,14 @@ export function opcionesReparto(est: EstadisticasResponse): EChartsOption {
         radius: ['55%', '80%'],
         center: ['50%', '45%'],
         avoidLabelOverlap: true,
-        label: { show: true, formatter: (p: { value?: unknown }) => pct(p.value as number) },
+        padAngle: 2,
+        itemStyle: { borderRadius: 6, borderWidth: 0 },
+        emphasis: { scale: true, scaleSize: 4 },
+        label: {
+          show: true,
+          color: TOKENS.textSecondary,
+          formatter: (p: { value?: unknown }) => pct(p.value as number),
+        },
         data: datos.map((d) => ({ name: d.nombre, value: d.valor, itemStyle: { color: d.color } })),
       },
     ],
@@ -237,12 +388,23 @@ export function tablaReparto(est: EstadisticasResponse): TablaGrafico {
 
 // ---- Peso con media móvil
 
-/** Pesajes (puntos grises) y su media móvil de 7 días (línea del color del peso). */
+/** Pesajes (puntos grises) y su media móvil de 7 días (línea verde de marca con área degradada). */
 export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
   return {
-    legend: { data: ['Pesaje', 'Media móvil 7 días'] },
-    grid: { top: 40, bottom: 8, containLabel: true },
-    tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => kg(v as number | null) },
+    legend: leyenda(['Pesaje', 'Media móvil 7 días']),
+    grid: { top: 40, bottom: 8, left: 4, right: 8, containLabel: true },
+    tooltip: tooltipMarca({
+      trigger: 'axis',
+      formatter: (params: unknown) => {
+        const p = serie.puntos[indice(params)];
+        if (!p) return '';
+        return (
+          cabeceraTooltip(formatearFecha(p.fecha, 'larga')) +
+          filaTooltip(TOKENS.textTertiary, 'Pesaje', kg(p.pesoKg)) +
+          filaTooltip(TOKENS.marca, 'Media 7 días', kg(p.mediaMovil7))
+        );
+      },
+    }),
     xAxis: {
       type: 'category',
       boundaryGap: false,
@@ -256,6 +418,7 @@ export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
       min: (v: { min: number }) => Math.floor(v.min - 2),
       max: (v: { max: number }) => Math.ceil(v.max + 2),
       splitNumber: 4,
+      splitLine: GUIAS,
       axisLabel: { formatter: (v: number) => formatearNumero(v, 1) },
     },
     series: [
@@ -273,8 +436,21 @@ export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
         type: 'line',
         symbol: 'none',
         connectNulls: true,
-        itemStyle: { color: TOKENS.peso },
-        lineStyle: { width: 2, color: TOKENS.peso },
+        itemStyle: { color: TOKENS.marca },
+        lineStyle: { width: 2.5, color: TOKENS.marca },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(50, 213, 131, 0.28)' },
+              { offset: 1, color: 'rgba(50, 213, 131, 0)' },
+            ],
+          },
+        },
         data: serie.puntos.map((p) => redondear(p.mediaMovil7, 1)),
       },
     ],
@@ -302,10 +478,11 @@ export const ETIQUETAS_ADHERENCIA: Record<EstadoAdherencia, string> = {
 
 /** Valor numérico de cada estado para el visualMap del heatmap. */
 const VALOR_ADHERENCIA: Record<EstadoAdherencia, number> = { EN_OBJETIVO: 2, FUERA: 1, SIN_REGISTRO: 0 };
-const COLOR_ADHERENCIA: Record<EstadoAdherencia, string> = {
-  EN_OBJETIVO: TOKENS.kcal,
+export const COLOR_ADHERENCIA: Record<EstadoAdherencia, string> = {
+  EN_OBJETIVO: TOKENS.marca,
   FUERA: TOKENS.warning,
-  SIN_REGISTRO: TOKENS.border,
+  // Muy tenue: un día sin registro no es un día «a cero».
+  SIN_REGISTRO: TOKENS.sinRegistro,
 };
 const ESTADOS: readonly EstadoAdherencia[] = ['EN_OBJETIVO', 'FUERA', 'SIN_REGISTRO'];
 
@@ -328,25 +505,36 @@ export function diasAdherencia(est: EstadisticasResponse): { fecha: string; esta
 }
 
 /** Tamaño de cada celda del calendario (px); el componente da scroll horizontal en móvil. */
-export const CELDA_ADHERENCIA_PX = 16;
+export const CELDA_ADHERENCIA_PX = 18;
 
 /** Heatmap de calendario (semanas en columnas, de lunes a domingo) con los tres estados de cada día. */
 export function opcionesAdherencia(est: EstadisticasResponse): EChartsOption {
   const dias = diasAdherencia(est);
   return {
-    tooltip: {
+    tooltip: tooltipMarca({
+      trigger: 'item',
       formatter: (p: unknown) => {
         const [fecha, valor] = (p as { value: [string, number] }).value;
         const estado = ESTADOS.find((e) => VALOR_ADHERENCIA[e] === valor) ?? 'SIN_REGISTRO';
-        return `<strong>${formatearFecha(fecha, 'larga')}</strong><br>${ETIQUETAS_ADHERENCIA[estado]}`;
+        const color = estado === 'SIN_REGISTRO' ? TOKENS.textTertiary : COLOR_ADHERENCIA[estado];
+        return (
+          cabeceraTooltip(formatearFecha(fecha, 'larga')) +
+          `<div style="color:${color};font-weight:600">${ETIQUETAS_ADHERENCIA[estado]}</div>`
+        );
       },
-    },
+    }),
     visualMap: {
       type: 'piecewise',
       orient: 'horizontal',
       left: 'center',
       bottom: 0,
       dimension: 1,
+      itemWidth: 12,
+      itemHeight: 12,
+      itemGap: 16,
+      selectedMode: false,
+      // La leyenda la pinta la tarjeta (con el número de días de cada estado).
+      show: false,
       pieces: ESTADOS.map((e) => ({
         value: VALOR_ADHERENCIA[e],
         label: ETIQUETAS_ADHERENCIA[e],
@@ -356,12 +544,12 @@ export function opcionesAdherencia(est: EstadisticasResponse): EChartsOption {
     calendar: {
       range: [est.desde, est.hasta],
       orient: 'horizontal',
-      top: 28,
+      top: 24,
       left: 32,
       right: 8,
       cellSize: [CELDA_ADHERENCIA_PX, CELDA_ADHERENCIA_PX],
       splitLine: { show: false },
-      itemStyle: { color: 'transparent', borderColor: TOKENS.fondo, borderWidth: 2 },
+      itemStyle: { color: 'transparent', borderColor: TOKENS.panelMarca, borderWidth: 3 },
       dayLabel: { firstDay: 1, nameMap: DIAS_SEMANA_CORTOS, color: TOKENS.textTertiary, fontSize: 12 },
       monthLabel: { nameMap: MESES_CORTOS, color: TOKENS.textTertiary, fontSize: 12 },
       yearLabel: { show: false },
@@ -371,6 +559,8 @@ export function opcionesAdherencia(est: EstadisticasResponse): EChartsOption {
         name: 'Adherencia',
         type: 'heatmap',
         coordinateSystem: 'calendar',
+        itemStyle: { borderRadius: 4 },
+        emphasis: { itemStyle: { borderColor: TOKENS.texto, borderWidth: 1 } },
         data: dias.map((d) => [d.fecha, VALOR_ADHERENCIA[d.estado]]),
       },
     ],
@@ -400,26 +590,54 @@ function comidasOrdenadas(porTipo: Record<string, number>): { etiqueta: string; 
 /** Barras horizontales con las kcal medias diarias de cada tipo de comida, de arriba abajo en el orden del día. */
 export function opcionesComidas(est: EstadisticasResponse): EChartsOption {
   const datos = comidasOrdenadas(est.kcalPorTipoComida);
+  const total = datos.reduce((s, d) => s + d.kcal, 0) || 1;
+  const parte = (v: number) => `${formatearNumero((v / total) * 100)} %`;
   return {
-    grid: { top: 8, bottom: 8, left: 8, right: 72, containLabel: true },
-    tooltip: {
+    grid: { top: 8, bottom: 8, left: 8, right: 112, containLabel: true },
+    tooltip: tooltipMarca({
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      valueFormatter: (v: unknown) => kcal(v as number | null),
+      formatter: (params: unknown) => {
+        const d = datos[indice(params)];
+        if (!d) return '';
+        return (
+          cabeceraTooltip(d.etiqueta) + filaTooltip(TOKENS.marca, 'Media diaria', `${kcal(d.kcal)} · ${parte(d.kcal)}`)
+        );
+      },
+    }),
+    xAxis: {
+      type: 'value',
+      splitNumber: 3,
+      splitLine: GUIAS,
+      axisLabel: { formatter: (v: number) => formatearNumero(v) },
     },
-    xAxis: { type: 'value', splitNumber: 3, axisLabel: { formatter: (v: number) => formatearNumero(v) } },
     yAxis: { type: 'category', inverse: true, data: datos.map((d) => d.etiqueta), axisTick: { show: false } },
     series: [
       {
         name: 'Kcal medias',
         type: 'bar',
-        barMaxWidth: 20,
-        itemStyle: { color: TOKENS.kcal },
+        barMaxWidth: 18,
+        showBackground: true,
+        backgroundStyle: { color: TOKENS.sinRegistro, borderRadius: 9 },
+        itemStyle: {
+          borderRadius: 9,
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: TOKENS.marcaFuerte },
+              { offset: 1, color: TOKENS.marca },
+            ],
+          },
+        },
         label: {
           show: true,
           position: 'right',
           color: TOKENS.textSecondary,
-          formatter: (p: { value?: unknown }) => kcal(p.value as number),
+          formatter: (p: { value?: unknown }) => `${kcal(p.value as number)} · ${parte(p.value as number)}`,
         },
         data: datos.map((d) => redondear(d.kcal)),
       },

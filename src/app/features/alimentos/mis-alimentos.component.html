@@ -1,91 +1,152 @@
-<header class="ns-mis__cabecera">
-  <div>
-    <h2 class="ns-text-h3 ns-mis__titulo">Mis alimentos</h2>
+<!-- Cabecera de marca: el título de la página ya es «Mis alimentos» (barra superior), aquí no se repite. -->
+<header class="ns-mis__hero">
+  <img class="ns-mis__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <div class="ns-mis__hero-textos">
+    <p class="ns-mis__overline"><svg lucideIcon="apple" [size]="14" aria-hidden="true"></svg> Tu despensa</p>
+    <h2 class="ns-mis__titulo">Alimentos creados por ti</h2>
     <p class="ns-mis__ayuda">
-      Los alimentos que creas solo los ves tú. Búscalos por su nombre; sin buscar, aquí ves los que has usado
-      últimamente y los que creas o editas ahora.
+      Solo los ves tú. Aquí tienes todos los que has creado, del más reciente al más antiguo; búscalos por su nombre si
+      tienes muchos.
     </p>
   </div>
-  <button nsButton type="button" icon="plus" (click)="crear()">Crear alimento</button>
+  <button nsButton type="button" icon="plus" class="ns-mis__crear" (click)="crear()">Crear alimento</button>
 </header>
 
-<div class="ns-mis__buscador">
-  <label class="ns-mis__etiqueta" [for]="idBuscador">Buscar entre mis alimentos</label>
-  <div class="ns-mis__caja">
-    <svg class="ns-mis__lupa" lucideIcon="search" [size]="18" aria-hidden="true"></svg>
+<div class="ns-mis__buscador" role="search">
+  <label class="ns-sr-only" [for]="idBuscador">Buscar entre mis alimentos</label>
+  <div class="ns-mis__caja" [class.ns-mis__caja--activa]="busqueda.texto().length > 0">
+    <svg class="ns-mis__lupa" lucideIcon="search" [size]="20" aria-hidden="true"></svg>
     <input
       #buscador
       class="ns-mis__input"
       type="search"
       autocomplete="off"
+      enterkeyhint="search"
       [id]="idBuscador"
-      [placeholder]="'Escribe al menos ' + minCaracteres + ' letras'"
+      [attr.aria-describedby]="idBuscador + '-pista'"
+      placeholder="Busca entre tus alimentos…"
       (input)="alEscribir($event)"
+      (keydown.escape)="limpiar()"
     />
+    @if (busqueda.estado() === 'cargando') {
+      <span class="ns-mis__girando" aria-hidden="true"></span>
+    }
+    @if (busqueda.texto().length) {
+      <button type="button" class="ns-mis__limpiar" aria-label="Borrar la búsqueda" (click)="limpiar()">
+        <svg lucideIcon="x" [size]="18" aria-hidden="true"></svg>
+      </button>
+    }
   </div>
+  <p class="ns-mis__pista" [id]="idBuscador + '-pista'">
+    @if (busqueda.texto().trim().length > 0 && busqueda.texto().trim().length < minCaracteres) {
+      Escribe al menos {{ minCaracteres }} letras para buscar.
+    } @else if (buscando() && busqueda.estado() !== 'cargando') {
+      {{ resumenBusqueda() }}
+    } @else if (!buscando()) {
+      {{ lista().length ? textoTotal() : 'Busca a partir de ' + minCaracteres + ' letras' }}
+    } @else {
+      Buscando «{{ busqueda.texto().trim() }}»…
+    }
+  </p>
 </div>
 
-<section class="ns-mis__resultados" aria-labelledby="ns-mis-lista-titulo">
+<section class="ns-mis__resultados" aria-labelledby="ns-mis-lista-titulo" [attr.aria-busy]="cargando()">
   <h3 class="ns-sr-only" id="ns-mis-lista-titulo">
-    {{ buscando() ? 'Resultados de la búsqueda' : 'Alimentos usados últimamente' }}
+    {{ buscando() ? 'Resultados de la búsqueda' : 'Todos tus alimentos' }}
   </h3>
+  <p class="ns-sr-only" role="status">{{ busqueda.estado() === 'cargando' ? 'Buscando…' : '' }}</p>
 
-  @if (buscando()) {
-    @switch (busqueda.estado()) {
-      @case ('cargando') {
-        <p class="ns-mis__estado" role="status">Buscando…</p>
+  @if (cargando() && !lista().length) {
+    <ul class="ns-mis__lista" role="list" aria-label="Cargando tus alimentos">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="ns-mis__fila ns-mis__fila--esqueleto">
+          <ns-skeleton width="60%" height="18px" />
+          <ns-skeleton width="35%" />
+          <div class="ns-mis__esqueleto-macros">
+            <ns-skeleton shape="rect" height="44px" />
+            <ns-skeleton shape="rect" height="44px" />
+            <ns-skeleton shape="rect" height="44px" />
+          </div>
+          <ns-skeleton shape="rect" height="36px" />
+        </li>
       }
-      @case ('error') {
-        <ns-alert type="error">
-          No hemos podido buscar.
-          <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="busqueda.reintentar()">
-            Reintentar
-          </button>
-        </ns-alert>
-      }
-      @case ('vacia') {
-        <ns-empty-state
-          [nivelTitulo]="3"
-          icon="search"
-          [titulo]="'No tienes alimentos propios que coincidan con «' + busqueda.consulta() + '»'"
-          descripcion="Puede que esté en el catálogo general, o puedes crearlo tú."
-        >
-          <button nsButton type="button" variant="secondary" icon="plus" (click)="crear()">Crear alimento</button>
-        </ns-empty-state>
-      }
-    }
-  } @else if (cargandoUsados()) {
-    <div aria-busy="true" aria-label="Cargando tus alimentos">
-      @for (i of [1, 2, 3]; track i) {
-        <ns-skeleton shape="rect" height="56px" />
-      }
+    </ul>
+  } @else if (buscando() && busqueda.estado() === 'error') {
+    <div class="ns-mis__estado ns-mis__estado--error" role="alert">
+      <span class="ns-mis__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="26"></svg></span>
+      <p class="ns-mis__estado-titulo">No hemos podido buscar</p>
+      <p class="ns-mis__estado-texto">Revisa tu conexión y vuelve a intentarlo; tus alimentos siguen a salvo.</p>
+      <button nsButton type="button" icon="refresh-cw" (click)="busqueda.reintentar()">Volver a intentar</button>
     </div>
-  } @else if (errorUsados(); as error) {
-    <ns-alert type="error">
-      {{ error }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargarUsados()">
-        Reintentar
-      </button>
-    </ns-alert>
+  } @else if (buscando() && busqueda.estado() === 'vacia') {
+    <div class="ns-mis__estado">
+      <span class="ns-mis__estado-icono" aria-hidden="true"><svg lucideIcon="search" [size]="26"></svg></span>
+      <p class="ns-mis__estado-titulo">Ningún alimento propio coincide con «{{ busqueda.consulta() }}»</p>
+      <p class="ns-mis__estado-texto">
+        Puede que esté en el catálogo general. Si no, créalo tú con sus valores nutricionales.
+      </p>
+      <div class="ns-mis__estado-acciones">
+        <button nsButton type="button" icon="plus" (click)="crear()">Crear alimento</button>
+        <button nsButton type="button" variant="secondary" icon="x" (click)="limpiar()">Borrar búsqueda</button>
+      </div>
+    </div>
+  } @else if (!buscando() && errorUsados()) {
+    <div class="ns-mis__estado ns-mis__estado--error" role="alert">
+      <span class="ns-mis__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="26"></svg></span>
+      <p class="ns-mis__estado-titulo">No hemos podido cargar tus alimentos</p>
+      <p class="ns-mis__estado-texto">
+        Revisa tu conexión y vuelve a intentarlo. Mientras, puedes buscarlos por su nombre.
+      </p>
+      <button nsButton type="button" icon="refresh-cw" (click)="cargarUsados()">Volver a intentar</button>
+    </div>
   }
 
   @if (lista().length) {
     @if (buscando()) {
       <p class="ns-sr-only" role="status">{{ lista().length }} alimentos propios.</p>
     }
-    <ul class="ns-mis__lista" role="list">
+    <ul class="ns-mis__lista" role="list" [class.ns-mis__lista--actualizando]="busqueda.estado() === 'cargando'">
       @for (a of lista(); track a.id) {
         <li class="ns-mis__fila">
-          <span class="ns-mis__textos">
-            <span class="ns-mis__nombre"><ns-resaltado [texto]="a.nombre" [consulta]="busqueda.consulta()" /></span>
-            @if (a.marca) {
-              <span class="ns-mis__marca">{{ a.marca }}</span>
-            }
-          </span>
-          <span class="ns-mis__kcal ns-tnum"
-            >{{ formatear(a.kcal100) }} kcal<span class="ns-mis__por">/100 g</span></span
-          >
-          <span class="ns-mis__acciones">
+          <div class="ns-mis__fila-cabecera">
+            <span class="ns-mis__inicial" aria-hidden="true">{{ a.nombre.charAt(0) }}</span>
+            <span class="ns-mis__textos">
+              <span class="ns-mis__nombre"><ns-resaltado [texto]="a.nombre" [consulta]="busqueda.consulta()" /></span>
+              <span class="ns-mis__marca">{{ a.marca || 'Sin marca' }}</span>
+            </span>
+            <span class="ns-mis__kcal ns-tnum"
+              >{{ formatear(a.kcal100) }}<span class="ns-mis__por"> kcal/100 g</span></span
+            >
+          </div>
+
+          <dl class="ns-mis__macros ns-tnum">
+            <div class="ns-mis__macro ns-mis__macro--p">
+              <dt>Proteína</dt>
+              <dd>{{ formatear(a.proteinas100) }}&nbsp;g</dd>
+            </div>
+            <div class="ns-mis__macro ns-mis__macro--hc">
+              <dt>Hidratos</dt>
+              <dd>{{ formatear(a.carbohidratos100) }}&nbsp;g</dd>
+            </div>
+            <div class="ns-mis__macro ns-mis__macro--g">
+              <dt>Grasa</dt>
+              <dd>{{ formatear(a.grasas100) }}&nbsp;g</dd>
+            </div>
+          </dl>
+
+          <div class="ns-mis__acciones">
+            <button
+              nsButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="info"
+              class="ns-mis__ver"
+              [loading]="cargandoFicha() === a.id"
+              (click)="verFicha(a)"
+            >
+              Ficha<span class="ns-sr-only"> completa de {{ a.nombre }}</span>
+            </button>
             <button
               nsButton
               type="button"
@@ -103,46 +164,45 @@
               variant="ghost"
               size="sm"
               icon="trash"
+              class="ns-mis__eliminar"
               [loading]="eliminando() === a.id"
               (click)="eliminar(a)"
             >
               Eliminar<span class="ns-sr-only"> {{ a.nombre }}</span>
             </button>
-          </span>
+          </div>
         </li>
       }
     </ul>
+    @if (!buscando() && hayMas()) {
+      <div class="ns-mis__mas">
+        <button
+          nsButton
+          type="button"
+          variant="secondary"
+          icon="chevron-down"
+          [loading]="cargandoMas()"
+          (click)="cargarMas()"
+        >
+          Cargar más alimentos
+        </button>
+      </div>
+    }
   } @else if (!buscando() && !cargandoUsados() && !errorUsados()) {
-    <ns-empty-state
-      [nivelTitulo]="3"
-      icon="apple"
-      titulo="Aún no has usado alimentos propios"
-      descripcion="Búscalos por su nombre o crea uno nuevo con sus valores nutricionales."
-    >
-      <button nsButton type="button" icon="plus" (click)="crear()">Crear alimento</button>
-    </ns-empty-state>
+    <div class="ns-mis__vacio">
+      <span class="ns-mis__vacio-icono" aria-hidden="true"><svg lucideIcon="chef-hat" [size]="30"></svg></span>
+      <div class="ns-mis__vacio-textos">
+        <p class="ns-mis__estado-titulo">Crea tus propios alimentos</p>
+        <p class="ns-mis__estado-texto">
+          Guarda las recetas de casa o los productos que no están en el catálogo y regístralos en segundos.
+        </p>
+        <ul class="ns-mis__beneficios" role="list">
+          <li><svg lucideIcon="check" [size]="16" aria-hidden="true"></svg> Valores por 100 g y porciones caseras</li>
+          <li><svg lucideIcon="check" [size]="16" aria-hidden="true"></svg> Privados: solo los ves tú</li>
+          <li><svg lucideIcon="check" [size]="16" aria-hidden="true"></svg> Disponibles al registrar comidas</li>
+        </ul>
+        <button nsButton type="button" icon="plus" (click)="crear()">Crear mi primer alimento</button>
+      </div>
+    </div>
   }
 </section>
-
-<ns-drawer
-  [(abierto)]="drawerAbierto"
-  [titulo]="editando() ? 'Editar alimento' : 'Crear alimento'"
-  [ancho]="560"
-  etiquetaCerrar="Cerrar sin guardar"
->
-  @if (drawerAbierto()) {
-    <app-alimento-form [alimento]="editando()" (guardado)="alGuardar($event)" />
-  }
-  <button nsDrawerAcciones nsButton type="button" variant="secondary" (click)="drawerAbierto.set(false)">
-    Cancelar
-  </button>
-  <button
-    nsDrawerAcciones
-    nsButton
-    type="submit"
-    [attr.form]="formulario()?.idFormulario"
-    [loading]="formulario()?.enviando() ?? false"
-  >
-    {{ editando() ? 'Guardar cambios' : 'Crear alimento' }}
-  </button>
-</ns-drawer>

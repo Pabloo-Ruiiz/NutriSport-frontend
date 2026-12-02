@@ -1,132 +1,130 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon } from '@lucide/angular';
-
 import { formatearFecha } from '@shared/pipes/formato';
 import { GramosPipe } from '@shared/pipes/gramos.pipe';
 import { NumeroPipe } from '@shared/pipes/numero.pipe';
-import { NsProgressBarComponent } from '@shared/ui/data/progress-bar.component';
-import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
 import { diaSemanaCorto, type ColumnaSemana } from '../planificador';
+import { PlanificadorEditor } from '../planificador-editor';
 
 /**
- * Cabecera de un día del planificador (DESIGN.md §7.10): día y fecha, kcal planificadas frente al
- * objetivo con `porcentajeObjetivo`, los hidratos del día y, si es día de entreno, el icono
- * activity con su tinte. Todas las cifras vienen del servidor.
+ * Cabecera de un día del planificador (DESIGN.md «Planificador»): día y número, «Hoy», el icono de
+ * entreno, kcal planificadas frente al objetivo con su barra (verde dentro del ±10 %, ámbar si se
+ * pasa) y el % con los hidratos. Todas las cifras vienen del servidor.
+ *
+ * - `seleccionable`: la cabecera es un botón que elige el día (`elegir`); el elegido va en verde.
+ * - Con PlanificadorEditor y un día del menú con comidas por elegir, «Regenerar día» (icono).
  */
 @Component({
   selector: 'app-cabecera-dia',
-  imports: [GramosPipe, LucideDynamicIcon, NsBadgeComponent, NsProgressBarComponent, NumeroPipe],
+  imports: [GramosPipe, LucideDynamicIcon, NgTemplateOutlet, NumeroPipe],
   template: `
-    <div class="ns-cdia__fila">
-      <p class="ns-cdia__dia">
-        <span aria-hidden="true">{{ diaSemana() }}</span>
-        <strong aria-hidden="true">{{ numero() }}</strong>
-        <span class="ns-sr-only">{{ fechaLarga() }}</span>
-      </p>
-      @if (hoy()) {
-        <ns-badge variant="info">Hoy</ns-badge>
-      }
-      @if (dia()?.diaEntreno) {
-        <svg class="ns-cdia__entreno" lucideIcon="activity" [size]="16" aria-hidden="true"></svg>
-        <span class="ns-sr-only">Día de entreno</span>
-      }
-    </div>
+    @let d = dia();
+    <ng-template #contenido>
+      <span class="ns-cdia__fila">
+        <span class="ns-cdia__dia">
+          <span class="ns-cdia__semana" aria-hidden="true">{{ diaSemana() }}</span>
+          <strong class="ns-cdia__numero" aria-hidden="true">{{ numero() }}</strong>
+          <span class="ns-sr-only">{{ fechaLarga() }}</span>
+        </span>
+        @if (hoy()) {
+          <span class="ns-cdia__hoy">Hoy</span>
+        }
+        @if (d?.diaEntreno) {
+          <span class="ns-cdia__entreno">
+            <svg lucideIcon="activity" [size]="14" aria-hidden="true"></svg>
+            <span class="ns-sr-only">Día de entreno</span>
+          </span>
+        }
+      </span>
 
-    @if (dia(); as dia) {
-      <p class="ns-cdia__kcal">
-        <strong>{{ dia.planificado.kcal | numero }}</strong>
-        @if (dia.objetivo) {
-          <span class="ns-cdia__objetivo"> / {{ dia.objetivo.total.kcal | numero }} kcal</span>
-        } @else {
-          <span class="ns-cdia__objetivo"> kcal</span>
+      @if (d) {
+        <span class="ns-cdia__kcal ns-tnum">
+          <strong>{{ d.planificado.kcal | numero }}</strong>
+          @if (d.objetivo) {
+            <span class="ns-cdia__objetivo"> / {{ d.objetivo.total.kcal | numero }} kcal</span>
+          } @else {
+            <span class="ns-cdia__objetivo"> kcal</span>
+          }
+        </span>
+        @if (d.objetivo) {
+          <span class="ns-cdia__barra" [class.ns-cdia__barra--exceso]="exceso()" aria-hidden="true">
+            <span [style.width.%]="anchoBarra()"></span>
+          </span>
         }
-      </p>
-      @if (dia.objetivo) {
-        <ns-progress-bar
-          [value]="dia.planificado.kcal"
-          [max]="dia.objetivo.total.kcal"
-          color="kcal"
-          [alto]="6"
-          etiqueta="Kcal planificadas frente al objetivo"
-          unidad="kcal"
-        />
+        <span class="ns-cdia__pie ns-tnum">
+          @if (d.objetivo) {
+            {{ d.porcentajeObjetivo | numero }} % ·
+          }
+          <abbr title="Hidratos de carbono">HC</abbr> {{ d.planificado.carbohidratos | gramos }}
+        </span>
+      } @else {
+        <span class="ns-cdia__vacio">Fuera del menú</span>
       }
-      <p class="ns-cdia__pie">
-        @if (dia.objetivo) {
-          {{ dia.porcentajeObjetivo | numero }} % ·
-        }
-        <abbr title="Hidratos de carbono">HC</abbr> {{ dia.planificado.carbohidratos | gramos }}
-      </p>
+    </ng-template>
+
+    @if (seleccionable()) {
+      <button
+        type="button"
+        class="ns-cdia__elegir"
+        [attr.aria-pressed]="seleccionado()"
+        [attr.aria-label]="'Ver el resumen del ' + fechaLarga()"
+        (click)="elegir.emit(columna().fecha)"
+      >
+        <ng-container *ngTemplateOutlet="contenido" />
+      </button>
     } @else {
-      <p class="ns-cdia__vacio">Fuera del menú</p>
+      <div class="ns-cdia__elegir ns-cdia__elegir--estatico">
+        <ng-container *ngTemplateOutlet="contenido" />
+      </div>
+    }
+
+    @if (regenerable()) {
+      <button
+        type="button"
+        class="ns-cdia__regenerar"
+        [attr.aria-label]="'Regenerar el ' + fechaLarga()"
+        [attr.title]="'Regenerar el ' + fechaLarga()"
+        [disabled]="editor!.ocupado()"
+        (click)="editor!.regenerarDia(columna().fecha, fechaLarga())"
+      >
+        <svg lucideIcon="refresh-cw" [size]="14" aria-hidden="true"></svg>
+      </button>
     }
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ns-space-1);
-      min-width: 0;
-      padding: var(--ns-space-3);
-      border: 1px solid var(--ns-border);
-      border-radius: var(--ns-radius-md);
-      background: var(--ns-surface);
-      font-variant-numeric: tabular-nums;
-    }
-    :host(.ns-cdia--entreno) {
-      border-color: var(--ns-data-activity);
-      background: var(--ns-data-activity-bg);
-    }
-    :host(.ns-cdia--hoy) {
-      border-color: var(--ns-text);
-    }
-    .ns-cdia__fila {
-      display: flex;
-      align-items: center;
-      gap: var(--ns-space-2);
-      min-height: 22px;
-    }
-    .ns-cdia__dia {
-      display: flex;
-      gap: var(--ns-space-1);
-      margin: 0;
-      font-size: 0.875rem;
-    }
-    .ns-cdia__entreno {
-      margin-left: auto;
-      color: var(--ns-data-activity);
-    }
-    .ns-cdia__kcal {
-      margin: 0;
-      font-size: 0.8125rem;
-    }
-    .ns-cdia__objetivo,
-    .ns-cdia__pie,
-    .ns-cdia__vacio {
-      color: var(--ns-text-secondary);
-      font-size: 0.75rem;
-    }
-    .ns-cdia__pie,
-    .ns-cdia__vacio {
-      margin: 0;
-    }
-    abbr {
-      text-decoration: none;
-    }
-  `,
+  styleUrl: './cabecera-dia.component.scss',
   host: {
     class: 'ns-cdia',
     '[class.ns-cdia--entreno]': 'dia()?.diaEntreno',
     '[class.ns-cdia--hoy]': 'hoy()',
+    '[class.ns-cdia--seleccionado]': 'seleccionado()',
+    '[class.ns-cdia--fuera]': '!dia()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CabeceraDiaComponent {
   readonly columna = input.required<ColumnaSemana>();
   readonly hoy = input(false, { transform: booleanAttribute });
+  readonly seleccionable = input(false, { transform: booleanAttribute });
+  readonly seleccionado = input(false, { transform: booleanAttribute });
+  readonly elegir = output<string>();
+
+  protected readonly editor = inject(PlanificadorEditor, { optional: true });
 
   protected readonly dia = computed(() => this.columna().dia);
   protected readonly diaSemana = computed(() => diaSemanaCorto(this.columna().fecha));
   protected readonly numero = computed(() => Number(this.columna().fecha.slice(8, 10)));
   protected readonly fechaLarga = computed(() => formatearFecha(this.columna().fecha, 'larga'));
+  /** Hay algo que regenerar: un día del menú vacío o con alguna comida sin consumir. */
+  protected readonly regenerable = computed(() => {
+    const d = this.dia();
+    return !!this.editor && !!d && (d.comidas.length === 0 || d.comidas.some((c) => !c.consumida));
+  });
+  protected readonly anchoBarra = computed(() => {
+    const d = this.dia();
+    if (!d?.objetivo?.total.kcal) return 0;
+    return Math.min(100, (d.planificado.kcal / d.objetivo.total.kcal) * 100);
+  });
+  /** Más de un 10 % por encima del objetivo. */
+  protected readonly exceso = computed(() => (this.dia()?.porcentajeObjetivo ?? 0) > 110);
 }

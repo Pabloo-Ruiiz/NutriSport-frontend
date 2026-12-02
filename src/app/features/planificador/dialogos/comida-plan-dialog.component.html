@@ -1,0 +1,246 @@
+<ns-panel-marca [icono]="icono()" [overline]="overline()" [subtitulo]="estado()" etiquetaCerrar="Cerrar el detalle">
+  @if (comida(); as c) {
+    <div class="ns-cpd">
+      <!-- Estado -->
+      @if (c.consumida) {
+        <p class="ns-cpd__estado ns-cpd__estado--ok">
+          <svg lucideIcon="circle-check" [size]="18" aria-hidden="true"></svg>
+          Consumida: ya está registrada en tus comidas del día.
+        </p>
+      } @else if (c.bloqueada) {
+        <p class="ns-cpd__estado">
+          <svg lucideIcon="lock" [size]="16" aria-hidden="true"></svg>
+          Bloqueada: no cambiará al regenerar el menú.
+        </p>
+      }
+
+      <!-- Receta y nutrientes -->
+      <section class="ns-cpd__cabecera" aria-label="Nutrientes de la comida">
+        <ns-recipe-image
+          class="ns-cpd__imagen"
+          [src]="c.receta.imagenUrl"
+          [nombre]="c.receta.nombre"
+          [categoria]="c.receta.categoria"
+          [credito]="c.receta.creditoImagen"
+          tamano="grande"
+        />
+        <div class="ns-cpd__nutrientes">
+          <p class="ns-cpd__kcal">
+            <span class="ns-cpd__kcal-valor ns-tnum"
+              >{{ racionesCambiadas() ? '≈ ' : '' }}{{ n(nutrientes().kcal) }}</span
+            >
+            <span class="ns-cpd__kcal-unidad">kcal</span>
+          </p>
+          <p class="ns-cpd__para ns-tnum">
+            Para {{ formatearRaciones(racionesCambiadas() ? raciones() : c.raciones) }}
+            {{ (racionesCambiadas() ? raciones() : c.raciones) === 1 ? 'ración' : 'raciones' }}
+          </p>
+          <ul class="ns-cpd__macros ns-tnum" role="list">
+            <li class="ns-cpd__macro ns-cpd__macro--p">
+              <span>Proteínas</span><strong>{{ n(nutrientes().proteina, 1) }} g</strong>
+            </li>
+            <li class="ns-cpd__macro ns-cpd__macro--hc">
+              <span>Hidratos</span><strong>{{ n(nutrientes().carbohidratos, 1) }} g</strong>
+            </li>
+            <li class="ns-cpd__macro ns-cpd__macro--g">
+              <span>Grasas</span><strong>{{ n(nutrientes().grasa, 1) }} g</strong>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Raciones -->
+      <section class="ns-cpd__bloque ns-cpd__raciones" aria-labelledby="ns-cpd-raciones">
+        <div class="ns-cpd__raciones-textos">
+          <h3 class="ns-cpd__titulo" id="ns-cpd-raciones">Raciones</h3>
+          <p class="ns-cpd__ayuda">
+            @if (c.consumida) {
+              Ya registrada: no se puede cambiar.
+            } @else if (racionesCambiadas()) {
+              Valores previstos. Aplica el cambio para recalcularlos y actualizar el día.
+            } @else {
+              Cambia la cantidad y se recalculan los nutrientes del día.
+            }
+          </p>
+        </div>
+        <div class="ns-cpd__raciones-control">
+          <ns-quantity-input
+            etiqueta="Raciones"
+            [min]="0.25"
+            [max]="10"
+            [step]="0.5"
+            [decimales]="2"
+            [disabled]="c.consumida || editor.ocupado()"
+            [ngModel]="raciones()"
+            (ngModelChange)="raciones.set($event)"
+          />
+          @if (racionesCambiadas()) {
+            <button
+              nsButton
+              type="button"
+              size="sm"
+              icon="check"
+              [loading]="editor.ocupado()"
+              (click)="aplicarRaciones()"
+            >
+              Aplicar
+            </button>
+            <button
+              nsButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              [disabled]="editor.ocupado()"
+              (click)="restaurarRaciones()"
+            >
+              Deshacer
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Acciones -->
+      @if (!c.consumida) {
+        <div class="ns-cpd__acciones" role="group" aria-label="Acciones de la comida">
+          <button type="button" class="ns-cpd__accion" [disabled]="editor.ocupado()" (click)="sustituir()">
+            <svg lucideIcon="arrow-up-down" [size]="16" aria-hidden="true"></svg>Sustituir
+          </button>
+          <button type="button" class="ns-cpd__accion" [disabled]="editor.ocupado()" (click)="regenerar()">
+            <svg lucideIcon="refresh-cw" [size]="16" aria-hidden="true"></svg>Regenerar
+          </button>
+          <button
+            type="button"
+            class="ns-cpd__accion"
+            [attr.aria-pressed]="c.bloqueada"
+            [disabled]="editor.ocupado()"
+            (click)="bloquear()"
+          >
+            <svg lucideIcon="lock" [size]="16" aria-hidden="true"></svg>{{ c.bloqueada ? 'Desbloquear' : 'Bloquear' }}
+          </button>
+          <button type="button" class="ns-cpd__accion" [disabled]="editor.ocupado()" (click)="mover()">
+            <svg lucideIcon="calendar" [size]="16" aria-hidden="true"></svg>Mover
+          </button>
+          <button type="button" class="ns-cpd__accion" [disabled]="!c.receta.id" (click)="anadirALista()">
+            <svg lucideIcon="shopping-basket" [size]="16" aria-hidden="true"></svg>A la lista
+          </button>
+          <button
+            type="button"
+            class="ns-cpd__accion ns-cpd__accion--peligro"
+            [disabled]="editor.ocupado()"
+            (click)="quitar()"
+          >
+            <svg lucideIcon="trash" [size]="16" aria-hidden="true"></svg>Quitar
+          </button>
+        </div>
+      }
+
+      <!-- Receta -->
+      @if (cargandoReceta() && !receta()) {
+        <div class="ns-cpd__bloque" aria-busy="true" aria-label="Cargando la receta">
+          <ns-skeleton shape="line" width="40%" />
+          <ns-skeleton shape="rect" height="120px" />
+        </div>
+      } @else if (errorReceta()) {
+        <p class="ns-cpd__bloque ns-cpd__error" role="alert">
+          <svg lucideIcon="cloud-off" [size]="18" aria-hidden="true"></svg>
+          No hemos podido cargar la receta.
+          <button nsButton type="button" size="sm" variant="secondary" (click)="cargarReceta()">
+            Volver a intentar
+          </button>
+        </p>
+      } @else if (receta(); as r) {
+        @if (r.tiempoPreparacionMin || dificultad() || r.categoria) {
+          <ul class="ns-cpd__meta" role="list">
+            @if (r.tiempoPreparacionMin) {
+              <li><svg lucideIcon="timer" [size]="14" aria-hidden="true"></svg>{{ r.tiempoPreparacionMin }} min</li>
+            }
+            @if (dificultad(); as d) {
+              <li><svg lucideIcon="cooking-pot" [size]="14" aria-hidden="true"></svg>{{ d }}</li>
+            }
+            @if (r.categoria) {
+              <li><svg lucideIcon="tag" [size]="14" aria-hidden="true"></svg>{{ r.categoria }}</li>
+            }
+          </ul>
+        }
+
+        <div class="ns-cpd__columnas">
+          <section class="ns-cpd__bloque" aria-labelledby="ns-cpd-ingredientes">
+            <h3 class="ns-cpd__titulo" id="ns-cpd-ingredientes">
+              <svg lucideIcon="shopping-basket" [size]="16" aria-hidden="true"></svg>
+              Ingredientes
+              <span class="ns-cpd__contador ns-tnum">{{ r.ingredientes.length }}</span>
+            </h3>
+            @if (r.ingredientes.length) {
+              <ul class="ns-cpd__ingredientes" role="list">
+                @for (i of r.ingredientes; track $index) {
+                  <li>
+                    <span class="ns-cpd__ingrediente">{{ i.nombre }}</span>
+                    <span class="ns-cpd__cantidad ns-tnum">
+                      @if (i.gramos !== null) {
+                        {{ n(i.gramos) }} g
+                      } @else {
+                        {{ i.medidaOriginal || '—' }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="ns-cpd__ayuda">Esta receta no tiene ingredientes detallados.</p>
+            }
+          </section>
+
+          <section class="ns-cpd__bloque" aria-labelledby="ns-cpd-preparacion">
+            <h3 class="ns-cpd__titulo" id="ns-cpd-preparacion">
+              <svg lucideIcon="list-ordered" [size]="16" aria-hidden="true"></svg>
+              Preparación
+            </h3>
+            @if (r.instrucciones.length) {
+              <ol class="ns-cpd__pasos" role="list">
+                @for (p of r.instrucciones; track p.orden) {
+                  <li>
+                    <span class="ns-cpd__paso ns-tnum" aria-hidden="true">{{ p.orden }}</span><span>{{ p.texto }}</span>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="ns-cpd__ayuda">Sin pasos de preparación.</p>
+            }
+          </section>
+        </div>
+      }
+    </div>
+  }
+
+  @if (comida(); as c) {
+    <ng-container ngProjectAs="[nsPanelPie]">
+      <button
+        nsPanelPie
+        nsButton
+        type="button"
+        variant="secondary"
+        icon="eye"
+        [disabled]="!c.receta.id"
+        (click)="verReceta()"
+      >
+        Ver receta
+      </button>
+      @if (c.consumida) {
+        <button nsPanelPie nsButton type="button" icon="circle-check" disabled>Registrada</button>
+      } @else {
+        <button
+          nsPanelPie
+          nsButton
+          type="button"
+          icon="circle-check"
+          [disabled]="!registrable()"
+          [attr.title]="registrable() ? null : 'Solo se pueden registrar comidas hasta mañana'"
+          [loading]="editor.ocupado()"
+          (click)="registrar()"
+        >
+          Marcar como consumida
+        </button>
+      }
+    </ng-container>
+  }
+</ns-panel-marca>

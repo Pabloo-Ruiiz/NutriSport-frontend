@@ -1,28 +1,20 @@
-<header class="ns-plan__cabecera">
-  <nav class="ns-plan__semana" aria-label="Semana">
-    <button type="button" class="ns-plan__flecha" aria-label="Semana anterior" (click)="semanaAnterior()">
-      <svg lucideIcon="chevron-left" [size]="20" aria-hidden="true"></svg>
-    </button>
-    <h2 class="ns-plan__etiqueta ns-text-h4" aria-live="polite">
-      <span class="ns-sr-only">Semana del </span>{{ etiqueta() }}
-    </h2>
-    <button type="button" class="ns-plan__flecha" aria-label="Semana siguiente" (click)="semanaSiguiente()">
-      <svg lucideIcon="chevron-right" [size]="20" aria-hidden="true"></svg>
-    </button>
-    @if (!esSemanaActual()) {
-      <button nsButton type="button" variant="ghost" size="sm" (click)="irASemanaActual()">Esta semana</button>
-    }
-  </nav>
-
-  @if (opcionesMenu().length > 0) {
-    <ns-select
-      class="ns-plan__selector"
-      etiqueta="Menú de la semana"
-      [opciones]="opcionesMenu()"
-      [ngModel]="menu()?.id ?? null"
-      (ngModelChange)="seleccionarMenu($event)"
-    />
-  }
+<!-- Cabecera de marca: el título de la página («Planificador») ya está en la barra superior. -->
+<header class="ns-plan__hero">
+  <img class="ns-plan__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <div class="ns-plan__hero-textos">
+    <p class="ns-plan__overline">
+      <svg lucideIcon="calendar-days" [size]="14" aria-hidden="true"></svg> Planificador nutricional
+    </p>
+    <p class="ns-plan__titulo">{{ menu()?.nombre ?? 'Tu semana de comidas' }}</p>
+    <p class="ns-plan__ayuda">
+      @if (menu(); as m) {
+        {{ m.tipo === 'SEMANAL' ? 'Menú semanal' : 'Menú diario' }} · {{ numeroComidas() }} comidas ·
+        {{ consumidas() }} consumidas
+      } @else {
+        Menús ajustados a tu objetivo, tus entrenamientos, tus alergias y tu dieta.
+      }
+    </p>
+  </div>
 
   <div class="ns-plan__acciones">
     <button
@@ -35,83 +27,120 @@
     >
       Lista de la compra
     </button>
-    @if (menu()) {
-      <button
-        nsButton
-        type="button"
-        icon="refresh-cw"
-        [loading]="editor.ocupado()"
-        [disabled]="ocupado()"
-        (click)="regenerar()"
-      >
-        Regenerar
-      </button>
-    } @else {
-      <button nsButton type="button" icon="plus" (click)="generar()">Generar menú</button>
-    }
+    <a nsButton variant="ghost" icon="list" routerLink="/compra">Mis listas</a>
     @if (menu(); as m) {
       <button
         type="button"
         class="ns-plan__mas"
         aria-label="Más acciones del menú"
+        [attr.aria-haspopup]="esMovil() ? 'dialog' : 'menu'"
         [disabled]="ocupado()"
-        [cdkMenuTriggerFor]="acciones"
+        [cdkMenuTriggerFor]="esMovil() ? null : acciones"
+        (click)="esMovil() && abrirAccionesMovil(m)"
       >
         <svg lucideIcon="ellipsis" [size]="20" aria-hidden="true"></svg>
       </button>
 
       <ng-template #acciones>
-        <div class="ns-menu" cdkMenu>
-          <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="generar()">
-            <svg lucideIcon="plus" [size]="18" aria-hidden="true"></svg>
-            Generar otro menú
-          </button>
-          <hr class="ns-menu__separador" />
-          <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="cambiarFavorito(m)">
-            <svg lucideIcon="heart" [size]="18" aria-hidden="true"></svg>
-            {{ m.favorito ? 'Quitar de favoritos' : 'Guardar como favorito' }}
-          </button>
-          <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="renombrar(m)">
-            <svg lucideIcon="pencil" [size]="18" aria-hidden="true"></svg>
-            Renombrar
-          </button>
-          <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="cambiarArchivado(m)">
-            <svg lucideIcon="archive" [size]="18" aria-hidden="true"></svg>
-            {{ m.estado === 'ARCHIVADO' ? 'Reactivar' : 'Archivar' }}
-          </button>
-          <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="duplicar(m)">
-            <svg lucideIcon="copy" [size]="18" aria-hidden="true"></svg>
-            Duplicar en otra semana
-          </button>
-          <hr class="ns-menu__separador" />
-          <button
-            type="button"
-            class="ns-menu__item ns-menu__item--peligro"
-            cdkMenuItem
-            (cdkMenuItemTriggered)="eliminar(m)"
-          >
-            <svg lucideIcon="trash" [size]="18" aria-hidden="true"></svg>
-            Eliminar
-          </button>
+        <div class="ns-menu ns-plan__menu" cdkMenu>
+          @for (grupo of gruposAcciones(m); track grupo.titulo; let ultimo = $last) {
+            <p class="ns-menu__titulo" aria-hidden="true">{{ grupo.titulo }}</p>
+            @for (o of grupo.opciones; track o.accion) {
+              <button
+                type="button"
+                class="ns-menu__item"
+                [class.ns-menu__item--peligro]="o.peligro"
+                cdkMenuItem
+                (cdkMenuItemTriggered)="ejecutar(o.accion, m)"
+              >
+                <svg [lucideIcon]="o.icono" [size]="18" aria-hidden="true"></svg>
+                <span class="ns-menu__texto">
+                  {{ o.texto }}
+                  <span class="ns-menu__detalle">{{ o.detalle }}</span>
+                </span>
+              </button>
+            }
+            @if (!ultimo) {
+              <hr class="ns-menu__separador" />
+            }
+          }
         </div>
       </ng-template>
     }
   </div>
 </header>
 
+<!-- Semana y menú -->
+<div class="ns-plan__barra">
+  <nav class="ns-plan__semana" aria-label="Semana">
+    <button type="button" class="ns-plan__flecha" aria-label="Semana anterior" (click)="semanaAnterior()">
+      <svg lucideIcon="chevron-left" [size]="20" aria-hidden="true"></svg>
+    </button>
+    <h2 class="ns-plan__etiqueta" aria-live="polite"><span class="ns-sr-only">Semana del </span>{{ etiqueta() }}</h2>
+    <button type="button" class="ns-plan__flecha" aria-label="Semana siguiente" (click)="semanaSiguiente()">
+      <svg lucideIcon="chevron-right" [size]="20" aria-hidden="true"></svg>
+    </button>
+    @if (!esSemanaActual()) {
+      <button type="button" class="ns-plan__hoy" (click)="irASemanaActual()">
+        <svg lucideIcon="calendar-check" [size]="16" aria-hidden="true"></svg>
+        Esta semana
+      </button>
+    } @else {
+      <span class="ns-plan__actual"><span class="ns-plan__punto" aria-hidden="true"></span>Semana actual</span>
+    }
+  </nav>
+
+  @if (opcionesMenu().length > 1) {
+    <ns-select
+      class="ns-plan__selector"
+      etiqueta="Menú de la semana"
+      [opciones]="opcionesMenu()"
+      [ngModel]="menu()?.id ?? null"
+      (ngModelChange)="seleccionarMenu($event)"
+    />
+  } @else if (menu(); as m) {
+    <p class="ns-plan__menu-unico">
+      <svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>
+      {{ m.nombre }}
+      @if (m.favorito) {
+        <svg class="ns-plan__favorito" lucideIcon="heart" [size]="14" aria-label="Favorito"></svg>
+      }
+    </p>
+  }
+</div>
+
 @if (store.error(); as error) {
   <ns-alert type="error" titulo="No hemos podido cargar el menú">
     {{ error }}
-    <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="store.cargar()">
+    <button
+      nsAlertAcciones
+      nsButton
+      type="button"
+      variant="secondary"
+      size="sm"
+      icon="refresh-cw"
+      (click)="store.cargar()"
+    >
       Reintentar
     </button>
   </ns-alert>
 }
 
 @if (menu(); as m) {
-  <section class="ns-plan__contenido" aria-labelledby="ns-plan-nombre" [attr.aria-busy]="store.cargando()">
+  <section
+    class="ns-plan__contenido"
+    [class.ns-plan__contenido--ocupado]="editor.ocupado()"
+    aria-labelledby="ns-plan-nombre"
+    [attr.aria-busy]="store.cargando() || editor.ocupado()"
+  >
     <h2 class="ns-sr-only" id="ns-plan-nombre">{{ m.nombre }}</h2>
-    <app-resumen-semana [menu]="m" />
+    @if (editor.ocupado()) {
+      <p class="ns-plan__actualizando" role="status">
+        <span class="ns-plan__girando" aria-hidden="true"></span>
+        Actualizando el menú…
+      </p>
+    }
+    <app-resumen-semana [menu]="m" [fijas]="tiposComida()" />
     @if (esMovil()) {
       <app-dia-planificador
         [menu]="m"
@@ -121,22 +150,77 @@
         [fijas]="tiposComida()"
       />
     } @else {
-      <app-week-planner [menu]="m" [semana]="store.semana()" [hoy]="hoy" [fijas]="tiposComida()" />
+      <app-week-planner
+        [menu]="m"
+        [semana]="store.semana()"
+        [hoy]="hoy"
+        [fijas]="tiposComida()"
+        [seleccionada]="fechaDia()"
+        (seleccionadaChange)="$event && fechaDia.set($event)"
+      />
+      <app-resumen-dia [columna]="columnaElegida()" [hoy]="fechaDia() === hoy" />
     }
   </section>
 } @else if (store.cargando()) {
   <div class="ns-plan__cargando" aria-busy="true" aria-label="Cargando el menú">
-    <ns-skeleton shape="rect" height="96px" />
-    <ns-skeleton shape="rect" height="360px" />
+    <div class="ns-plan__cargando-cifras">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <ns-skeleton shape="rect" height="84px" />
+      }
+    </div>
+    @if (esMovil()) {
+      <ns-skeleton shape="rect" height="64px" />
+      @for (i of [1, 2, 3]; track i) {
+        <ns-skeleton shape="rect" height="72px" />
+      }
+    } @else {
+      <div class="ns-plan__cargando-semana">
+        @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+          <div class="ns-plan__cargando-dia">
+            <ns-skeleton shape="rect" height="92px" />
+            <ns-skeleton shape="rect" height="72px" />
+            <ns-skeleton shape="rect" height="72px" />
+            <ns-skeleton shape="rect" height="72px" />
+          </div>
+        }
+      </div>
+    }
   </div>
 } @else if (!store.error()) {
-  <ns-empty-state
-    icon="calendar"
-    titulo="No tienes menú para esta semana"
-    descripcion="Genera un menú con tus recetas, ajustado a tu objetivo y a tus entrenamientos."
-  >
-    <button nsButton type="button" icon="plus" (click)="generar()">Generar menú</button>
-  </ns-empty-state>
+  <section class="ns-plan__vacio" aria-labelledby="ns-plan-vacio-titulo">
+    <img class="ns-plan__vacio-marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+    <span class="ns-plan__vacio-icono" aria-hidden="true"><svg lucideIcon="calendar-days" [size]="30"></svg></span>
+    <div class="ns-plan__vacio-textos">
+      <h2 class="ns-plan__vacio-titulo" id="ns-plan-vacio-titulo">No tienes menú para esta semana</h2>
+      <p class="ns-plan__vacio-texto">
+        Genera un menú con tus recetas, ajustado a tu objetivo y a tus entrenamientos. Lo puedes cambiar cuando quieras.
+      </p>
+      <ul class="ns-plan__beneficios" role="list">
+        <li>
+          <span class="ns-plan__beneficio-icono" aria-hidden="true"><svg lucideIcon="goal" [size]="16"></svg></span>
+          <span
+            ><strong>Ajustado a tus objetivos</strong> kcal y macros de cada día, con más energía los días de
+            entreno.</span
+          >
+        </li>
+        <li>
+          <span class="ns-plan__beneficio-icono" aria-hidden="true"
+            ><svg lucideIcon="shield-check" [size]="16"></svg
+          ></span>
+          <span><strong>Respeta tus alergias y tu dieta</strong> solo recetas compatibles con tus preferencias.</span>
+        </li>
+        <li>
+          <span class="ns-plan__beneficio-icono" aria-hidden="true"
+            ><svg lucideIcon="shopping-basket" [size]="16"></svg
+          ></span>
+          <span><strong>Lista de la compra en un clic</strong> ingredientes agrupados y sin repetir.</span>
+        </li>
+      </ul>
+      <button nsButton type="button" icon="sparkles" class="ns-plan__vacio-cta" (click)="generar()">
+        Generar mi menú semanal
+      </button>
+    </div>
+  </section>
 }
 
 <app-anadir-receta-drawer />

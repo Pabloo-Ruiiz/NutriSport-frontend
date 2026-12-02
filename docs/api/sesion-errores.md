@@ -43,7 +43,7 @@ sequenceDiagram
 
 ### 2.2. Enlaces de los correos
 
-Los correos (Mailpit en desarrollo: <http://localhost:8025>) llevan el token en el **fragmento** de la URL, para que no llegue a los logs ni al `Referer`:
+Los correos (reales, por Gmail; en HTML con la marca de NutriSport AI) llevan el token en el **fragmento** de la URL, para que no llegue a los logs ni al `Referer`:
 
 | Correo | Enlace | Qué hace la pantalla |
 |---|---|---|

@@ -1,0 +1,57 @@
+<header class="ns-perfil__hero">
+  <img class="ns-perfil__marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <div class="ns-perfil__identidad">
+    <button type="button" class="ns-perfil__avatar-boton" aria-label="Cambiar foto de perfil" (click)="cambiarFoto()">
+      <span class="ns-perfil__avatar" aria-hidden="true">
+        @if (foto(); as f) {
+          <img class="ns-avatar-foto" [src]="f" alt="" />
+        } @else {
+          {{ avatar() }}
+        }
+      </span>
+      <span class="ns-perfil__avatar-insignia" aria-hidden="true"><svg lucideIcon="camera" [size]="14"></svg></span>
+    </button>
+    <div class="ns-perfil__textos">
+      <p class="ns-perfil__overline">
+        <svg lucideIcon="user" [size]="14" aria-hidden="true"></svg>
+        Tu perfil deportivo
+      </p>
+      <h2 class="ns-perfil__nombre">{{ nombre() }}</h2>
+      <p class="ns-perfil__resumen">
+        @if (deporte()) {
+          <span class="ns-perfil__chip">
+            <svg [lucideIcon]="iconoDeporte()" [size]="14" aria-hidden="true"></svg>
+            <span class="ns-sr-only">Deporte principal: </span>{{ deporte() }}
+          </span>
+        }
+        @if (objetivo()) {
+          <span class="ns-perfil__chip">
+            <svg [lucideIcon]="iconoObjetivo()" [size]="14" aria-hidden="true"></svg>
+            <span class="ns-sr-only">Objetivo: </span>{{ objetivo() }}
+          </span>
+        }
+      </p>
+    </div>
+  </div>
+
+  @if (perfil(); as p) {
+    <dl class="ns-perfil__datos">
+      <div class="ns-perfil__dato">
+        <dt><svg lucideIcon="flame" [size]="14" aria-hidden="true"></svg>Objetivo diario</dt>
+        <dd class="ns-tnum">{{ kcal() !== null ? n(kcal()!) : '—' }}<small>kcal</small></dd>
+      </div>
+      <div class="ns-perfil__dato">
+        <dt><svg lucideIcon="scale" [size]="14" aria-hidden="true"></svg>Peso</dt>
+        <dd class="ns-tnum">{{ n(p.pesoKg, 1) }}<small>kg</small></dd>
+      </div>
+      <div class="ns-perfil__dato">
+        <dt><svg lucideIcon="person-standing" [size]="14" aria-hidden="true"></svg>Altura</dt>
+        <dd class="ns-tnum">{{ n(p.alturaCm) }}<small>cm</small></dd>
+      </div>
+      <div class="ns-perfil__dato">
+        <dt><svg lucideIcon="dumbbell" [size]="14" aria-hidden="true"></svg>Entrenos</dt>
+        <dd class="ns-tnum">{{ p.diasEntrenamientoSemana }}<small>días/sem</small></dd>
+      </div>
+    </dl>
+  }
+</header>

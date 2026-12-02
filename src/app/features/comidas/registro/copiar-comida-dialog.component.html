@@ -1,0 +1,99 @@
+<section class="cc" [class.cc--sheet]="sheet">
+  <img class="cc__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  @if (sheet) {
+    <span class="cc__asa" aria-hidden="true"></span>
+  }
+
+  <header class="cc__cabecera">
+    <span class="cc__icono" aria-hidden="true"><svg lucideIcon="copy" [size]="20"></svg></span>
+    <div class="cc__titulos">
+      <h2 class="cc__titulo" [id]="idTitulo">Copiar comida anterior</h2>
+      <p class="cc__subtitulo">{{ cargando() || error() ? 'Últimos ' + diasCopiar + ' días' : resumen() }}</p>
+    </div>
+    <button type="button" class="cc__cerrar" aria-label="Cerrar" (click)="ref.close()">
+      <svg lucideIcon="x" [size]="20" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <div class="cc__cuerpo">
+    @if (cargando()) {
+      <div class="cc__esqueletos" aria-busy="true" aria-label="Cargando comidas">
+        <ns-skeleton width="30%" />
+        @for (i of [1, 2, 3]; track i) {
+          <div class="cc__esqueleto">
+            <ns-skeleton shape="rect" width="44px" height="44px" />
+            <div class="cc__esqueleto-textos">
+              <ns-skeleton width="45%" />
+              <ns-skeleton width="80%" />
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (error(); as error) {
+      <div class="cc__estado cc__estado--error" role="alert">
+        <span class="cc__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="24"></svg></span>
+        <p class="cc__estado-titulo">No hemos podido cargar tus comidas</p>
+        <p class="cc__estado-texto">{{ error }}</p>
+        <button nsButton type="button" icon="refresh-cw" (click)="cargar()">Volver a intentar</button>
+      </div>
+    } @else if (comidas().length === 0) {
+      <div class="cc__estado">
+        <span class="cc__estado-icono" aria-hidden="true"><svg lucideIcon="utensils" [size]="24"></svg></span>
+        <p class="cc__estado-titulo">No hay comidas en los últimos {{ diasCopiar }} días</p>
+        <p class="cc__estado-texto">Cuando registres comidas, podrás repetirlas desde aquí con un toque.</p>
+      </div>
+    } @else {
+      @for (dia of porDia(); track dia.fecha) {
+        <section class="cc__dia" [attr.aria-label]="dia.titulo">
+          <h3 class="cc__dia-titulo">{{ dia.titulo }}</h3>
+          <ul class="cc__lista" role="list">
+            @for (c of dia.comidas; track c.id) {
+              <li>
+                <button
+                  type="button"
+                  class="ns-copiar__opcion cc__opcion"
+                  [attr.aria-label]="etiqueta(c)"
+                  (click)="ref.close(c)"
+                >
+                  <span class="cc__opcion-icono" aria-hidden="true"
+                    ><svg [lucideIcon]="icono(c)" [size]="20"></svg
+                  ></span>
+                  <span class="cc__opcion-textos">
+                    <span class="cc__opcion-cabecera">
+                      <span class="cc__opcion-tipo">{{ tipo(c) }}</span>
+                      @if (c.hora) {
+                        <span class="cc__opcion-hora ns-tnum">{{ c.hora.slice(0, 5) }}</span>
+                      }
+                      <span class="cc__opcion-kcal ns-tnum">{{ kcal(c) }} <span>kcal</span></span>
+                    </span>
+                    <span class="cc__opcion-alimentos">{{ nombres(c) }}</span>
+                    <span class="cc__opcion-macros ns-tnum">
+                      <span class="cc__macro cc__macro--p">P {{ g(c.totales.proteina) }}</span>
+                      <span class="cc__macro cc__macro--hc">HC {{ g(c.totales.carbohidratos) }}</span>
+                      <span class="cc__macro cc__macro--g">G {{ g(c.totales.grasa) }}</span>
+                      <span class="cc__copiar" aria-hidden="true">
+                        Copiar <svg lucideIcon="chevron-right" [size]="14"></svg>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+
+  <footer class="cc__pie">
+    @if (comidas().length && !cargando() && !error()) {
+      <p class="cc__nota">
+        <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+        Sus alimentos se añaden a la comida que estás registrando.
+      </p>
+    } @else {
+      <span class="cc__nota"></span>
+    }
+    <button nsButton type="button" variant="secondary" (click)="ref.close()">Cancelar</button>
+  </footer>
+</section>

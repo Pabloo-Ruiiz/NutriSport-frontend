@@ -58,7 +58,8 @@ describe('NsChatMessageComponent', () => {
 
   it('pinta el texto sin interpretar HTML, con listas y negritas', () => {
     const { el } = crear({ rol: 'ASISTENTE', contenido: 'Toma **25 g**:\n- <b>uno</b>\n- dos' });
-    expect(el.querySelector('img, b')).toBeNull();
+    // Solo el contenido: el avatar del asistente es el isotipo (<img>) y no sale del texto.
+    expect(el.querySelector('.ns-chat-msg__burbuja')!.querySelector('img, b')).toBeNull();
     expect(el.querySelector('strong')!.textContent).toBe('25 g');
     expect([...el.querySelectorAll('li')].map((li) => li.textContent!.trim())).toEqual(['<b>uno</b>', 'dos']);
   });

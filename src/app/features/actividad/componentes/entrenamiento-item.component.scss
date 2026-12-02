@@ -1,0 +1,301 @@
+// Tarjeta de entrenamiento (DESIGN.md §7.13). Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.ns-ent {
+  --ns-ent-acento: var(--ns-brand);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  height: 100%;
+  padding: var(--ns-space-4);
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: linear-gradient(160deg, rgba(50, 213, 131, 0.05), transparent 55%), rgba(4, 11, 8, 0.55);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    transform: translateY(-1px);
+  }
+
+  // Realizado: franja verde a la izquierda.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--ns-ent-acento);
+  }
+}
+
+// Planificado: borde discontinuo y acento azul (aún no cuenta en la semana).
+.ns-ent--planificado {
+  --ns-ent-acento: var(--ns-info);
+
+  border-style: dashed;
+  border-color: rgba(132, 173, 255, 0.35);
+  background: linear-gradient(160deg, rgba(132, 173, 255, 0.07), transparent 55%), rgba(4, 11, 8, 0.55);
+}
+
+.ns-ent--omitido {
+  --ns-ent-acento: var(--ns-text-tertiary);
+
+  opacity: 0.72;
+
+  .ns-ent__tipo {
+    text-decoration: line-through;
+    text-decoration-color: var(--ns-text-tertiary);
+  }
+}
+
+.ns-ent__cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+}
+
+.ns-ent__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-ent--planificado & {
+    border-color: rgba(132, 173, 255, 0.35);
+    background: rgba(132, 173, 255, 0.12);
+    color: var(--ns-info);
+  }
+}
+
+.ns-ent__titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.ns-ent__tipo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 700 1rem/1.375rem var(--ns-font-display);
+  overflow-wrap: anywhere;
+}
+
+.ns-ent__fecha {
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.ns-ent__estado {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.02em;
+
+  .ns-ent--planificado & {
+    background: rgba(132, 173, 255, 0.14);
+    color: var(--ns-info);
+  }
+
+  .ns-ent--omitido & {
+    background: var(--ns-surface-tile);
+    color: var(--ns-text-secondary);
+  }
+}
+
+// Tres datos en celdas iguales.
+.ns-ent__datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-border-tinted);
+
+  > div {
+    min-width: 0;
+    padding: var(--ns-space-2) var(--ns-space-3);
+    background: rgba(5, 13, 10, 0.55);
+  }
+
+  dt {
+    color: var(--ns-text-tertiary);
+    font: 600 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    color: var(--ns-text);
+    font: 800 1rem/1.375rem var(--ns-font-display);
+    white-space: nowrap;
+
+    small {
+      color: var(--ns-text-tertiary);
+      font: 600 0.75rem/1 var(--ns-font-body);
+    }
+  }
+}
+
+.ns-ent__intensidad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem !important;
+}
+
+.ns-ent__niveles {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.ns-ent__nivel {
+  width: 4px;
+  border-radius: 1px;
+  background: var(--ns-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--ns-border-tinted);
+
+  &:nth-child(1) {
+    height: 6px;
+  }
+
+  &:nth-child(2) {
+    height: 10px;
+  }
+
+  &:nth-child(3) {
+    height: 14px;
+  }
+}
+
+.ns-ent__nivel--lleno {
+  background: var(--ns-brand);
+  box-shadow: none;
+}
+
+.ns-ent__extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 4px 8px;
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-surface-tile);
+    box-shadow: inset 0 0 0 1px var(--ns-border-tinted);
+    color: var(--ns-text-secondary);
+    font: 600 0.75rem/1.125rem var(--ns-font-body);
+    white-space: nowrap;
+
+    svg {
+      flex-shrink: 0;
+      color: var(--ns-brand);
+    }
+  }
+
+  .ns-ent__extra--vacio {
+    color: var(--ns-text-tertiary);
+
+    svg {
+      color: var(--ns-text-tertiary);
+    }
+  }
+}
+
+.ns-ent__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin-top: auto;
+  padding-top: var(--ns-space-3);
+  border-top: 1px solid var(--ns-border-tinted);
+}
+
+.ns-ent__hueco {
+  flex: 1;
+}
+
+.ns-ent__icono-boton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ns-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.ns-ent__icono-boton--peligro:hover {
+  border-color: var(--ns-error-border);
+  background: rgba(249, 112, 102, 0.1);
+  color: var(--ns-error);
+}
+
+@include m.reduced-motion {
+  .ns-ent {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

@@ -13,7 +13,8 @@ import { franjasDelDia } from '../dashboard';
 /**
  * Comidas del día (DESIGN.md §7.4): timeline por franja en el orden del día con las tarjetas
  * `meal`; las franjas fijas vacías llevan "Añadir" (al registro con el tipo y la fecha). Arriba,
- * "Registrar con foto" (ai) y "Buscar alimento" (secondary). Sin comidas, el estado vacío.
+ * "Buscar alimento" (secondary). Sin comidas, el estado vacío con "Registrar comida" (primary,
+ * verde). La foto del plato queda en el botón de cámara de la cabecera y de la barra inferior.
  *
  * Las comidas del plan pendientes (resumen.comidasPlanificadasPendientes) van en su franja como
  * "Del plan: {receta} · {kcal} kcal" con "Marcar comida" (emite `marcar`; el dashboard hace el POST
@@ -36,34 +37,30 @@ import { franjasDelDia } from '../dashboard';
       <p nsCardSubtitulo>
         {{ comidas().length === 1 ? '1 registrada' : comidas().length + ' registradas' }}
       </p>
-      <div nsCardAcciones class="ns-ch__acciones">
-        <a nsButton variant="ai" size="sm" icon="camera" routerLink="/comidas/foto" [queryParams]="{ fecha: fecha() }"
-          >Registrar con foto</a
-        >
-        <a nsButton variant="secondary" size="sm" icon="search" routerLink="/comidas/nueva" [queryParams]="params()"
-          >Buscar alimento</a
-        >
-      </div>
+      <a
+        nsCardAcciones
+        nsButton
+        variant="secondary"
+        size="sm"
+        icon="search"
+        routerLink="/comidas/nueva"
+        [queryParams]="params()"
+        >Buscar alimento</a
+      >
 
       @if (comidas().length === 0 && pendientes().length === 0) {
         <ns-empty-state
           [nivelTitulo]="4"
           icon="utensils"
           [titulo]="esHoy() ? 'Aún no has registrado comidas hoy' : 'No hay comidas este día'"
-          [nivelTitulo]="4"
-          descripcion="Haz una foto del plato o busca los alimentos para registrarla."
+          descripcion="Registra lo que has comido para ver cómo vas frente a tu objetivo."
         >
-          <a nsButton variant="ai" icon="camera" routerLink="/comidas/foto" [queryParams]="{ fecha: fecha() }"
-            >Registrar con foto</a
-          >
-          <a nsButton variant="secondary" icon="search" routerLink="/comidas/nueva" [queryParams]="params()"
-            >Buscar alimento</a
-          >
+          <a nsButton icon="plus" routerLink="/comidas/nueva" [queryParams]="params()">Registrar comida</a>
         </ns-empty-state>
       } @else {
         <ol class="ns-ch__timeline" role="list">
           @for (f of franjas(); track f.tipo) {
-            <li class="ns-ch__franja">
+            <li class="ns-ch__franja" [class.ns-ch__franja--llena]="f.comidas.length > 0">
               <div class="ns-ch__franja-cabecera">
                 <h4 class="ns-ch__franja-nombre">{{ f.etiqueta }}</h4>
                 @if (f.hora) {
@@ -127,11 +124,6 @@ import { franjasDelDia } from '../dashboard';
     :host {
       display: block;
     }
-    .ns-ch__acciones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ns-space-2);
-    }
     .ns-ch__timeline {
       display: flex;
       flex-direction: column;
@@ -139,20 +131,59 @@ import { franjasDelDia } from '../dashboard';
       padding: 0;
       list-style: none;
     }
+    // Línea de tiempo: un raíl a la izquierda con un punto por franja (relleno en verde si tiene
+    // comidas, hueco si no). El estado también lo dice el contenido (comida o "Añadir").
     .ns-ch__franja {
+      position: relative;
       display: grid;
       grid-template-columns: 112px minmax(0, 1fr);
       align-items: start;
       gap: var(--ns-space-3);
-      padding: var(--ns-space-3) 0;
-      border-bottom: 1px solid var(--ns-border);
-      &:last-child {
-        border-bottom: 0;
+      padding: var(--ns-space-3) 0 var(--ns-space-3) var(--ns-space-6);
+      &::before {
+        content: '';
+        position: absolute;
+        top: 22px;
+        left: 7px;
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--ns-border-strong);
+        border-radius: var(--ns-radius-full);
+        background: var(--ns-surface);
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        top: 38px;
+        bottom: -18px;
+        left: 12px;
+        width: 1px;
+        background: var(--ns-border);
+      }
+      &:last-child::after {
+        display: none;
       }
       @include bp.down(sm) {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--ns-space-2);
+        padding-left: var(--ns-space-5);
+        &::before {
+          top: 17px;
+          left: 1px;
+        }
+        &::after {
+          top: 33px;
+          left: 6px;
+        }
       }
+    }
+    .ns-ch__franja--llena::before {
+      border-color: var(--ns-brand);
+      background: var(--ns-brand);
+      outline: 4px solid var(--ns-brand-bg);
+    }
+    .ns-ch__franja--llena .ns-ch__franja-nombre {
+      color: var(--ns-text);
     }
     .ns-ch__franja-cabecera {
       display: flex;
@@ -166,6 +197,7 @@ import { franjasDelDia } from '../dashboard';
     }
     .ns-ch__franja-nombre {
       margin: 0;
+      color: var(--ns-text-secondary);
       font: 600 0.875rem/1.25rem var(--ns-font-body);
     }
     .ns-ch__franja-hora {
@@ -223,9 +255,16 @@ import { franjasDelDia } from '../dashboard';
       border-radius: var(--ns-radius-lg);
       color: var(--ns-text-secondary);
       text-decoration: none;
+      transition:
+        border-color var(--ns-duration-fast) var(--ns-ease-out),
+        background-color var(--ns-duration-fast) var(--ns-ease-out),
+        color var(--ns-duration-fast) var(--ns-ease-out);
+      svg {
+        color: var(--ns-brand);
+      }
       &:hover {
-        border-color: var(--ns-text-tertiary);
-        background: var(--ns-surface-muted);
+        border-color: var(--ns-brand-border);
+        background: var(--ns-brand-bg);
         color: var(--ns-text);
       }
       &:focus-visible {

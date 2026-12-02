@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { firstValueFrom, switchMap } from 'rxjs';
 
 import type { ConCambiosSinGuardar } from '@core/guards/cambios-sin-guardar.guard';
@@ -29,9 +29,6 @@ import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
-import { NsInputDirective } from '@shared/ui/form/input.directive';
-import { NsSelectComponent } from '@shared/ui/form/select.component';
 import { NS_TABS } from '@shared/ui/nav/tabs.component';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
 import { BuscadorAlimentosComponent } from '../../alimentos/buscador-alimentos.component';
@@ -41,11 +38,13 @@ import {
   RegistrarRecetaDialogComponent,
   type RegistrarRecetaData,
 } from '../componentes/registrar-receta-dialog.component';
+import { AccesosRegistroComponent } from './accesos-registro.component';
 import { BuscadorRecetasComponent } from './buscador-recetas.component';
 import { ComidaEditorStore } from './comida-editor.store';
 import { ComidaEnConstruccionComponent } from './comida-en-construccion.component';
 import { ComidaSheetComponent, type ResultadoComidaSheet } from './comida-sheet.component';
 import { CopiarComidaDialogComponent } from './copiar-comida-dialog.component';
+import { DatosComidaComponent } from './datos-comida.component';
 
 const TIPOS = Object.keys(ETIQUETAS_TIPO_COMIDA) as TipoComida[];
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,8 +54,10 @@ type Estado = 'cargando' | 'error' | 'listo' | 'revocado';
 /**
  * Registro de comidas (DESIGN.md §7.6) en /comidas/nueva y /comidas/:id/editar.
  *
- * - Izquierda: fecha (como mucho mañana), hora, tipo (los 8), "Foto del plato", "Copiar comida
- *   anterior" y el buscador en modo lista; al elegir un alimento se pide su detalle (porciones).
+ * - Cabecera de marca con los accesos rápidos (código de barras, foto del plato y copiar comida
+ *   anterior).
+ * - Izquierda: fecha (como mucho mañana), hora y tipo (las 8 casillas de DatosComidaComponent) y el
+ *   buscador en modo lista; al elegir un alimento se pide su detalle (porciones).
  *   Al crear, pestañas Alimentos · Recetas: una receta se registra aparte con
  *   RegistrarRecetaDialogComponent (POST /comidas/desde-receta).
  * - Derecha: "Tu comida" (líneas, totales con "Estimación" y notas) y "Guardar comida".
@@ -69,16 +70,14 @@ type Estado = 'cargando' | 'error' | 'listo' | 'revocado';
 @Component({
   selector: 'app-registro-comida',
   imports: [
-    FormsModule,
     NgTemplateOutlet,
-    RouterLink,
+    LucideDynamicIcon,
     ConsentimientoRevocadoComponent,
     NsAlertComponent,
     NsButtonComponent,
-    NsFormFieldComponent,
-    NsInputDirective,
-    NsSelectComponent,
     NsSkeletonComponent,
+    AccesosRegistroComponent,
+    DatosComidaComponent,
     NS_TABS,
     BuscadorAlimentosComponent,
     BuscadorRecetasComponent,
@@ -130,12 +129,16 @@ export class RegistroComidaComponent implements OnInit, ConCambiosSinGuardar {
   protected readonly preparandoReceta = signal<string | null>(null);
 
   protected readonly fechaMaxima = sumarDias(hoyLocal(), 1);
-  protected readonly tipos: NsOpcion<TipoComida>[] = TIPOS.map((valor) => ({
-    valor,
-    etiqueta: ETIQUETAS_TIPO_COMIDA[valor],
-  }));
   protected readonly editando = computed(() => !!this.id());
-  protected readonly rutaFoto = computed(() => ({ tipoComida: this.editor.tipoComida(), fecha: this.editor.fecha() }));
+  protected readonly rutaFoto = computed<Record<string, string>>(() => ({
+    tipoComida: this.editor.tipoComida(),
+    fecha: this.editor.fecha(),
+  }));
+  /** "3 alimentos" en la cabecera de "Tu comida". */
+  protected readonly textoAlimentos = computed(() => {
+    const n = this.editor.lineas().length;
+    return n === 1 ? '1 alimento' : `${n} alimentos`;
+  });
   protected readonly resumenMovil = computed(() => {
     const n = this.editor.lineas().length;
     return `${n} ${n === 1 ? 'alimento' : 'alimentos'} · ${formatearNumero(this.editor.estimacion().kcal)} kcal`;
@@ -193,13 +196,6 @@ export class RegistroComidaComponent implements OnInit, ConCambiosSinGuardar {
       this.errorCarga.set(error.detalle);
       this.estado.set(esConsentimientoRevocado(error) ? 'revocado' : 'error');
     }
-  }
-
-  // ---- Datos de la comida
-
-  protected cambiarFecha(fecha: string): void {
-    this.errorFecha.set(null);
-    this.editor.cambiarFecha(fecha);
   }
 
   // ---- Alimentos

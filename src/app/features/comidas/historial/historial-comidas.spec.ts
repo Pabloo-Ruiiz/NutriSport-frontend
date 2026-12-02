@@ -1,7 +1,7 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideLucideIcons } from '@lucide/angular';
@@ -73,6 +73,24 @@ function historial(): TestRequest[] {
   return http.match((r) => r.method === 'GET' && r.url === URL);
 }
 
+/** GET /alimentos/recientes: se pide cuando lo cargado no tiene comidas (¿vacío inicial?). */
+function recientes(): TestRequest[] {
+  return http.match((r) => r.method === 'GET' && r.url === `${environment.apiUrl}/alimentos/recientes`);
+}
+
+const UN_RECIENTE = [
+  {
+    id: 'avena',
+    nombre: 'Avena',
+    marca: null,
+    kcal100: 380,
+    proteinas100: 13,
+    carbohidratos100: 60,
+    grasas100: 7,
+    fuente: 'ADMIN',
+  },
+];
+
 async function crear(dias: ComidasDiaResponse[] = []): Promise<ComponentFixture<HistorialComidasComponent>> {
   const fixture = TestBed.createComponent(HistorialComidasComponent);
   fixture.detectChanges();
@@ -130,16 +148,49 @@ describe('HistorialComidasComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('app-meal-card').length).toBe(3);
   });
 
-  it('muestra el estado vacío con "Registrar comida" y el error con "Reintentar"', async () => {
+  it('sin ninguna comida nunca (recientes vacío): estado vacío inicial con "Registrar mi primera comida"', async () => {
     const fixture = await crear([]);
-    expect(texto(fixture)).toContain('Aún no hay comidas en estas fechas');
-    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/comidas/nueva"]')).not.toBeNull();
+    recientes()[0].flush([]);
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Empieza a registrar tus comidas');
+    const cta = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('a[href="/comidas/nueva"]')!;
+    expect(cta.textContent).toContain('Registrar mi primera comida');
+    // Sin nada que filtrar ni paginar.
+    expect(texto(fixture)).not.toContain('Filtros');
+    expect(texto(fixture)).not.toContain('Cargar 30 días más');
+  });
 
-    fixture.debugElement.injector.get(HistorialComidasStore).cargar();
+  it('con comidas en otras fechas: "No hay comidas en las fechas seleccionadas" y "Cambiar fechas"', async () => {
+    const fixture = await crear([]);
+    recientes()[0].flush(UN_RECIENTE);
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('No hay comidas en las fechas seleccionadas');
+    expect(texto(fixture)).toContain('Cambiar fechas');
+    expect(texto(fixture)).not.toContain('Limpiar filtros');
+  });
+
+  it('distingue el error del servidor del de conexión; ambos con "Volver a intentar"', async () => {
+    const fixture = await crear([dia(HOY, [comida('c1', HOY)])]);
+    const store = fixture.debugElement.injector.get(HistorialComidasStore);
+
+    store.cargar();
     historial()[0].flush({ title: 'Error', detail: 'Servidor caído' }, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(texto(fixture)).toContain('No hemos podido cargar tus comidas');
-    expect(texto(fixture)).toContain('Reintentar');
+    expect(texto(fixture)).toContain('Volver a intentar');
+
+    store.cargar();
+    historial()[0].error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    await fixture.whenStable();
+    expect(store.tipoError()).toBe('conexion');
+    expect(texto(fixture)).toContain('No hay conexión con NutriSport');
+
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Volver a intentar'))!
+      .click();
+    historial()[0].flush([dia(HOY, [comida('c1', HOY)])]);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('app-meal-card').length).toBe(1);
   });
 
   it('el tipo se pide al servidor; el origen se filtra en el cliente', async () => {
@@ -155,8 +206,33 @@ describe('HistorialComidasComponent', () => {
     const [req] = historial();
     expect(req.request.params.get('tipo')).toBe('CENA');
     req.flush([]);
+    recientes()[0].flush(UN_RECIENTE);
     await fixture.whenStable();
-    expect(texto(fixture)).toContain('Ninguna comida coincide con los filtros');
+    expect(texto(fixture)).toContain('No hay comidas en las fechas seleccionadas');
+
+    // "Limpiar filtros" vuelve a los de por defecto (vuelve a pedir sin tipo).
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Limpiar filtros')!
+      .click();
+    const [otra] = historial();
+    expect(otra.request.params.has('tipo')).toBe(false);
+    expect(store.filtros().origenes).toEqual([]);
+  });
+
+  it('los filtros aplicados se ven como chips; cada uno se quita por separado', async () => {
+    const fixture = await crear([dia(HOY, [comida('c1', HOY), comida('c2', HOY, { origen: 'FOTO' })])]);
+    const store = fixture.debugElement.injector.get(HistorialComidasStore);
+    store.aplicarFiltros({ ...store.filtros(), origenes: ['FOTO', 'PLAN'] });
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const chips = [...host.querySelectorAll<HTMLButtonElement>('.ns-hist__chip')];
+    expect(chips.map((c) => c.textContent!.trim())).toEqual(['Foto', 'Plan']);
+    expect(host.querySelector('.ns-hist__filtros')!.getAttribute('aria-label')).toBe('Filtros, 2 aplicados');
+
+    chips[1].click();
+    await fixture.whenStable();
+    expect(store.filtros().origenes).toEqual(['FOTO']);
+    expect(historial().length).toBe(0); // el origen se filtra en el cliente
   });
 
   it('"Cargar 30 días más" pide los 30 días anteriores y los añade', async () => {
@@ -215,6 +291,15 @@ describe('HistorialComidasComponent', () => {
     expect(TestBed.inject(NsToastService).visibles().at(-1)!.tipo).toBe('error');
   });
 
+  it('en ordenador, un único botón «Filtros» abre el mismo panel (no hay filtros en la página)', async () => {
+    const fixture = await crear([dia(HOY, [comida('c1', HOY)])]);
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('app-filtros-historial')).toBeNull();
+    [...host.querySelectorAll('button')].find((b) => b.textContent!.includes('Filtros'))!.click();
+    await new Promise((r) => setTimeout(r));
+    expect(document.querySelector('.cdk-overlay-container app-filtros-historial')).not.toBeNull();
+  });
+
   it('en móvil los filtros se abren en un bottom sheet', async () => {
     esMovil.set(true);
     const fixture = await crear([]);
@@ -226,7 +311,100 @@ describe('HistorialComidasComponent', () => {
   });
 });
 
+describe('Panel «Filtros»', () => {
+  async function abrirPanel(): Promise<HTMLElement> {
+    const fixture = await crear([dia(HOY, [comida('c1', HOY)])]);
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((b) => b.textContent!.includes('Filtros'))!
+      .click();
+    await new Promise((r) => setTimeout(r));
+    return document.querySelector('.cdk-overlay-container app-filtros-sheet') as HTMLElement;
+  }
+  const boton = (raiz: HTMLElement, texto: string) =>
+    [...raiz.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim().startsWith(texto))!;
+  const refrescar = () => TestBed.inject(ApplicationRef).tick();
+
+  it('cuenta los filtros elegidos y marca las casillas con aria-pressed', async () => {
+    const panel = await abrirPanel();
+    expect(panel.querySelector('.ns-fp__contador')).toBeNull();
+    expect(boton(panel, 'Limpiar todo').disabled).toBe(true);
+
+    boton(panel, 'Cena').click();
+    refrescar();
+    boton(panel, 'Foto').click();
+    refrescar();
+    expect(panel.querySelector('.ns-fp__contador')!.textContent!.trim()).toBe('2');
+    expect(boton(panel, 'Cena').getAttribute('aria-pressed')).toBe('true');
+    expect(boton(panel, 'Todos').getAttribute('aria-pressed')).toBe('false');
+    expect(boton(panel, 'Limpiar todo').disabled).toBe(false);
+
+    boton(panel, 'Limpiar todo').click();
+    refrescar();
+    expect(panel.querySelector('.ns-fp__contador')).toBeNull();
+    expect(boton(panel, 'Todos').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un rango no válido se marca y desactiva "Aplicar filtros"; al aplicar se filtra', async () => {
+    const panel = await abrirPanel();
+    const [desde, hasta] = [...panel.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+    desde.value = HOY;
+    desde.dispatchEvent(new Event('input'));
+    refrescar(); // como en el navegador: la vista se actualiza entre un evento y el siguiente
+    hasta.value = AYER;
+    hasta.dispatchEvent(new Event('input'));
+    refrescar();
+    expect(panel.querySelector('.ns-fh__seccion--error')).not.toBeNull();
+    expect(panel.textContent).toContain('La fecha de inicio debe ser anterior a la de fin.');
+    expect(boton(panel, 'Aplicar filtros').disabled).toBe(true);
+
+    boton(panel, '7').click(); // atajo "7 días": rango válido otra vez
+    refrescar();
+    boton(panel, 'Foto').click();
+    refrescar();
+    expect(boton(panel, 'Aplicar filtros').disabled).toBe(false);
+    boton(panel, 'Aplicar filtros').click();
+    // Cambian las fechas: se vuelve a pedir el historial con el nuevo rango.
+    const [req] = historial();
+    expect(req.request.params.get('desde')).toBe(sumarDias(HOY, -6));
+  });
+});
+
 describe('HistorialComidasStore', () => {
+  function crearStore(): HistorialComidasStore {
+    const store = TestBed.runInInjectionContext(() => new HistorialComidasStore());
+    store.cargar();
+    historial()[0].flush([dia(HOY, [comida('c1', HOY)])]);
+    return store;
+  }
+
+  it('si los 30 días anteriores están vacíos, salta el hueco hasta la comida más reciente de antes', () => {
+    const store = crearStore();
+    let terminado = false;
+    store.cargarMas().subscribe(() => (terminado = true));
+    historial()[0].flush([]); // del día -59 al -30: nada
+    // Sondeo del año anterior (de -424 a -60), en tramos de 92 días.
+    const sondeo = historial();
+    expect(sondeo[0].request.params.get('hasta')).toBe(sumarDias(HOY, -60));
+    const antiguo = sumarDias(HOY, -100);
+    sondeo[0].flush([]);
+    sondeo[1].flush([dia(antiguo, [comida('c0', antiguo)])]);
+    sondeo.slice(2).forEach((r) => r.flush([]));
+    expect(terminado).toBe(true);
+    expect(store.finHistorial()).toBe(false);
+    expect(store.desdeCargado()).toBe(sumarDias(antiguo, -29));
+    expect(store.diasVisibles().map((d) => d.fecha)).toEqual([HOY, antiguo]);
+  });
+
+  it('si no hay comidas en el año anterior, marca el final del historial', () => {
+    const store = crearStore();
+    store.cargarMas().subscribe();
+    historial()[0].flush([]);
+    historial().forEach((r) => r.flush([]));
+    expect(store.finHistorial()).toBe(true);
+    // El periodo visible solo crece el tramo pedido, no el año del sondeo.
+    expect(store.desdeCargado()).toBe(sumarDias(HOY, -59));
+  });
+
   it('parte en tramos de 92 días los rangos más largos', () => {
     const store = TestBed.runInInjectionContext(() => new HistorialComidasStore());
     store.filtros.set({ desde: '2026-01-01', hasta: '2026-12-31', tipo: null, origenes: [] });
@@ -239,7 +417,11 @@ describe('HistorialComidasStore', () => {
       ['2026-01-01', '2026-03-30'],
     ]);
     reqs.forEach((r) => r.flush([]));
+    // Sin comidas en el rango: se comprueba si hay alguna (recientes) antes de pintar el estado.
+    expect(store.estado()).toBe('cargando');
+    recientes()[0].flush([]);
     expect(store.estado()).toBe('listo');
+    expect(store.sinHistorial()).toBe(true);
   });
 });
 

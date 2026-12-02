@@ -24,12 +24,11 @@ import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
 import { NsDisclaimerComponent } from '@shared/ui/feedback/disclaimer.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsDropzoneComponent } from '@shared/ui/form/dropzone.component';
 import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
 import { NsInputDirective } from '@shared/ui/form/input.directive';
 import { NsSelectComponent } from '@shared/ui/form/select.component';
-import { NsStepperComponent } from '@shared/ui/nav/stepper.component';
 import { tipoPorHora } from '../../comidas/registro/comida-editor.store';
+import { CapturaFotoComponent } from './captura-foto.component';
 import {
   FasesAnalisisComponent,
   type AlimentoDetectado,
@@ -67,6 +66,13 @@ interface Fallo {
 
 const MENSAJE_SERVICIO = 'No hemos podido analizar la foto. Puedes reintentarlo o registrar la comida manualmente.';
 
+/** Pasos del registro con foto: explican cómo funciona y marcan en cuál está el usuario. */
+const PASOS = [
+  { icono: 'camera', titulo: 'Haz o sube una foto', texto: 'Desde arriba y con buena luz' },
+  { icono: 'sparkles', titulo: 'La IA la analiza', texto: 'Detecta alimentos y cantidades' },
+  { icono: 'circle-check', titulo: 'Revisa y guarda', texto: 'Ajusta lo que haga falta' },
+] as const;
+
 /** Consejos para una buena foto (DESIGN.md §7.7). */
 const CONSEJOS = [
   { icono: 'sun', titulo: 'Luz natural', texto: 'Evita sombras fuertes y flash.' },
@@ -79,9 +85,10 @@ const CONSEJOS = [
  * Registro de una comida con foto (DESIGN.md §7.7, docs/api/analisis.md §7.1) en /comidas/foto.
  * Admite ?tipoComida=…&fecha=… (desde el dashboard o el registro manual).
  *
- * 1. Foto: dropzone o previsualización con "Cambiar foto", y al lado tipo de comida (sugerido por la
- *    hora mientras no se elija), fecha, hora y descripción opcional, y el límite diario como texto
- *    (no hay endpoint de uso). Sin email verificado, aviso con "Reenviar correo" y "Analizar"
+ * 1. Foto: CapturaFotoComponent ("Hacer foto" con la cámara del dispositivo o "Subir imagen") o la
+ *    previsualización con "Repetir foto" (si se hizo con la cámara) y "Cambiar foto", y al lado tipo
+ *    de comida (sugerido por la hora mientras no se elija), fecha, hora, descripción opcional, "Analizar
+ *    mi comida" y el límite diario como texto (no hay endpoint de uso). Sin email verificado, aviso con "Reenviar correo" y "Analizar"
  *    desactivado.
  * 2. Análisis: comprime a JPEG, sube y sigue el estado cada 1,5 s; la foto con el escaneo y las
  *    fases, y los datos del paso 1 en solo lectura con "Editar y reanalizar".
@@ -103,16 +110,16 @@ const CONSEJOS = [
     NsBadgeComponent,
     NsButtonComponent,
     NsDisclaimerComponent,
-    NsDropzoneComponent,
     NsFormFieldComponent,
     NsInputDirective,
     NsSelectComponent,
-    NsStepperComponent,
+    CapturaFotoComponent,
     FasesAnalisisComponent,
     ProgresoAnalisisComponent,
   ],
   templateUrl: './foto-comida.component.html',
-  styleUrl: './foto-comida.component.scss',
+  // Dos hojas: la página y, aparte, la cabecera de marca con los pasos.
+  styleUrls: ['./foto-comida.component.scss', './foto-cabecera.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FotoComidaComponent implements OnInit {
@@ -126,7 +133,7 @@ export class FotoComidaComponent implements OnInit {
   private readonly toasts = inject(NsToastService);
   private readonly router = inject(Router);
 
-  protected readonly pasos = ['Foto', 'Análisis', 'Revisión'];
+  protected readonly pasos = PASOS;
   protected readonly consejos = CONSEJOS;
   protected readonly maxDescripcion = MAX_DESCRIPCION;
   protected readonly limiteDiario = LIMITE_ANALISIS_DIARIO;
@@ -139,6 +146,10 @@ export class FotoComidaComponent implements OnInit {
   // ---- Paso 1: foto y datos
   protected readonly foto = signal<File | null>(null);
   protected readonly previsualizacion = signal<string | null>(null);
+  /** La foto se hizo con la cámara de la página: se ofrece "Repetir foto". */
+  protected readonly desdeCamara = signal(false);
+  /** Al volver a la captura, abrir la cámara directamente ("Repetir foto"). */
+  protected readonly reabrirCamara = signal(false);
   protected readonly datosFecha = signal(hoyLocal());
   protected readonly datosHora = signal(aHoraApi(new Date()));
   protected readonly datosTipo = signal<TipoComida>(tipoPorHora(this.datosHora()));
@@ -214,7 +225,8 @@ export class FotoComidaComponent implements OnInit {
 
   // ---- Paso 1
 
-  protected elegirFoto(archivo: File): void {
+  /** Foto elegida, soltada o hecha con la cámara (`camara`): se valida y se previsualiza. */
+  protected elegirFoto(archivo: File, camara = false): void {
     const error = validarArchivo(archivo);
     if (error) {
       this.errorFoto.set(error);
@@ -223,13 +235,24 @@ export class FotoComidaComponent implements OnInit {
     this.errorFoto.set(null);
     this.revocarPrevisualizacion();
     this.foto.set(archivo);
+    this.desdeCamara.set(camara);
+    this.reabrirCamara.set(false);
     this.previsualizacion.set(URL.createObjectURL(archivo));
   }
 
+  /** "Cambiar foto": vuelve a la captura (hacer foto o subir imagen). */
   protected cambiarFoto(): void {
     this.revocarPrevisualizacion();
     this.foto.set(null);
+    this.desdeCamara.set(false);
+    this.reabrirCamara.set(false);
     this.errorFoto.set(null);
+  }
+
+  /** "Repetir foto": descarta la foto y vuelve directamente a la cámara. */
+  protected repetirFoto(): void {
+    this.cambiarFoto();
+    this.reabrirCamara.set(true);
   }
 
   protected cambiarHora(hora: string): void {

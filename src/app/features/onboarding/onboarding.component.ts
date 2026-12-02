@@ -18,6 +18,7 @@ import {
 } from '@core/layout/consentimiento-revocado.component';
 import { LogoComponent } from '@core/layout/logo.component';
 import type { ObjetivosResponse } from '@core/models';
+import { CerrarSesionService } from '@core/layout/cerrar-sesion.service';
 import { AuthService } from '@core/services/auth.service';
 import { PerfilService } from '@core/services/perfil.service';
 import { aApiError } from '@core/util/api-error';
@@ -89,6 +90,7 @@ const PASOS: readonly InfoPaso[] = [
 export class OnboardingComponent {
   private readonly perfil = inject(PerfilService);
   private readonly auth = inject(AuthService);
+  private readonly salida = inject(CerrarSesionService);
   private readonly injector = inject(Injector);
 
   protected readonly form = crearFormularioPerfil();
@@ -140,7 +142,7 @@ export class OnboardingComponent {
   }
 
   protected cerrarSesion(): void {
-    void this.auth.logout();
+    void this.salida.cerrarSesion();
   }
 
   private async enviar(): Promise<void> {

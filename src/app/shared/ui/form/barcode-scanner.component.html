@@ -1,11 +1,40 @@
 <div class="camara">
   <video #video autoplay muted playsinline aria-label="Vista de la cámara para escanear códigos de barras"></video>
-  <div class="guia" aria-hidden="true"><span></span></div>
-  <p>Coloca el código de barras dentro del marco.</p>
+
+  <!-- Marco de escaneo: esquinas verdes, línea que barre y el resto de la imagen oscurecido. -->
+  <div class="marco" aria-hidden="true">
+    <span class="esquina esquina--1"></span>
+    <span class="esquina esquina--2"></span>
+    <span class="esquina esquina--3"></span>
+    <span class="esquina esquina--4"></span>
+    <span class="linea"></span>
+  </div>
+
+  <p class="instruccion">
+    <svg lucideIcon="scan-barcode" [size]="16" aria-hidden="true"></svg>
+    Coloca el código de barras dentro del marco.
+  </p>
+
+  @if (!iniciada()) {
+    <div class="arrancando" role="status">
+      <span class="arrancando-icono" aria-hidden="true"><svg lucideIcon="camera" [size]="22"></svg></span>
+      Activando la cámara…
+    </div>
+  }
+
   @if (conLinterna()) {
-    <button nsButton type="button" variant="secondary" [attr.aria-pressed]="linterna()" (click)="alternarLinterna()">
+    <button
+      nsButton
+      type="button"
+      variant="secondary"
+      size="sm"
+      icon="zap"
+      class="linterna"
+      [attr.aria-pressed]="linterna()"
+      (click)="alternarLinterna()"
+    >
       {{ linterna() ? 'Apagar linterna' : 'Encender linterna' }}
     </button>
   }
-  <span role="status">{{ avisoLinterna() }}</span>
+  <span class="aviso" role="status">{{ avisoLinterna() }}</span>
 </div>

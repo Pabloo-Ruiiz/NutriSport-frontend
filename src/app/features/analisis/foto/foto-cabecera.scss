@@ -1,0 +1,194 @@
+// Registro con foto: cabecera de marca (isotipo de marca de agua) y los tres pasos, que explican
+// cómo funciona y marcan el progreso. Solo tokens --ns-*.
+// Los pasos van debajo del título, a todo el ancho y con el mismo contenido en todas las pantallas
+// (número, título y descripción): en ordenador, una fila de tres con flechas entre ellos; en
+// móvil, uno debajo de otro.
+@use 'abstracts/breakpoints' as bp;
+
+.ns-foto__hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
+    padding: var(--ns-space-6) var(--ns-space-8);
+  }
+}
+
+.ns-foto__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -40px;
+  width: 260px;
+  opacity: 0.07;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(md) {
+    top: -30px;
+    right: 4%;
+    transform: rotate(-8deg);
+  }
+}
+
+.ns-foto__overline {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-foto__hero-titulo {
+  margin: var(--ns-space-1) 0 0;
+  font: 800 1.375rem/1.875rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+}
+
+.ns-foto__hero-sub {
+  max-width: 640px;
+  margin: var(--ns-space-2) 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+
+  @include bp.up(md) {
+    font-size: 0.9375rem;
+  }
+}
+
+/* ---------- Pasos ---------- */
+
+.ns-foto__pasos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ns-space-8);
+  }
+}
+
+.ns-foto__paso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.5);
+  color: var(--ns-text-tertiary);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-4);
+  }
+
+  // Flecha hacia el siguiente paso, en el hueco entre tarjetas.
+  @include bp.up(md) {
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: calc(-1 * var(--ns-space-8) / 2 - 5px);
+      width: 10px;
+      height: 10px;
+      border-top: 2px solid var(--ns-brand-border);
+      border-right: 2px solid var(--ns-brand-border);
+      transform: translateY(-50%) rotate(45deg);
+    }
+  }
+}
+
+.ns-foto__paso-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+
+  @include bp.up(md) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.ns-foto__paso-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-foto__paso-numero {
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-foto__paso-titulo {
+  color: var(--ns-text-secondary);
+  font: 700 0.9375rem/1.375rem var(--ns-font-display);
+}
+
+.ns-foto__paso-texto {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-foto__paso--actual {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text-secondary);
+
+  .ns-foto__paso-icono {
+    background: var(--ns-action-primary);
+    color: var(--ns-text-inverse);
+  }
+
+  .ns-foto__paso-numero {
+    color: var(--ns-brand);
+  }
+
+  .ns-foto__paso-titulo {
+    color: var(--ns-text);
+  }
+}
+
+.ns-foto__paso--hecho {
+  color: var(--ns-text-secondary);
+
+  .ns-foto__paso-icono {
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  .ns-foto__paso-numero {
+    color: var(--ns-brand);
+  }
+}

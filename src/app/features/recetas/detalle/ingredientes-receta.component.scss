@@ -1,139 +1,304 @@
+// Ingredientes de la receta: selector de raciones y lista para ir marcando al cocinar. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-4);
+  gap: var(--ns-space-3);
 }
 
-.cabecera {
+.ns-ing__cabecera {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--ns-space-3);
-
-  p {
-    margin: 2px 0 0;
-  }
 }
 
-.raciones {
+.ns-ing__titulos {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.ns-ing__titulo {
   display: flex;
   align-items: center;
   gap: var(--ns-space-2);
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
 
-  ns-quantity-input {
-    width: 9rem;
+.ns-ing__icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-ing__contador {
+  padding: 1px 8px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.75rem/1.125rem var(--ns-font-body);
+}
+
+.ns-ing__ayuda {
+  margin: 4px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+// Selector de raciones: barra a lo ancho con «Para 4 raciones» y − / + redondos.
+.ns-ing__raciones {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-2) var(--ns-space-3);
+  padding: var(--ns-space-2) var(--ns-space-2) var(--ns-space-2) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+
+  ::ng-deep .ns-quantity__boton {
+    border-color: var(--ns-brand-border);
+    border-radius: 50%;
+    color: var(--ns-brand);
+  }
+
+  ::ng-deep .ns-quantity__input {
+    width: 56px;
+    min-width: 0;
+    font-weight: 800;
   }
 }
 
-.tabla-scroll {
-  overflow-x: auto;
-  margin-inline: calc(-1 * var(--ns-space-5));
+.ns-ing__raciones-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  strong {
+    color: var(--ns-text);
+  }
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
+.ns-ing__progreso {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-brand);
+  font: 700 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+.ns-ing__barra {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-brand);
+    transition: width var(--ns-duration-base) var(--ns-ease-out);
+  }
+}
+
+/* ---------- Lista ---------- */
+
+.ns-ing__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.4);
+  list-style: none;
   transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+}
 
-  &--actualizando {
-    opacity: 0.6;
+.ns-ing__lista--actualizando {
+  opacity: 0.5;
+}
+
+// Filas separadas por una línea fina; cantidad alineada a la derecha.
+.ns-ing__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-height: 56px;
+  padding: var(--ns-space-2) var(--ns-space-4);
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  & + & {
+    border-top: 1px solid var(--ns-border-tinted);
   }
 
-  th {
-    padding: var(--ns-space-2) var(--ns-space-3);
-    background: var(--ns-surface-muted);
-    color: var(--ns-text-secondary);
-    font-weight: 500;
-    font-size: 0.8125rem;
-    text-align: start;
-    white-space: nowrap;
+  &:hover {
+    background: var(--ns-surface-tile);
   }
 
-  td {
-    padding: var(--ns-space-3);
-    border-top: 1px solid var(--ns-border);
-    vertical-align: middle;
+  &.tachado {
+    background: var(--ns-brand-bg);
+
+    .nombre {
+      color: var(--ns-text-tertiary);
+      text-decoration: line-through;
+      text-decoration-color: var(--ns-brand);
+    }
+
+    .ns-ing__gramos {
+      color: var(--ns-brand);
+    }
   }
 
-  th:first-child,
-  td:first-child {
-    padding-inline-start: var(--ns-space-5);
+  &.sin-datos .ns-ing__gramos {
+    color: var(--ns-text-tertiary);
   }
 
-  th:last-child,
-  td:last-child {
-    padding-inline-end: var(--ns-space-5);
+  // Casilla redonda y verde.
+  ::ng-deep .ns-checkbox__nativo {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
   }
 
-  .num {
-    text-align: end;
-    white-space: nowrap;
+  ::ng-deep .ns-checkbox__caja {
+    width: 22px;
+    height: 22px;
   }
 
-  .check {
-    width: 1px;
+  ::ng-deep .ns-checkbox__check {
+    inset: 4px;
   }
 }
 
-.sin-datos td {
-  background: var(--ns-warning-bg);
+.ns-ing__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .nombre {
-  display: block;
-  font-weight: 500;
+  color: var(--ns-text);
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+  overflow-wrap: anywhere;
 }
 
 .original {
-  display: block;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
-.tachado {
-  .nombre,
-  .original {
+.ns-ing__cantidades {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 72px;
+  max-width: 45%;
+  text-align: right;
+}
+
+.ns-ing__gramos {
+  color: var(--ns-text);
+  font: 800 1rem/1.25rem var(--ns-font-display);
+
+  small {
     color: var(--ns-text-tertiary);
-    text-decoration: line-through;
+    font: 600 0.75rem/1 var(--ns-font-body);
   }
 }
 
+.ns-ing__medida {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+// Estado de la conversión: punto de color (el texto completo, en la leyenda y para lectores de pantalla).
 .conversion {
-  font-weight: 600;
-  font-size: 0.8125rem;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ns-text-tertiary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
 
-  &--EXACTA {
-    color: var(--ns-success);
-  }
-
-  &--ESTIMADA {
-    color: var(--ns-warning);
-  }
-
-  &--DESPRECIABLE {
-    color: var(--ns-text-secondary);
-  }
-
-  &--SIN_DATOS {
-    color: var(--ns-error);
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ns-text-tertiary);
   }
 }
 
+.ns-ing__medida .conversion {
+  font-size: 0;
+
+  &::before {
+    font-size: initial;
+  }
+
+  .ns-sr-only {
+    font-size: initial;
+  }
+}
+
+.conversion--EXACTA::before {
+  background: var(--ns-brand);
+}
+
+.conversion--ESTIMADA::before {
+  background: var(--ns-warning);
+}
+
+.conversion--SIN_DATOS::before {
+  background: var(--ns-error);
+}
+
+.ns-ing__leyenda,
 .nota {
   display: flex;
-  align-items: flex-start;
-  gap: var(--ns-space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--ns-space-2);
   margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
 
   svg {
     flex-shrink: 0;
-    margin-top: 1px;
+    color: var(--ns-brand);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tabla {
+@include m.reduced-motion {
+  .ns-ing__barra span,
+  .ns-ing__lista {
     transition: none;
   }
 }

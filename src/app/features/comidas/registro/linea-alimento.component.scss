@@ -1,4 +1,5 @@
-// Línea de la comida en construcción. Solo tokens --ns-*.
+// Línea de la comida en construcción: tarjeta con nombre, kcal, quitar y controles de cantidad.
+// Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
 @use 'abstracts/mixins' as m;
 
@@ -9,19 +10,31 @@
 .ns-linea {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-2);
-  padding: var(--ns-space-3) 0;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--ns-brand-border);
+  }
 }
 
-.ns-linea--error {
-  padding-left: var(--ns-space-3);
-  border-left: 3px solid var(--ns-error);
+// Con error: borde rojo (y el mensaje con icono debajo; no depende solo del color).
+.ns-linea--error,
+.ns-linea--error:hover,
+.ns-linea--error:focus-within {
+  border-color: var(--ns-error-border);
+  background: linear-gradient(180deg, var(--ns-error-bg), rgba(249, 112, 102, 0) 80%);
 }
 
 .ns-linea__cabecera {
   display: flex;
   align-items: flex-start;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-2);
 }
 
 .ns-linea__nombre {
@@ -30,19 +43,22 @@
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font: 700 0.875rem/1.25rem var(--ns-font-display);
 }
 
 .ns-linea__marca {
-  color: var(--ns-text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 400;
+  color: var(--ns-text-tertiary);
+  font: 500 0.75rem/1rem var(--ns-font-body);
 }
 
 .ns-linea__kcal {
   flex-shrink: 0;
-  padding-top: 2px;
-  font-weight: 600;
+  padding: 2px var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 700 0.75rem/1.125rem var(--ns-font-body);
 }
 
 .ns-linea__quitar {
@@ -51,15 +67,18 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: -4px -6px 0 0;
+  width: 28px;
+  height: 28px;
+  margin: -2px -4px 0 0;
   padding: 0;
   border: 0;
-  border-radius: var(--ns-radius-md);
+  border-radius: 50%;
   background: transparent;
-  color: var(--ns-text-secondary);
+  color: var(--ns-text-tertiary);
   cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover {
     background: var(--ns-error-bg);
@@ -71,7 +90,7 @@
     &::after {
       content: '';
       position: absolute;
-      inset: -6px;
+      inset: -8px;
     }
   }
 
@@ -85,16 +104,47 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ns-space-2);
+
+  // Cantidad: botones − y + redondos y verdes (44 px en móvil, 36 px en ordenador).
+  ::ng-deep .ns-quantity__boton {
+    border-color: var(--ns-brand-border);
+    border-radius: 50%;
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+
+    @include bp.up(md) {
+      width: 36px;
+      height: 36px;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--ns-brand);
+      background: var(--ns-brand-bg);
+    }
+  }
+
+  ::ng-deep .ns-quantity__input,
+  ::ng-deep .ns-select__nativo {
+    border-color: var(--ns-border-tinted);
+    background: rgba(5, 13, 10, 0.6);
+    font-weight: 700;
+
+    @include bp.up(md) {
+      height: 36px;
+      min-height: 36px;
+    }
+  }
 }
 
 .ns-linea__unidad {
   width: auto;
-  min-width: 120px;
+  min-width: 110px;
 }
 
 .ns-linea__gramos {
-  color: var(--ns-text-secondary);
-  font-size: 0.8125rem;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .ns-linea__error {
@@ -103,7 +153,7 @@
   gap: var(--ns-space-1);
   margin: 0;
   color: var(--ns-error);
-  font: 500 0.75rem/1rem var(--ns-font-body);
+  font: 600 0.75rem/1rem var(--ns-font-body);
 
   svg {
     flex-shrink: 0;

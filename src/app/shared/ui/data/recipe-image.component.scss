@@ -1,0 +1,181 @@
+// Imagen de receta: foto o portada ilustrada (plato con el ingrediente principal y el color de su
+// grupo sobre la superficie verdosa de marca). Llena su contenedor. Solo tokens --ns-*.
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ns-ri__foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:host {
+  position: relative;
+}
+
+// Autoría de la foto del banco de fotos (Pexels pide enlazar a Pexels y al fotógrafo).
+.ns-ri__credito {
+  position: absolute;
+  z-index: 2;
+  right: var(--ns-space-2);
+  bottom: var(--ns-space-2);
+  max-width: calc(100% - 16px);
+  margin: 0;
+  overflow: hidden;
+  padding: 2px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.72);
+  color: rgba(255, 255, 255, 0.85);
+  font: 500 0.6875rem/1rem var(--ns-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a {
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.ns-ri__portada {
+  --ns-ri-acento: var(--ns-brand);
+  --ns-ri-fondo: rgba(50, 213, 131, 0.16);
+
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  background:
+    radial-gradient(70% 90% at 50% 55%, var(--ns-ri-fondo), transparent 70%),
+    radial-gradient(60% 60% at 100% 0%, rgba(50, 213, 131, 0.12), transparent 70%),
+    linear-gradient(160deg, var(--ns-leaf-ink-raised), var(--ns-carbon));
+}
+
+// Color del grupo del ingrediente principal (los de datos del sistema).
+.ns-ri__portada--proteina {
+  --ns-ri-acento: var(--ns-data-protein);
+  --ns-ri-fondo: rgba(132, 173, 255, 0.18);
+}
+
+.ns-ri__portada--hidratos {
+  --ns-ri-acento: var(--ns-data-carbs);
+  --ns-ri-fondo: rgba(253, 176, 34, 0.16);
+}
+
+.ns-ri__portada--verdura {
+  --ns-ri-acento: var(--ns-brand);
+  --ns-ri-fondo: rgba(50, 213, 131, 0.2);
+}
+
+.ns-ri__portada--lacteo {
+  --ns-ri-acento: var(--ns-data-activity);
+  --ns-ri-fondo: rgba(34, 204, 238, 0.16);
+}
+
+.ns-ri__portada--fruta {
+  --ns-ri-acento: var(--ns-data-fat);
+  --ns-ri-fondo: rgba(243, 139, 181, 0.16);
+}
+
+// Patrón de puntos muy tenue (la "mesa"), girado según la variante.
+.ns-ri__patron {
+  position: absolute;
+  inset: -50%;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.4px);
+  background-size: 18px 18px;
+  transform: rotate(var(--ns-ri-giro, 12deg));
+  pointer-events: none;
+}
+
+.ns-ri__portada--v1 {
+  --ns-ri-giro: -18deg;
+}
+
+.ns-ri__portada--v2 {
+  --ns-ri-giro: 30deg;
+}
+
+.ns-ri__portada--v3 {
+  --ns-ri-giro: -6deg;
+}
+
+// El plato: aro exterior, fondo y el ingrediente principal en el color del grupo.
+.ns-ri__plato {
+  position: relative;
+  display: grid;
+  width: 46%;
+  max-width: 132px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--ns-ri-acento) 45%, transparent);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.1), transparent 60%),
+    color-mix(in srgb, var(--ns-ri-acento) 14%, var(--ns-carbon-raised));
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--ns-ri-acento) 10%, transparent),
+    inset 0 0 0 6px rgba(5, 13, 10, 0.35);
+  color: var(--ns-ri-acento);
+}
+
+// Ingredientes secundarios alrededor del plato (posición según la variante).
+.ns-ri__extra {
+  position: absolute;
+  display: grid;
+  width: 13%;
+  min-width: 34px;
+  max-width: 46px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.55);
+  color: var(--ns-text);
+}
+
+.ns-ri__extra--0 {
+  top: 16%;
+  left: 18%;
+}
+
+.ns-ri__extra--1 {
+  right: 17%;
+  bottom: 16%;
+}
+
+.ns-ri__portada--v1,
+.ns-ri__portada--v3 {
+  .ns-ri__extra--0 {
+    top: 18%;
+    right: 18%;
+    left: auto;
+  }
+
+  .ns-ri__extra--1 {
+    right: auto;
+    bottom: 18%;
+    left: 17%;
+  }
+}
+
+// Miniatura: solo el ingrediente principal, sin plato ni patrón.
+.ns-ri__portada--mini {
+  .ns-ri__patron {
+    display: none;
+  }
+
+  .ns-ri__plato {
+    width: 100%;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}

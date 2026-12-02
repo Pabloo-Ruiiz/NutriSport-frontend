@@ -1,5 +1,7 @@
-// Formulario de alimento propio. Solo tokens --ns-*.
-@use 'abstracts/breakpoints' as bp;
+// Formulario de alimento propio (DESIGN.md «Mis alimentos» › «Formulario»). Bloques diferenciados
+// sobre superficie verdosa; la disposición depende del ancho del formulario (container queries),
+// así funciona igual en el diálogo de 960 px, en un drawer de 560 px y en móvil. Los valores
+// nutricionales están en alimento-form-nutricion.scss; alérgenos y dietas, en alimento-form-opciones.scss. Solo tokens --ns-*.
 @use 'abstracts/mixins' as m;
 
 :host {
@@ -7,56 +9,185 @@
 }
 
 .ns-af {
+  container: ns-af / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-4);
 }
 
-.ns-af__grupo {
+.ns-af__leyenda-obligatorio {
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font: 500 0.75rem/1rem var(--ns-font-body);
+}
+
+.ns-af__asterisco,
+.ns-af ::ng-deep .ns-form-field__obligatorio {
+  color: var(--ns-brand);
+  font-weight: 700;
+}
+
+/* ---------- Rejilla de bloques ---------- */
+
+.ns-af__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+
+  @container ns-af (min-width: 720px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.ns-af__bloque--ancho {
+  grid-column: 1 / -1;
+}
+
+.ns-af__columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+}
+
+.ns-af__bloque {
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-4);
   min-width: 0;
   margin: 0;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+
+  @container ns-af (min-width: 560px) {
+    padding: var(--ns-space-5);
+  }
+}
+
+// Leyenda del fieldset: icono + título en una fila (la leyenda sigue siendo el nombre del grupo).
+.ns-af__cabecera,
+.ns-af__leyenda {
+  display: flex;
+  float: left; // saca la leyenda del borde del fieldset para que se comporte como un bloque más
+  align-items: center;
+  gap: var(--ns-space-3);
+  width: 100%;
+  margin: 0 0 calc(var(--ns-space-1) * -1);
   padding: 0;
-  border: 0;
+  color: var(--ns-text);
+
+  + * {
+    clear: both;
+  }
 }
 
 .ns-af__leyenda {
-  margin-bottom: var(--ns-space-1);
-  padding: 0;
-  font: 600 0.9375rem/1.375rem var(--ns-font-body);
+  font: 700 0.9375rem/1.375rem var(--ns-font-display);
+}
+
+.ns-af__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-af__titulo {
+  flex: 1;
+  min-width: 0;
+  font: 700 1rem/1.375rem var(--ns-font-display);
+  letter-spacing: -0.01em;
 }
 
 .ns-af__ayuda {
   margin: 0;
   color: var(--ns-text-secondary);
   font-size: 0.8125rem;
+  line-height: 1.25rem;
 }
+
+.ns-af__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-text-tertiary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+}
+
+/* ---------- Filas de campos ---------- */
 
 .ns-af__fila {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ns-space-4);
+}
 
-  @include bp.down(sm) {
-    grid-template-columns: minmax(0, 1fr);
+.ns-af__fila--2 {
+  @container ns-af (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+// Nombre a lo ancho; marca, categoría, preparación y unidad debajo.
+.ns-af__fila--general {
+  @container ns-af (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .ns-af__nombre {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container ns-af (min-width: 720px) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    .ns-af__nombre {
+      grid-column: span 4;
+    }
+
+    > * {
+      grid-column: span 2;
+    }
+  }
+}
+
+.ns-af__unidad ::ng-deep ns-segmented {
+  display: flex;
+  width: 100%;
+}
+
+/* ---------- Porciones ---------- */
+
 .ns-af__porcion {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: end;
   gap: var(--ns-space-3);
-  padding-bottom: var(--ns-space-3);
-  border-bottom: 1px solid var(--ns-border);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
 
-  @include bp.down(sm) {
-    grid-template-columns: minmax(0, 1fr) 44px;
+  > :nth-child(2) {
+    grid-row: 2;
+  }
+
+  @container ns-af (min-width: 480px) and (max-width: 719.98px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
 
     > :nth-child(2) {
-      grid-row: 2;
+      grid-row: auto;
     }
   }
 }
@@ -68,15 +199,47 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: var(--ns-radius-md);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
   background: transparent;
   color: var(--ns-text-secondary);
   cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
 
   &:hover {
+    border-color: var(--ns-error-border);
     background: var(--ns-error-bg);
     color: var(--ns-error);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-af__anadir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-height: 48px;
+  padding: 0 var(--ns-space-4);
+  border: 1px dashed var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: transparent;
+  color: var(--ns-brand);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-style: solid;
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
   }
 
   &:focus-visible {

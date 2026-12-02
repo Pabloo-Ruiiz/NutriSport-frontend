@@ -99,12 +99,13 @@ export class PlanificadorEditor {
    * Alternativas de una comida: en escritorio, un panel anclado a la comida (a su derecha o, si no
    * cabe, a su izquierda: no tapa la columna del día); en móvil, un bottom sheet.
    */
-  async abrirAlternativas(comida: ComidaPlanificadaResponse, origen: HTMLElement): Promise<void> {
+  async abrirAlternativas(comida: ComidaPlanificadaResponse, origen: HTMLElement | null): Promise<void> {
     this.cerrarAlternativas();
     // Import dinámico: el panel inyecta este servicio (así no hay un ciclo de imports).
     const { AlternativasPanelComponent } = await import('./componentes/alternativas-panel.component');
 
-    if (this.layout.esMovil()) {
+    // Sin elemento de origen (p. ej. desde el detalle de la comida), también como diálogo.
+    if (this.layout.esMovil() || !origen) {
       let ref: { close(): void } | null = null;
       const data: AlternativasData = { comida, cerrar: () => ref?.close() };
       ref = this.dialogos.open(AlternativasPanelComponent, {
@@ -208,6 +209,27 @@ export class PlanificadorEditor {
     );
   }
 
+  /** PUT { raciones }: el servidor devuelve el menú con los nutrientes recalculados. */
+  cambiarRaciones(comida: ComidaPlanificadaResponse, raciones: number): Promise<boolean> {
+    if (raciones === comida.raciones) return Promise.resolve(false);
+    return this.aplicar(
+      (id) => this.menusService.cambiarComida(id, comida.id, { raciones }),
+      'No se han podido cambiar las raciones',
+      { exito: 'Raciones actualizadas' },
+    );
+  }
+
+  /** «Quitar» con confirmación: se pierde la comida planificada (el historial no cambia). */
+  async confirmarQuitar(comida: ComidaPlanificadaResponse): Promise<boolean> {
+    const confirmado = await this.confirmacion.confirmar({
+      titulo: '¿Quitar esta comida del menú?',
+      mensaje: `Se quitará «${comida.receta.nombre}» y se actualizarán los totales del día.`,
+      textoConfirmar: 'Quitar comida',
+      peligro: true,
+    });
+    return confirmado ? this.quitar(comida) : false;
+  }
+
   /** DELETE: responde 204, así que se vuelve a pedir el menú. */
   quitar(comida: ComidaPlanificadaResponse): Promise<boolean> {
     return this.aplicar(
@@ -309,14 +331,61 @@ export class PlanificadorEditor {
     if (destino) await this.mover(comida, destino);
   }
 
+  /**
+   * Detalle de una comida planificada (receta, ingredientes, preparación, nutrientes, raciones y
+   * acciones). Lleva el inyector de la pantalla para usar este servicio y el store.
+   */
+  async abrirDetalle(comida: ComidaPlanificadaResponse): Promise<void> {
+    this.cerrarAlternativas();
+    // Import dinámico: el diálogo inyecta este servicio (así no hay un ciclo de imports).
+    const { ComidaPlanDialogComponent } = await import('./dialogos/comida-plan-dialog.component');
+    this.dialogos.open(ComidaPlanDialogComponent, {
+      titulo: comida.receta.nombre,
+      size: 'lg',
+      data: { comidaId: comida.id, inicial: comida },
+      injector: this.injector,
+    });
+  }
+
   // ---- Menú
+
+  /** POST regenerar ?comidaId, tras confirmar: busca otra receta para esa comida. */
+  async regenerarComida(comida: ComidaPlanificadaResponse): Promise<boolean> {
+    if (comida.consumida || this.ocupado()) return false;
+    const confirmado = await this.confirmacion.confirmar({
+      titulo: '¿Cambiar esta comida por otra?',
+      mensaje: `Se sustituirá «${comida.receta.nombre}» por otra receta que encaje con tu objetivo y tus preferencias.`,
+      textoConfirmar: 'Regenerar comida',
+    });
+    if (!confirmado) return false;
+    return this.aplicar(
+      (id) => this.menusService.regenerar(id, { comidaId: comida.id }),
+      'No se ha podido regenerar la comida',
+      { exito: 'Comida regenerada' },
+    );
+  }
+
+  /** POST regenerar ?fecha, tras confirmar: solo ese día (se conservan bloqueadas y consumidas). */
+  async regenerarDia(fecha: string, etiqueta: string): Promise<boolean> {
+    if (!this.store.menu() || this.ocupado()) return false;
+    const confirmado = await this.confirmacion.confirmar({
+      titulo: `¿Regenerar el ${etiqueta}?`,
+      mensaje: 'Se volverán a elegir las comidas de ese día. Se mantendrán las bloqueadas y las ya consumidas.',
+      textoConfirmar: 'Regenerar día',
+    });
+    if (!confirmado) return false;
+    return this.aplicar((id) => this.menusService.regenerar(id, { fecha }), 'No se ha podido regenerar el día', {
+      exito: 'Día regenerado',
+    });
+  }
 
   /** POST regenerar, tras confirmar: se conservan las comidas bloqueadas y las ya consumidas. */
   async regenerar(): Promise<boolean> {
     if (!this.store.menu() || this.ocupado()) return false;
     const confirmado = await this.confirmacion.confirmar({
       titulo: '¿Regenerar el menú?',
-      mensaje: 'Se volverán a elegir las comidas. Se mantendrán las comidas bloqueadas y las ya consumidas.',
+      mensaje:
+        'Se volverán a elegir las comidas de toda la semana. Se mantendrán las comidas bloqueadas y las ya consumidas.',
       textoConfirmar: 'Regenerar',
     });
     if (!confirmado) return false;

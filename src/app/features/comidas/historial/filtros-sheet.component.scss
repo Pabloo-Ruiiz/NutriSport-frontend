@@ -1,0 +1,253 @@
+// Panel «Filtros» del historial: estructura propia (cabecera y pie fijos, cuerpo con scroll) sobre
+// el panel de NsDialogService. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  // El host recibe el alto máximo del panel (vendors/_cdk-overlay.scss); la sección lo llena.
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ns-fp {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-2xl);
+  // Superficie oscura con matiz verde y un halo en la esquina (no negro plano).
+  background:
+    radial-gradient(80% 50% at 100% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, var(--ns-leaf-ink-raised), var(--ns-carbon-raised));
+  color: var(--ns-text);
+  animation: ns-fp-entrada var(--ns-duration-base) var(--ns-ease-out);
+}
+
+.ns-fp--sheet {
+  border-bottom: 0;
+  border-radius: var(--ns-radius-2xl) var(--ns-radius-2xl) 0 0;
+  animation-name: ns-fp-sheet;
+  animation-duration: var(--ns-duration-slow);
+}
+
+// Isotipo de fondo, grande y muy tenue, detrás del contenido.
+.ns-fp__marca-agua {
+  position: absolute;
+  z-index: -1;
+  right: -60px;
+  bottom: 40px;
+  width: 320px;
+  height: auto;
+  opacity: 0.045;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-fp__asa {
+  align-self: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 4px;
+  margin-top: var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-border);
+}
+
+/* ---------- Cabecera (fija) ---------- */
+
+.ns-fp__cabecera {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-5) var(--ns-space-6) var(--ns-space-4);
+  border-bottom: 1px solid var(--ns-border-tinted);
+
+  .ns-fp--sheet & {
+    padding: var(--ns-space-3) var(--ns-space-4);
+  }
+}
+
+.ns-fp__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-fp__titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.ns-fp__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+
+  @include bp.up(md) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+.ns-fp__contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  font: 800 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-fp__subtitulo {
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+// Cerrar: 44 px de área táctil, borde fino; en hover, verde.
+.ns-fp__cerrar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.6);
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+/* ---------- Cuerpo (con scroll) ---------- */
+
+.ns-fp__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ns-space-5) var(--ns-space-6);
+  // Barra de scroll fina y verdosa.
+  scrollbar-color: var(--ns-brand-border) transparent;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-brand-border) padding-box;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .ns-fp--sheet & {
+    padding: var(--ns-space-4);
+  }
+}
+
+/* ---------- Pie (fijo) ---------- */
+
+.ns-fp__pie {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4) var(--ns-space-6);
+  border-top: 1px solid var(--ns-border-tinted);
+  background: rgba(5, 13, 10, 0.7);
+  backdrop-filter: var(--ns-blur);
+
+  .ns-fp--sheet & {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: var(--ns-space-2);
+    padding: var(--ns-space-3) var(--ns-space-4) calc(var(--ns-space-3) + env(safe-area-inset-bottom));
+  }
+
+  // Botones del pie, con 48 px de alto en el bottom sheet.
+  .ns-fp--sheet & > button {
+    min-height: 48px;
+  }
+}
+
+.ns-fp__aviso {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  // En el bottom sheet solo se ve si hay un error, en su propia fila.
+  .ns-fp--sheet & {
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  .ns-fp--sheet &.ns-fp__aviso--error {
+    display: flex;
+  }
+}
+
+.ns-fp__aviso--error {
+  color: var(--ns-error);
+}
+
+@keyframes ns-fp-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes ns-fp-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-fp {
+    animation: none;
+  }
+}

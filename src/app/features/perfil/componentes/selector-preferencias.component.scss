@@ -19,7 +19,7 @@
   gap: var(--ns-space-4);
   min-width: 0;
   padding: var(--ns-space-5);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
   background: var(--ns-surface);
   transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
@@ -46,9 +46,9 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-md);
-  background: var(--ns-surface-sunken);
+  background: rgba(50, 213, 131, 0.06);
   color: var(--ns-text-secondary);
 }
 
@@ -82,7 +82,7 @@
 .ns-preferencias__cuenta {
   flex-shrink: 0;
   padding: 2px var(--ns-space-2);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-full);
   color: var(--ns-text-tertiary);
   font: 600 0.75rem/1rem var(--ns-font-body);
@@ -102,7 +102,7 @@
   margin: 0;
   padding: var(--ns-space-2) var(--ns-space-3);
   border-radius: var(--ns-radius-md);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
   color: var(--ns-text-tertiary);
   font-size: 0.75rem;
   line-height: 1rem;
@@ -133,9 +133,9 @@
   gap: var(--ns-space-3);
   min-height: 64px;
   padding: var(--ns-space-3) var(--ns-space-8) var(--ns-space-3) var(--ns-space-3);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
   color: var(--ns-text);
   font: inherit;
   text-align: left;
@@ -146,7 +146,7 @@
 
   &:hover:not(:has(input:disabled)):not(:disabled) {
     border-color: var(--ns-brand-border);
-    background: var(--ns-surface-sunken);
+    background: rgba(50, 213, 131, 0.06);
   }
 
   &:has(input:checked) {
@@ -242,9 +242,9 @@
   flex-direction: column;
   gap: var(--ns-space-3);
   padding: var(--ns-space-4);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
 }
 
 .ns-otras__titulo {
@@ -287,7 +287,7 @@
   justify-content: space-between;
   gap: var(--ns-space-2) var(--ns-space-4);
   padding: var(--ns-space-2) var(--ns-space-3);
-  border: 1px solid var(--ns-border);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-md);
 }
 
@@ -316,7 +316,7 @@
   padding: 0 var(--ns-space-1) 0 var(--ns-space-3);
   border: 1px solid var(--ns-border-strong);
   border-radius: var(--ns-radius-full);
-  background: var(--ns-surface-muted);
+  background: rgba(9, 34, 23, 0.55);
   font-size: 0.8125rem;
   font-weight: 500;
 }

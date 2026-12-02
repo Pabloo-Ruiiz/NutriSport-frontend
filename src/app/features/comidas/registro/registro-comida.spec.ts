@@ -160,14 +160,35 @@ async function anadirArroz(): Promise<void> {
 }
 
 describe('RegistroComidaComponent', () => {
+  it('el tipo de comida se cambia con las casillas (y con las flechas)', async () => {
+    await harness.navigateByUrl('/comidas/nueva?tipoComida=DESAYUNO');
+    await esperar();
+    const casilla = (texto: string) =>
+      [...raiz().querySelectorAll<HTMLButtonElement>('app-datos-comida [role=radio]')].find(
+        (b) => b.textContent?.trim() === texto,
+      )!;
+    casilla('Cena').click();
+    await esperar();
+    expect(casilla('Cena').getAttribute('aria-checked')).toBe('true');
+    expect(casilla('Desayuno').getAttribute('aria-checked')).toBe('false');
+    expect(raiz().querySelector('a[href^="/comidas/foto"]')?.getAttribute('href')).toContain('tipoComida=CENA');
+
+    casilla('Cena').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await esperar();
+    expect(raiz().querySelector('app-datos-comida [role=radio][aria-checked=true]')!.textContent?.trim()).not.toBe(
+      'Cena',
+    );
+  });
+
   it('aplica tipoComida y fecha de la URL y empieza vacía', async () => {
     const ayer = sumarDias(hoyLocal(), -1);
     await harness.navigateByUrl(`/comidas/nueva?tipoComida=CENA&fecha=${ayer}`);
     await esperar(); // ngModel escribe el valor en una microtarea
     expect(raiz().querySelector<HTMLInputElement>('input[type=date]')!.value).toBe(ayer);
-    expect(raiz().querySelector<HTMLSelectElement>('ns-select select')!.selectedOptions[0].textContent?.trim()).toBe(
-      'Cena',
-    );
+    // El tipo es un grupo de radio: la casilla de "Cena" es la marcada (y la única tabulable).
+    const marcada = raiz().querySelector<HTMLButtonElement>('app-datos-comida [role=radio][aria-checked=true]')!;
+    expect(marcada.textContent?.trim()).toBe('Cena');
+    expect(marcada.tabIndex).toBe(0);
     expect(raiz().textContent).toContain('Busca un alimento para empezar');
     expect(raiz().querySelector('a[href^="/comidas/foto"]')?.getAttribute('href')).toContain('tipoComida=CENA');
     expect(componente().tieneCambiosSinGuardar()).toBe(false);

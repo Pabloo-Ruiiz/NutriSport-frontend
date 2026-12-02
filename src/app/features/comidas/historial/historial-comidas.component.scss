@@ -1,91 +1,473 @@
-// Historial de comidas (DESIGN.md §7.9). Solo tokens --ns-*.
+// Historial de comidas (/comidas, DESIGN.md §7.9 y «Comidas» en la identidad vigente). Solo tokens --ns-*.
+//
+// - xs (< 768): una columna; resumen compacto encima de la lista.
+// - md–xl: una columna más ancha; el sello del día a la izquierda de sus comidas.
+// - xl (≥ 1280): lista + columna lateral fija con el resumen del periodo.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
 :host {
+  // Líneas verdosas en toda la página (tarjetas, separadores).
+  --ns-border: var(--ns-border-tinted);
+
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-  max-width: 880px;
-}
+  gap: var(--ns-space-5);
+  max-width: 1200px;
+  margin-inline: auto;
 
-.ns-historial__filtros-movil {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ns-space-3);
-}
-
-.ns-historial__periodo {
-  color: var(--ns-text-secondary);
-  font-size: 0.875rem;
-}
-
-.ns-historial__cargando {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-3);
-}
-
-.ns-historial__resumen {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ns-space-3);
-}
-
-.ns-historial__cifra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--ns-space-1) var(--ns-space-2);
-  margin: var(--ns-space-1) 0 0;
-}
-
-.ns-historial__unidad {
-  color: var(--ns-text-secondary);
-  font-size: 0.8125rem;
-}
-
-.ns-historial__dias {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-6);
-}
-
-.ns-historial__dia {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-3);
-}
-
-.ns-historial__cabecera-dia {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ns-space-3);
-  padding-bottom: var(--ns-space-2);
-  border-bottom: 1px solid var(--ns-border);
-}
-
-.ns-historial__fecha {
-  margin: 0;
-  &::first-letter {
-    text-transform: uppercase;
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
   }
 }
 
-.ns-historial__total {
-  flex-shrink: 0;
-  font-weight: 600;
-}
+/* ---------- Cabecera de marca ---------- */
 
-.ns-historial__comidas {
+.ns-hist__hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6) var(--ns-space-8);
+  }
+}
+
+.ns-hist__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -36px;
+  width: 200px;
+  height: auto;
+  opacity: 0.08;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(md) {
+    right: 18%;
+    width: 300px;
+    opacity: 0.07;
+  }
+}
+
+.ns-hist__hero-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-4);
+}
+
+.ns-hist__hero-texto {
+  min-width: 0;
+}
+
+.ns-hist__overline {
+  margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-hist__titulo {
+  margin: var(--ns-space-1) 0 0;
+  color: var(--ns-text);
+  font: 800 1.375rem/1.875rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+}
+
+.ns-hist__acciones {
+  display: flex;
+  gap: var(--ns-space-2);
+
+  @include bp.down(md) {
+    width: 100%;
+
+    > * {
+      flex: 1;
+    }
+  }
+}
+
+// Botón «Filtros»: secundario; con filtros aplicados, borde y fondo verdes y el número.
+.ns-hist__filtros {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-height: 44px;
+  padding: 0 var(--ns-space-4);
+  border: 1px solid var(--ns-border-ghost);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.55);
+  color: var(--ns-text);
+  font: 700 0.875rem/1.25rem var(--ns-font-body);
+  cursor: pointer;
+  backdrop-filter: var(--ns-blur);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-hist__filtros--activo {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+  box-shadow: inset 0 0 0 1px var(--ns-brand);
+}
+
+.ns-hist__contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  font: 800 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-hist__registrar {
+  min-height: 44px;
+}
+
+// Filtros aplicados: chips que se quitan con un toque.
+.ns-hist__activos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding-top: var(--ns-space-4);
+  border-top: 1px solid var(--ns-border);
+}
+
+.ns-hist__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ns-historial__mas {
+.ns-hist__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-height: 36px;
+  padding: 0 var(--ns-space-2) 0 var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 600 0.8125rem/1rem var(--ns-font-body);
+  cursor: pointer;
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-hist__limpiar {
+  min-height: 36px;
+  padding: 0 var(--ns-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ns-text-link);
+  font: 600 0.8125rem/1rem var(--ns-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+/* ---------- Cuerpo: lista + resumen ---------- */
+
+.ns-hist__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-5);
+
+  @include bp.up(xl) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    gap: var(--ns-space-6);
+  }
+}
+
+// En móvil y tableta el resumen va antes que la lista.
+.ns-hist__lateral {
+  order: -1;
+  min-width: 0;
+
+  @include bp.up(xl) {
+    position: sticky;
+    top: calc(var(--ns-topbar-height) + var(--ns-space-6));
+    order: 0;
+  }
+}
+
+.ns-hist__lista {
   display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-6);
+  min-width: 0;
+}
+
+/* ---------- Día ---------- */
+
+.ns-hist__dia {
+  display: grid;
+  gap: var(--ns-space-3);
+  animation: ns-hist-aparece var(--ns-duration-slow) var(--ns-ease-out) both;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+.ns-hist__dia-cabecera {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ns-space-3);
+}
+
+// Sello de fecha: día de la semana, número y mes. Hoy, en verde.
+.ns-hist__sello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  width: 52px;
+  min-height: 56px;
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+  text-transform: uppercase;
+}
+
+.ns-hist__sello--hoy {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+
+  .ns-hist__sello-semana,
+  .ns-hist__sello-mes {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-hist__sello-semana,
+.ns-hist__sello-mes {
+  color: var(--ns-text-tertiary);
+  font: 700 0.625rem/0.875rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+}
+
+.ns-hist__sello-dia {
+  color: var(--ns-text);
+  font: 800 1.25rem/1.375rem var(--ns-font-display);
+}
+
+.ns-hist__dia-textos {
+  min-width: 0;
+}
+
+.ns-hist__fecha {
+  margin: 0;
+  font: 700 1rem/1.375rem var(--ns-font-display);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.ns-hist__fecha-resto {
+  @include bp.down(md) {
+    @include m.sr-only;
+  }
+}
+
+.ns-hist__dia-macros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--ns-space-3);
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.ns-hist__punto {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: var(--ns-radius-full);
+  vertical-align: middle;
+}
+
+.ns-hist__macro {
+  white-space: nowrap;
+}
+
+.ns-hist__punto--p {
+  background: var(--ns-data-protein);
+}
+
+.ns-hist__punto--hc {
+  background: var(--ns-data-carbs);
+}
+
+.ns-hist__punto--g {
+  background: var(--ns-data-fat);
+}
+
+.ns-hist__dia-total {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: var(--ns-space-1) var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.ns-hist__dia-kcal {
+  color: var(--ns-text);
+  font: 800 1rem/1.375rem var(--ns-font-display);
+}
+
+// Las comidas cuelgan del sello en ordenador (raíl verde); en móvil, a todo el ancho.
+.ns-hist__comidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    position: relative;
+    gap: var(--ns-space-3);
+    margin-left: calc(52px + var(--ns-space-3));
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: calc(-1 * var(--ns-space-3));
+      bottom: 0;
+      left: calc(-26px - var(--ns-space-3));
+      width: 1px;
+      background: linear-gradient(180deg, var(--ns-brand-border), transparent);
+    }
+  }
+}
+
+.ns-hist__esqueleto-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+/* ---------- Paginación y final del historial ---------- */
+
+.ns-hist__mas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding-top: var(--ns-space-2);
+}
+
+.ns-hist__mas-texto {
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.ns-hist__fin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px dashed var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  text-align: start;
+}
+
+.ns-hist__fin-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-hist__fin-titulo,
+.ns-hist__fin-texto {
+  margin: 0;
+}
+
+.ns-hist__fin-titulo {
+  font: 700 0.9375rem/1.25rem var(--ns-font-display);
+}
+
+.ns-hist__fin-texto {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+@keyframes ns-hist-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

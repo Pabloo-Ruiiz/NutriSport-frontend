@@ -1,0 +1,149 @@
+// Ajustes de ns-panel-marca solo para el formulario de entrenamiento (fondo, marca de agua, cabecera,
+// «×», scroll y CTA) y el resumen en vivo de la cabecera. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+/* ---------- Panel (solo en este formulario) ---------- */
+
+.ns-ef-panel {
+  // Verde corporativo oscuro (no negro): halos verdes sobre un degradado verde profundo.
+  border-color: rgba(50, 213, 131, 0.35);
+  background:
+    radial-gradient(70% 45% at 100% 0%, rgba(50, 213, 131, 0.2), rgba(50, 213, 131, 0) 70%),
+    radial-gradient(70% 50% at 0% 100%, rgba(11, 154, 93, 0.22), rgba(11, 154, 93, 0) 70%),
+    linear-gradient(180deg, #12301f 0%, #0d2518 55%, #0a1d13 100%);
+
+  // Isotipo de NutriSport AI de fondo: grande y centrado, visible a través de los bloques
+  // translúcidos, pero tenue para no restar legibilidad.
+  ::ng-deep .ns-pm__marca-agua {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(620px, 80%);
+    opacity: 0.09;
+    transform: translate(-50%, -45%) rotate(-8deg);
+
+    @include bp.down(md) {
+      width: 85%;
+      opacity: 0.08;
+    }
+  }
+
+  ::ng-deep .ns-pm__cabecera {
+    align-items: flex-start;
+    background: linear-gradient(180deg, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0));
+  }
+
+  ::ng-deep .ns-pm__icono {
+    border-color: var(--ns-brand);
+    background: radial-gradient(circle at 30% 25%, rgba(50, 213, 131, 0.35), var(--ns-brand-bg) 70%);
+    box-shadow: 0 6px 18px -10px var(--ns-brand);
+  }
+
+  ::ng-deep .ns-pm__titulo {
+    @include bp.up(md) {
+      font-size: 1.375rem;
+      line-height: 1.875rem;
+    }
+  }
+
+  ::ng-deep .ns-pm__cerrar {
+    width: 40px;
+    height: 40px;
+    border-color: var(--ns-brand-border);
+    background: rgba(12, 42, 28, 0.75);
+
+    svg {
+      transition: transform var(--ns-duration-fast) var(--ns-ease-out);
+    }
+
+    &:hover:not(:disabled) svg {
+      transform: rotate(90deg);
+    }
+  }
+
+  ::ng-deep .ns-pm__cuerpo {
+    padding-block: var(--ns-space-5) var(--ns-space-6);
+    scrollbar-color: rgba(50, 213, 131, 0.35) transparent;
+
+    &::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      background: rgba(50, 213, 131, 0.35) padding-box;
+
+      &:hover {
+        background: var(--ns-brand) padding-box;
+      }
+    }
+  }
+
+  ::ng-deep .ns-pm__pie {
+    background: rgba(11, 36, 24, 0.9);
+  }
+
+  // CTA principal: verde, ancho y con halo suave.
+  ::ng-deep .ns-pm__pie [nsPanelPie][type='submit'] {
+    min-width: 220px;
+    box-shadow: 0 10px 24px -14px var(--ns-brand);
+  }
+
+  @include bp.down(md) {
+    ::ng-deep .ns-pm__pie [nsPanelPie][type='submit'] {
+      min-width: 0;
+    }
+  }
+}
+
+/* ---------- Resumen en la cabecera ---------- */
+
+.ns-ef-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--ns-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.down(md) {
+    display: none;
+  }
+}
+
+.ns-ef-resumen__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 600 0.75rem/1 var(--ns-font-body);
+  white-space: nowrap;
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-ef-resumen__chip--vacio {
+  border-style: dashed;
+  border-color: var(--ns-border-tinted);
+  background: transparent;
+  color: var(--ns-text-tertiary);
+
+  svg {
+    color: var(--ns-text-tertiary);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ef-panel ::ng-deep .ns-pm__cerrar svg {
+    transition: none;
+  }
+}

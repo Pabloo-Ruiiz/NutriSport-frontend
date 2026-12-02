@@ -1,0 +1,311 @@
+// Formulario de entrenamiento sobre ns-panel-marca (DESIGN.md «Actividad»): bloques numerados
+// Sesión · Carga · Esfuerzo · Detalles. Ordenador: panel de 960 px, Sesión en 3 columnas y el resto
+// en 2; móvil: bottom sheet en una columna con pie fijo. El RPE, en entrenamiento-form-rpe.
+// Solo tokens --ns-*; los ajustes del panel quedan limitados a .ns-ef-panel.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+/* ---------- Rejilla ---------- */
+
+.ns-ef {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+  align-items: start;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-5) var(--ns-space-4);
+  }
+}
+
+.ns-ef__ancho {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Bloques ---------- */
+
+.ns-ef__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  align-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: linear-gradient(180deg, rgba(50, 213, 131, 0.09), rgba(50, 213, 131, 0.03)), rgba(10, 36, 24, 0.42);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:focus-within {
+    border-color: var(--ns-brand-border);
+    box-shadow: 0 0 0 4px rgba(50, 213, 131, 0.05);
+  }
+
+  @include bp.up(md) {
+    padding: var(--ns-space-5);
+  }
+}
+
+.ns-ef__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  float: left; // la leyenda entra en el flujo del bloque
+  width: 100%;
+  margin-bottom: var(--ns-space-1);
+  padding: 0;
+}
+
+.ns-ef__paso {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.875rem/1 var(--ns-font-display);
+}
+
+.ns-ef__cabecera-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-ef__cabecera-titulo {
+  color: var(--ns-text);
+  font: 700 0.9375rem/1.25rem var(--ns-font-display);
+  letter-spacing: -0.005em;
+
+  &[for] {
+    cursor: pointer;
+  }
+}
+
+.ns-ef__cabecera-ayuda {
+  @include m.truncate;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+// «Obligatorio» en verde; «Opcional» neutro y discontinuo.
+.ns-ef__marca {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-text-tertiary);
+  font: 700 0.625rem/0.875rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-ef__marca--obligatorio {
+  border-style: solid;
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+/* ---------- Sesión ---------- */
+
+.ns-ef__sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+  align-items: start;
+
+  // El deporte (tarjetas) a todo el ancho; fecha y estado debajo, en dos columnas.
+  .ns-ef__celda--deporte {
+    grid-column: 1 / -1;
+  }
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ns-ef__celda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-ef__deporte {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(135deg, var(--ns-brand-bg), transparent 80%);
+  animation: ns-ef-aparecer var(--ns-duration-base) var(--ns-ease-out);
+}
+
+.ns-ef__deporte-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  box-shadow: 0 4px 14px -6px var(--ns-brand);
+}
+
+.ns-ef__deporte-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  strong {
+    color: var(--ns-text);
+    font: 700 0.875rem/1.25rem var(--ns-font-body);
+  }
+}
+
+.ns-ef__pista {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+.ns-ef__pista--perfil {
+  margin-top: calc(-1 * var(--ns-space-1));
+  color: var(--ns-text-secondary);
+
+  svg {
+    color: var(--ns-warning);
+    fill: currentColor;
+  }
+
+  strong {
+    color: var(--ns-text);
+  }
+}
+
+// Guardando: el formulario se atenúa y no responde hasta que termina.
+.ns-ef[aria-busy='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-ef__fecha-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-ef__fecha-legible {
+  @include m.truncate;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+}
+
+/* ---------- Detalles ---------- */
+
+.ns-ef__detalles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+
+  // A todo el ancho: distancia y notas en dos columnas iguales (solo notas: una).
+  .ns-ef__ancho &:not(.ns-ef__detalles--solo-notas) {
+    @include bp.up(md) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+/* ---------- Mensajes ---------- */
+
+.ns-ef__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--ns-error-border);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+  font-size: 0.8125rem;
+}
+
+.ns-ef__ayuda {
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* ---------- Estado del pie ---------- */
+
+.ns-ef__estado-pie {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.ns-ef__estado-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: 50%;
+}
+
+.ns-ef__estado-pie--listo {
+  color: var(--ns-brand);
+
+  .ns-ef__estado-icono {
+    border: 0;
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+  }
+}
+
+@keyframes ns-ef-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ef__deporte {
+    animation: none;
+  }
+}

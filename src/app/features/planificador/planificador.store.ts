@@ -46,6 +46,18 @@ export function menusDeLaSemana(menus: readonly MenuResumenResponse[], lunes: st
 }
 
 /**
+ * Lo último que se vio en el planificador (semana y menú), para recuperarlo al volver a /planificador
+ * sin ?semana= desde otra pantalla. Vive mientras dure la sesión de la app (no se guarda en disco).
+ */
+@Injectable({ providedIn: 'root' })
+export class PlanificadorMemoria {
+  /** Lunes de la última semana vista ("AAAA-MM-DD"), o null si aún no se ha abierto. */
+  semana: string | null = null;
+  /** Id del último menú seleccionado, o null. */
+  menuId: string | null = null;
+}
+
+/**
  * Estado del planificador de menús (docs/api/menus.md §7.5). Se provee en el componente:
  * `providers: [PlanificadorStore]`.
  *

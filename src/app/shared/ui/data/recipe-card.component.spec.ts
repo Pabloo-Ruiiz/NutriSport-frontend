@@ -85,7 +85,7 @@ describe('NsRecipeCardComponent', () => {
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.alt).toBe('Bowl de pollo');
     expect(el.querySelector('.ns-recipe-card__cifras')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '812 kcal · 72 g P',
+      '812 kcal · 72 g proteína',
     );
     expect(el.textContent).toContain('NutriSport');
     expect(el.textContent).toContain('Calculado');
@@ -110,7 +110,8 @@ describe('NsRecipeCardComponent', () => {
       estadoNutricional: 'PENDIENTE',
     });
     expect(el.querySelector('.ns-recipe-card__cifras')).toBeNull();
-    expect(el.querySelector('.ns-recipe-card__pie')?.textContent).toContain('Cálculo pendiente');
+    expect(el.textContent).toContain('Cálculo pendiente');
+    expect(el.querySelector('.ns-recipe-card__pie')?.textContent).toContain('Se calcula al abrir la receta');
   });
 
   it('el corazón refleja aria-pressed y emite el nuevo valor; el nombre abre la receta', async () => {

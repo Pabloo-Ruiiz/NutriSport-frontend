@@ -1,0 +1,183 @@
+@let a = alimento();
+
+<!-- 1 · Información general -->
+<section class="ns-fa__bloque ns-fa__bloque--general" aria-label="Información general">
+  @if (mostrarNombre()) {
+    <p class="ns-fa__nombre" role="heading" [attr.aria-level]="nivelTitulo()">{{ a.nombre }}</p>
+  }
+  @if (a.marca) {
+    <p class="ns-fa__marca"><svg lucideIcon="tag" [size]="14" aria-hidden="true"></svg>{{ a.marca }}</p>
+  }
+  <div class="ns-fa__etiquetas">
+    <ns-source-badge [fuente]="a.fuente" />
+    @if (a.categoriaNombre) {
+      <ns-badge>{{ a.categoriaNombre }}</ns-badge>
+    }
+    @if (preparacion(); as p) {
+      <ns-badge>{{ p }}</ns-badge>
+    }
+    <ns-badge>Se mide en {{ unidad() }}</ns-badge>
+  </div>
+  @if (a.validado) {
+    <p class="ns-fa__estado ns-fa__estado--ok">
+      <svg lucideIcon="badge-check" [size]="16" aria-hidden="true"></svg>
+      Datos validados
+    </p>
+  } @else if (a.propio) {
+    <p class="ns-fa__estado ns-fa__estado--info">
+      <svg lucideIcon="info" [size]="16" aria-hidden="true"></svg>
+      Sin validar · creado por ti, solo lo ves tú
+    </p>
+  } @else {
+    <p class="ns-fa__estado ns-fa__estado--info">
+      <svg lucideIcon="info" [size]="16" aria-hidden="true"></svg>
+      Sin validar por NutriSport
+    </p>
+  }
+</section>
+
+<!-- 2 · Valores nutricionales -->
+<section class="ns-fa__bloque" [attr.aria-label]="'Información nutricional de ' + a.nombre">
+  <p class="ns-fa__titulo" role="heading" [attr.aria-level]="nivelTitulo() + 1">
+    <span class="ns-fa__titulo-icono" aria-hidden="true"><svg lucideIcon="flame" [size]="16"></svg></span>
+    Valores por 100 {{ unidad() }}
+  </p>
+
+  <div class="ns-fa__destacados">
+    <div class="ns-fa__energia">
+      <span class="ns-fa__energia-etiqueta">Energía</span>
+      <span class="ns-fa__energia-valor ns-tnum">{{ formatear(a.kcal100) }}<small>kcal</small></span>
+    </div>
+    @for (m of macros(); track m.clave) {
+      <div [class]="'ns-fa__macro ns-fa__macro--' + m.clave">
+        <span class="ns-fa__macro-cabecera">
+          <span class="ns-fa__macro-nombre">{{ m.nombre }}</span>
+          <svg [lucideIcon]="m.icono" [size]="14" aria-hidden="true"></svg>
+        </span>
+        <span class="ns-fa__macro-valor ns-tnum">{{ formatear(m.gramos, 1) }}<small>g</small></span>
+        <span class="ns-fa__barra" aria-hidden="true"><span [style.width.%]="m.pct"></span></span>
+        <span class="ns-fa__macro-pct ns-tnum">{{ m.pct }} % energía</span>
+      </div>
+    }
+  </div>
+
+  <div class="ns-fa__tabla">
+    <ns-nutrition-facts [valores]="a" [unidadBase]="a.unidadBase" />
+  </div>
+
+  @if (a.porciones.length) {
+    <div class="ns-fa__porciones">
+      <p class="ns-fa__subtitulo" role="heading" [attr.aria-level]="nivelTitulo() + 2">Porciones caseras</p>
+      <ul class="ns-fa__porciones-lista" role="list">
+        @for (p of a.porciones; track p.nombre) {
+          <li class="ns-fa__porcion">
+            <span class="ns-fa__porcion-nombre"
+              ><svg lucideIcon="scale" [size]="14" aria-hidden="true"></svg>1 {{ p.nombre }}</span
+            >
+            <span class="ns-fa__porcion-valor ns-tnum"
+              >{{ formatear(p.gramos) }} {{ unidad() }} · {{ kcalPorcion(p.gramos) }} kcal</span
+            >
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <ns-sources-note class="ns-fa__fuentes" [fuentes]="[a.fuente]" />
+</section>
+
+<!-- 3 · Alérgenos -->
+<section class="ns-fa__bloque">
+  <p class="ns-fa__titulo" role="heading" [attr.aria-level]="nivelTitulo() + 1">
+    <span class="ns-fa__titulo-icono" aria-hidden="true"><svg lucideIcon="shield-check" [size]="16"></svg></span>
+    Alérgenos
+  </p>
+
+  @if (contiene().length) {
+    <div class="ns-fa__alergenos">
+      <p class="ns-fa__subtitulo">Contiene</p>
+      <ul class="ns-fa__chips" role="list">
+        @for (x of contiene(); track x.alergeno) {
+          <li class="ns-fa__chip ns-fa__chip--contiene" [class.ns-fa__chip--restringido]="x.restringido">
+            <svg
+              [lucideIcon]="x.restringido ? 'triangle-exclamation-point' : x.icono"
+              [size]="14"
+              aria-hidden="true"
+            ></svg
+            >{{ x.nombre }}
+            @if (x.restringido) {
+              <span class="ns-sr-only"> (está en tus restricciones)</span>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  @if (trazas().length) {
+    <div class="ns-fa__alergenos">
+      <p class="ns-fa__subtitulo">Puede contener</p>
+      <ul class="ns-fa__chips" role="list">
+        @for (x of trazas(); track x.alergeno) {
+          <li class="ns-fa__chip ns-fa__chip--trazas">
+            <svg [lucideIcon]="x.icono" [size]="14" aria-hidden="true"></svg>{{ x.nombre }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  @if (!contiene().length && !trazas().length) {
+    <p class="ns-fa__vacio">
+      <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+      Sin alérgenos declarados.
+    </p>
+  }
+  @if (hayRestringidos()) {
+    <p class="ns-fa__estado ns-fa__estado--error">
+      <svg lucideIcon="triangle-exclamation-point" [size]="16" aria-hidden="true"></svg>
+      Contiene alérgenos que tienes en tus restricciones.
+    </p>
+  }
+  @if (a.alergenosRevisados) {
+    <p class="ns-fa__estado ns-fa__estado--ok">
+      <svg lucideIcon="shield-check" [size]="16" aria-hidden="true"></svg>
+      Alérgenos revisados por NutriSport.
+    </p>
+  } @else {
+    <p class="ns-fa__estado ns-fa__estado--aviso">
+      <svg lucideIcon="info" [size]="16" aria-hidden="true"></svg>
+      Alérgenos sin revisar: datos de la fuente, sin revisar por NutriSport.
+    </p>
+  }
+</section>
+
+<!-- 4 · Aptitudes alimentarias -->
+<section class="ns-fa__bloque">
+  <p class="ns-fa__titulo" role="heading" [attr.aria-level]="nivelTitulo() + 1">
+    <span class="ns-fa__titulo-icono" aria-hidden="true"><svg lucideIcon="leaf" [size]="16"></svg></span>
+    Aptitudes alimentarias
+  </p>
+  <ul class="ns-fa__aptitudes" role="list">
+    @for (apt of aptitudes(); track apt.clave) {
+      <li
+        class="ns-fa__aptitud"
+        [class.ns-fa__aptitud--si]="apt.si"
+        [class.ns-fa__aptitud--no]="!apt.si && !apt.aviso"
+        [class.ns-fa__aptitud--aviso]="apt.aviso"
+      >
+        <span class="ns-fa__aptitud-icono" aria-hidden="true"><svg [lucideIcon]="apt.icono" [size]="16"></svg></span>
+        <span class="ns-fa__aptitud-textos">
+          <span class="ns-fa__aptitud-texto">{{ apt.texto }}</span>
+          @if (apt.motivo) {
+            <span class="ns-fa__aptitud-motivo">{{ apt.motivo }}</span>
+          }
+        </span>
+        <svg
+          class="ns-fa__aptitud-marca"
+          [lucideIcon]="apt.si ? 'circle-check' : apt.aviso ? 'triangle-exclamation-point' : 'circle-x'"
+          [size]="18"
+          aria-hidden="true"
+        ></svg>
+      </li>
+    }
+  </ul>
+</section>

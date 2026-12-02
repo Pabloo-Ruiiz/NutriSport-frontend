@@ -15,6 +15,7 @@ import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { calcularKpis, cargaPorDia, etiquetaSemana } from './actividad';
 import { AVISO_OBJETIVO_HOY, ActividadComponent } from './actividad.component';
+import { iconoDeporte } from './componentes/entrenamiento-item.component';
 import { aIsoConZona } from './entrenamiento-form';
 
 class InteractivityCheckerJsdom {
@@ -97,6 +98,23 @@ describe('Funciones de Actividad', () => {
   });
 });
 
+describe('iconoDeporte', () => {
+  it('usa el icono de la tarjeta en los deportes principales', () => {
+    expect(iconoDeporte('CARRERA_9_7KMH')).toBe('sport-shoe');
+    expect(iconoDeporte('SENDERISMO')).toBe('hiking-stick');
+    expect(iconoDeporte('FUTBOL_PARTIDO')).toBe('goal');
+  });
+
+  it('en el resto, elige el icono por el código del deporte', () => {
+    expect(iconoDeporte('RUNNING')).toBe('footprints');
+    expect(iconoDeporte('CICLISMO')).toBe('bike');
+    expect(iconoDeporte('NATACION_INTENSA')).toBe('waves-ladder');
+    expect(iconoDeporte('FUERZA_MODERADA')).toBe('dumbbell');
+    expect(iconoDeporte('SENDERISMO_ALTA_MONTANA')).toBe('mountain');
+    expect(iconoDeporte('DESCONOCIDO')).toBe('activity');
+  });
+});
+
 describe('ActividadComponent', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ActividadComponent>;
@@ -147,8 +165,8 @@ describe('ActividadComponent', () => {
       ent('a'),
       ent('b', { estado: 'PLANIFICADO', fechaHora: iso(sumarDias(LUNES, 6), '19:00'), tipoActividadNombre: 'Pesas' }),
     ]);
-    expect(texto(el)).toContain('Próximos (1)');
-    expect(texto(el)).toContain('Realizados (1)');
+    expect(texto(el)).toContain('Próximos 1');
+    expect(texto(el)).toContain('Realizados 1');
     expect(el.querySelectorAll('app-entrenamiento-item').length).toBe(2);
     expect(el.querySelector('app-kpis-semana')!.textContent).toContain('360');
   });
@@ -167,12 +185,12 @@ describe('ActividadComponent', () => {
       ent('a'),
       ent('b', { tipoActividadCodigo: 'PESAS', tipoActividadNombre: 'Pesas', duracionMin: 40, rpe: null }),
     ]);
-    const select = el.querySelector<HTMLSelectElement>('ns-select select')!;
-    const opciones = [...select.options].map((o) => o.textContent!.trim());
-    expect(opciones).toEqual(['Todas las actividades', 'Carrera', 'Pesas']);
-    select.value = '2';
-    select.dispatchEvent(new Event('change'));
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('.ns-act__filtro-chip')];
+    expect(chips.map((c) => c.textContent!.trim())).toEqual(['Todas', 'Carrera', 'Pesas']);
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    chips[2].click();
     await fixture.whenStable();
+    expect(chips[2].getAttribute('aria-pressed')).toBe('true');
     http.expectNone((r) => r.url === URL);
     expect(el.querySelectorAll('app-entrenamiento-item').length).toBe(1);
     expect(texto(el)).toContain('Pesas');
@@ -220,6 +238,25 @@ describe('ActividadComponent', () => {
     const toast = TestBed.inject(NsToastService).visibles().at(-1)!;
     expect(toast.titulo).toBe('Entrenamiento eliminado');
     expect(toast.mensaje).toBeUndefined();
+  });
+
+  it('editar, eliminar y omitir están a mano en la tarjeta', async () => {
+    const otroDia = HOY === LUNES ? sumarDias(LUNES, 1) : LUNES;
+    const plan = ent('p', { estado: 'PLANIFICADO', fechaHora: iso(sumarDias(HOY, 1), '23:00') });
+    const hecho = ent('a', { fechaHora: iso(otroDia, '08:00') });
+    const el = await crear([plan, hecho]);
+    const tarjetas = el.querySelectorAll('app-entrenamiento-item');
+    expect(tarjetas[0].querySelector('.ns-ent--planificado')).not.toBeNull();
+    expect(tarjetas[1].querySelector('.ns-ent--realizado')).not.toBeNull();
+    expect(botones(tarjetas[1] as HTMLElement, 'Omitir')).toHaveLength(0);
+
+    confirmar.mockResolvedValue(false);
+    tarjetas[1].querySelector<HTMLButtonElement>('button[aria-label^="Eliminar"]')!.click();
+    expect(confirmar).toHaveBeenCalled();
+
+    botones(tarjetas[0] as HTMLElement, 'Omitir')[0].click();
+    const put = http.expectOne(`${URL}/p`);
+    expect(put.request.body.estado).toBe('OMITIDO');
   });
 
   it('un 422 PERFIL_REQUERIDO lleva a /bienvenida', async () => {

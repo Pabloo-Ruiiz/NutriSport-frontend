@@ -2,7 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -21,7 +24,6 @@ import { AlimentosService } from '@core/services/alimentos.service';
 import { CategoriasService } from '@core/services/categorias.service';
 import { aApiError } from '@core/util/api-error';
 import { aplicarErroresServidor } from '@core/util/formularios';
-import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsCheckboxComponent } from '@shared/ui/form/checkbox.component';
 import { NsChipGroupComponent } from '@shared/ui/form/chip-group.component';
@@ -32,7 +34,9 @@ import { NsInputDirective } from '@shared/ui/form/input.directive';
 import { NsQuantityInputComponent } from '@shared/ui/form/quantity-input.component';
 import { NsSegmentedComponent } from '@shared/ui/form/segmented.component';
 import { NsSelectComponent } from '@shared/ui/form/select.component';
+import { ICONOS_ALERGENO } from './iconos-alergeno';
 import {
+  type FormularioAlimento,
   MAX_PORCIONES,
   aAlimentoRequest,
   avisosAlimento,
@@ -43,6 +47,29 @@ import {
 
 /** Longitud máxima de la referencia externa (código BEDCA, FDC ID de USDA, código de barras…). */
 const MAX_REFERENCIA = 100;
+
+/** Campos obligatorios que cuenta el progreso del pie («4 de 6 obligatorios»). */
+const OBLIGATORIOS = ['nombre', 'categoriaId', 'kcal100', 'proteinas100', 'carbohidratos100', 'grasas100'] as const;
+
+export type PestanaAlergenos = 'contiene' | 'trazas';
+
+/** Diferencia (en %) entre las kcal escritas y las de los macros a partir de la cual se avisa. */
+const TOLERANCIA_ENERGIA = 0.2;
+
+export interface ProgresoAlimento {
+  completos: number;
+  total: number;
+}
+
+/** Reparto de la energía de los macros (4 kcal/g proteína e hidratos, 9 kcal/g grasa). */
+export interface RepartoEnergia {
+  kcalMacros: number;
+  proteinas: number;
+  carbohidratos: number;
+  grasas: number;
+  /** Las kcal escritas se alejan más de un 20 % de las de los macros. */
+  descuadre: boolean;
+}
 
 /**
  * Crear o editar un alimento propio (NutriSport_API.md §5 AlimentoRequest, POST y PUT /alimentos).
@@ -61,7 +88,6 @@ const MAX_REFERENCIA = 100;
     ReactiveFormsModule,
     LucideDynamicIcon,
     NsAlertComponent,
-    NsButtonComponent,
     NsCheckboxComponent,
     NsChipGroupComponent,
     NsFormFieldComponent,
@@ -71,7 +97,7 @@ const MAX_REFERENCIA = 100;
     NsSelectComponent,
   ],
   templateUrl: './alimento-form.component.html',
-  styleUrl: './alimento-form.component.scss',
+  styleUrls: ['./alimento-form.component.scss', './alimento-form-nutricion.scss', './alimento-form-opciones.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlimentoFormComponent implements OnInit {
@@ -109,13 +135,17 @@ export class AlimentoFormComponent implements OnInit {
     (valor) => ({ valor, etiqueta: ETIQUETAS_PREPARACION[valor] }),
   );
   protected readonly unidades: NsOpcion<UnidadBase>[] = [
-    { valor: 'G', etiqueta: 'Gramos (sólido)' },
-    { valor: 'ML', etiqueta: 'Mililitros (líquido)' },
+    { valor: 'G', etiqueta: 'Sólido (g)' },
+    { valor: 'ML', etiqueta: 'Líquido (ml)' },
   ];
   protected readonly alergenos: NsOpcion<Alergeno>[] = (Object.keys(ETIQUETAS_ALERGENO) as Alergeno[]).map((valor) => ({
     valor,
     etiqueta: ETIQUETAS_ALERGENO[valor],
+    icono: ICONOS_ALERGENO[valor],
   }));
+  /** Pestaña visible del bloque de alérgenos: «Contiene» o «Puede contener trazas». */
+  protected readonly pestanaAlergenos = signal<PestanaAlergenos>('contiene');
+  protected readonly idAlergenos = idUnico('ns-af-alergenos');
   protected readonly maxPorciones = MAX_PORCIONES;
 
   // ---- Origen (solo administración, al crear)
@@ -133,6 +163,66 @@ export class AlimentoFormComponent implements OnInit {
   private readonly valor = signal(this.form.getRawValue());
   protected readonly unidad = computed(() => (this.valor().unidadBase === 'ML' ? 'ml' : 'g'));
   protected readonly avisos = computed(() => avisosAlimento(this.valor()));
+
+  /** Se intentó guardar con campos inválidos: desde entonces se cuentan los que faltan. */
+  private readonly intentado = signal(false);
+
+  /** Obligatorios completos y válidos (lo muestra el pie de quien lo usa). */
+  readonly progreso = computed<ProgresoAlimento>(() => {
+    this.valor();
+    const completos = OBLIGATORIOS.filter((campo) => this.form.controls[campo].valid).length;
+    return { completos, total: OBLIGATORIOS.length };
+  });
+
+  /** Campos por revisar tras intentar guardar (0 si no se ha intentado o ya está todo bien). */
+  readonly porRevisar = computed(() => {
+    this.valor();
+    if (!this.intentado()) return 0;
+    const { porciones, ...resto } = this.form.controls;
+    const sueltos = Object.values(resto).filter((control) => control.invalid).length;
+    const enPorciones = porciones.controls.reduce(
+      (total, grupo) => total + Object.values(grupo.controls).filter((control) => control.invalid).length,
+      0,
+    );
+    return sueltos + enPorciones + (this.conOrigen() && this.origen.invalid ? 1 : 0);
+  });
+
+  /** Reparto de la energía según los macros escritos; null hasta que haya alguno. */
+  protected readonly reparto = computed<RepartoEnergia | null>(() => {
+    const { kcal100, proteinas100, carbohidratos100, grasas100 } = this.valor();
+    const kcal = {
+      proteinas: Number(proteinas100 ?? 0) * 4,
+      carbohidratos: Number(carbohidratos100 ?? 0) * 4,
+      grasas: Number(grasas100 ?? 0) * 9,
+    };
+    const kcalMacros = kcal.proteinas + kcal.carbohidratos + kcal.grasas;
+    if (!(kcalMacros > 0)) return null;
+    const porcentaje = (parte: number) => Math.round((parte / kcalMacros) * 100);
+    const escritas = kcal100 === null ? null : Number(kcal100);
+    return {
+      kcalMacros: Math.round(kcalMacros),
+      proteinas: porcentaje(kcal.proteinas),
+      carbohidratos: porcentaje(kcal.carbohidratos),
+      grasas: porcentaje(kcal.grasas),
+      descuadre:
+        escritas !== null &&
+        escritas > 0 &&
+        Math.abs(escritas - kcalMacros) / Math.max(escritas, kcalMacros) > TOLERANCIA_ENERGIA,
+    };
+  });
+
+  /** Número de alérgenos marcados en cada grupo (contador de cada pestaña). */
+  protected readonly numContiene = computed(() => this.valor().alergenosContiene.length);
+  protected readonly numTrazas = computed(() => this.valor().alergenosTrazas.length);
+  /** Resumen de lo declarado, visible sea cual sea la pestaña abierta. */
+  protected readonly resumenAlergenos = computed(() => {
+    const nombres = (lista: Alergeno[]) => lista.map((a) => ETIQUETAS_ALERGENO[a]).join(', ');
+    const { alergenosContiene, alergenosTrazas } = this.valor();
+    return { contiene: nombres(alergenosContiene), trazas: nombres(alergenosTrazas) };
+  });
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.form = crearFormularioAlimento(this.alimento());
@@ -165,6 +255,41 @@ export class AlimentoFormComponent implements OnInit {
     this.form.controls.porciones.markAsDirty();
   }
 
+  /** Pestañas de alérgenos con las flechas (patrón tablist de WAI-ARIA). */
+  protected alTeclearPestana(evento: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
+    evento.preventDefault();
+    const siguiente: PestanaAlergenos =
+      evento.key === 'Home'
+        ? 'contiene'
+        : evento.key === 'End'
+          ? 'trazas'
+          : this.pestanaAlergenos() === 'contiene'
+            ? 'trazas'
+            : 'contiene';
+    this.pestanaAlergenos.set(siguiente);
+    this.host.nativeElement.querySelector<HTMLElement>(`#${this.idAlergenos}-${siguiente}`)?.focus();
+  }
+
+  /** Inválido y ya tocado: la tarjeta del dato se marca en rojo junto con su campo. */
+  protected conError(campo: keyof FormularioAlimento['controls']): boolean {
+    const control = this.form.controls[campo];
+    return control.invalid && (control.touched || control.dirty);
+  }
+
+  /** Lleva el foco (y el scroll) al primer campo con error. */
+  private irAlPrimerError(): void {
+    afterNextRender(
+      () => {
+        const campo = this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (!campo) return;
+        campo.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        campo.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
   /** true si hay cambios sin guardar. */
   tieneCambios(): boolean {
     return this.form.dirty || (this.conOrigen() && this.origen.dirty);
@@ -176,6 +301,8 @@ export class AlimentoFormComponent implements OnInit {
     if (this.form.invalid || !origenValido) {
       this.form.markAllAsTouched();
       this.origen.markAllAsTouched();
+      this.intentado.set(true);
+      this.irAlPrimerError();
       return;
     }
     const peticion = aAlimentoRequest(this.form.getRawValue());

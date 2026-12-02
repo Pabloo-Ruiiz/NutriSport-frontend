@@ -38,6 +38,16 @@
   @include mixins.sr-only;
 }
 
+// Foto de perfil dentro de un avatar circular (FotoPerfilService): llena el círculo sin deformarse.
+// El contenedor necesita overflow: hidden (o el radio se hereda con border-radius: inherit).
+.ns-avatar-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
 // Enlace "Saltar al contenido" (DESIGN.md §10): fuera de la vista hasta que recibe el foco.
 .ns-skip-link {
   position: absolute;

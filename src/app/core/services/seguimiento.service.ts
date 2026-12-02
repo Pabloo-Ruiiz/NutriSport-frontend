@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable, map, throwError } from 'rxjs';
 
 import { environment } from '@env/environment';
 import type {
@@ -13,6 +13,7 @@ import type {
   ResumenDiarioResponse,
   SeriePesoResponse,
 } from '../models';
+import { conNombreEntrenamiento } from '../util/deportes';
 import { diasEntre } from '../util/fechas';
 
 /** Días que puede abarcar GET /seguimiento/peso (desde y hasta incluidos). */
@@ -40,7 +41,9 @@ export class SeguimientoService {
    */
   resumen(fecha?: string | null): Observable<ResumenDiarioResponse> {
     const params = fecha ? new HttpParams().set('fecha', fecha) : undefined;
-    return this.http.get<ResumenDiarioResponse>(`${this.url}/resumen`, { params });
+    return this.http
+      .get<ResumenDiarioResponse>(`${this.url}/resumen`, { params })
+      .pipe(map((r) => ({ ...r, entrenamientos: r.entrenamientos.map(conNombreEntrenamiento) })));
   }
 
   /**

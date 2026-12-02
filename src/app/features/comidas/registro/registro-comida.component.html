@@ -2,18 +2,24 @@
 
 @switch (estado()) {
   @case ('cargando') {
-    <div class="ns-registro__cargando" aria-busy="true" aria-label="Cargando la comida">
-      <ns-skeleton shape="rect" [height]="320" />
-      <ns-skeleton shape="rect" [height]="320" />
+    <!-- Esqueletos con la forma de la página: cabecera, búsqueda y "Tu comida". -->
+    <div class="ns-registro__esqueleto" aria-busy="true" aria-label="Cargando la comida">
+      <ns-skeleton shape="rect" height="132px" />
+      <div class="ns-registro">
+        <ns-skeleton shape="rect" height="460px" />
+        <ns-skeleton shape="rect" height="380px" />
+      </div>
     </div>
   }
   @case ('error') {
-    <ns-alert type="error" titulo="No hemos podido cargar la comida">
-      {{ errorCarga() }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargar(id()!)">
-        Reintentar
-      </button>
-    </ns-alert>
+    <section class="ns-registro__fallo" role="alert" aria-labelledby="ns-registro-fallo">
+      <span class="ns-registro__fallo-icono" aria-hidden="true">
+        <svg lucideIcon="triangle-exclamation-point" [size]="26"></svg>
+      </span>
+      <h2 class="ns-registro__fallo-titulo" id="ns-registro-fallo">No hemos podido cargar la comida</h2>
+      <p class="ns-registro__fallo-texto">{{ errorCarga() }}</p>
+      <button nsButton type="button" (click)="cargar(id()!)">Volver a intentar</button>
+    </section>
   }
   @case ('revocado') {
     <ns-consentimiento-revocado />
@@ -33,58 +39,35 @@
       </section>
     }
 
-    <div class="ns-registro" [class.ns-registro--movil]="layout.esMovil()">
-      <section class="ns-registro__buscar" aria-labelledby="ns-registro-datos">
-        <h2 class="ns-text-h4 ns-registro__titulo" id="ns-registro-datos">
+    <!-- Cabecera de marca: título y accesos rápidos (escáner, foto y copiar). -->
+    <header class="ns-registro__hero">
+      <img class="ns-registro__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+      <div class="ns-registro__hero-texto">
+        <p class="ns-registro__overline">{{ editando() ? 'Editar registro' : 'Nuevo registro' }}</p>
+        <h2 class="ns-registro__titulo" id="ns-registro-datos">
           {{ editando() ? 'Editar comida' : 'Registrar comida' }}
         </h2>
+        <p class="ns-registro__subtitulo">Añade alimentos, ajusta las cantidades y guárdala en tu día.</p>
+      </div>
+      <app-accesos-registro class="ns-registro__accesos" [params]="rutaFoto()" (copiar)="copiarComidaAnterior()" />
+    </header>
 
-        <div class="ns-registro__datos">
-          <ns-form-field label="Fecha" obligatorio>
-            <input
-              nsInput
-              type="date"
-              [max]="fechaMaxima"
-              [ngModel]="editor.fecha()"
-              (ngModelChange)="cambiarFecha($event)"
-              [invalido]="!!errorFecha()"
-              descritoPor="ns-registro-error-fecha"
-            />
-          </ns-form-field>
-          <ns-form-field label="Hora">
-            <input nsInput type="time" [ngModel]="editor.hora()" (ngModelChange)="editor.cambiarHora($event)" />
-          </ns-form-field>
-          <ns-form-field label="Tipo de comida" obligatorio>
-            <ns-select
-              [opciones]="tipos"
-              [ngModel]="editor.tipoComida()"
-              (ngModelChange)="editor.cambiarTipo($event)"
-            />
-          </ns-form-field>
-        </div>
-        <p class="ns-registro__error-fecha" id="ns-registro-error-fecha" [hidden]="!errorFecha()">{{ errorFecha() }}</p>
+    <div class="ns-registro" [class.ns-registro--movil]="layout.esMovil()">
+      <section class="ns-registro__buscar" aria-labelledby="ns-registro-datos">
+        <app-datos-comida [errorFecha]="errorFecha()" (fechaCambiada)="errorFecha.set(null)" />
 
-        <div class="ns-registro__accesos">
-          <a nsButton variant="secondary" icon="scan-barcode" routerLink="/escaner" [queryParams]="rutaFoto()"
-            >Código de barras</a
-          >
-          <a nsButton variant="ai" icon="camera" routerLink="/comidas/foto" [queryParams]="rutaFoto()"
-            >Foto del plato</a
-          >
-          <button nsButton type="button" variant="secondary" icon="copy" (click)="copiarComidaAnterior()">
-            Copiar comida anterior
-          </button>
-        </div>
+        <div class="ns-registro__separador" aria-hidden="true"></div>
 
         @if (editando()) {
           <ng-container *ngTemplateOutlet="buscadorAlimentos" />
         } @else {
-          <ns-tabs [pestanas]="pestanas" [(seleccionada)]="pestana" etiqueta="Qué añadir">
+          <ns-tabs class="ns-registro__tabs" [pestanas]="pestanas" [(seleccionada)]="pestana" etiqueta="Qué añadir">
             <div nsTabPanel="alimentos" class="ns-registro__panel">
               <ng-container *ngTemplateOutlet="buscadorAlimentos" />
             </div>
             <div nsTabPanel="recetas" class="ns-registro__panel">
-              <p class="ns-text-body-sm ns-text-secondary ns-registro__ayuda-recetas">
+              <p class="ns-registro__ayuda-recetas">
+                <svg lucideIcon="info" [size]="16" aria-hidden="true"></svg>
                 Una receta se guarda como una comida aparte, con las raciones que elijas.
               </p>
               <!-- Solo se monta al abrir la pestaña: pide las favoritas al crearse. -->
@@ -107,27 +90,39 @@
 
       @if (!layout.esMovil()) {
         <section class="ns-registro__comida" aria-labelledby="ns-registro-comida">
-          <h2 class="ns-text-h4 ns-registro__titulo" id="ns-registro-comida">Tu comida</h2>
-          @if (error(); as error) {
-            <ns-alert type="error">{{ error }}</ns-alert>
-          }
-          <app-comida-en-construccion [nivelTitulo]="2" />
-          <button
-            nsButton
-            type="button"
-            size="lg"
-            fullWidth
-            [loading]="enviando()"
-            [disabled]="!!guardadaConAvisos()"
-            (click)="guardar()"
-          >
-            Guardar comida
-          </button>
+          <header class="ns-registro__comida-cabecera">
+            <h2 class="ns-registro__comida-titulo" id="ns-registro-comida">Tu comida</h2>
+            @if (!editor.vacia()) {
+              <span class="ns-registro__contador ns-tnum">{{ textoAlimentos() }}</span>
+            }
+          </header>
+          <app-comida-en-construccion class="ns-registro__comida-cuerpo" [nivelTitulo]="2" />
+          <div class="ns-registro__guardar">
+            @if (error(); as error) {
+              <p class="ns-registro__error" role="alert">
+                <svg lucideIcon="circle-exclamation-point" [size]="16" aria-hidden="true"></svg>
+                {{ error }}
+              </p>
+            }
+            <button
+              nsButton
+              type="button"
+              size="lg"
+              fullWidth
+              icon="check"
+              [loading]="enviando()"
+              [disabled]="!!guardadaConAvisos()"
+              (click)="guardar()"
+            >
+              {{ enviando() ? 'Guardando…' : 'Guardar comida' }}
+            </button>
+          </div>
         </section>
       }
     </div>
 
     @if (layout.esMovil()) {
+      <!-- Móvil: resumen fijo sobre la barra inferior; abre "Tu comida" en un bottom sheet. -->
       <div class="ns-registro__resumen">
         @if (error(); as error) {
           <p class="ns-registro__resumen-error" role="alert">{{ error }}</p>
@@ -139,14 +134,25 @@
           [disabled]="editor.vacia()"
           (click)="verComida()"
         >
-          <span class="ns-tnum">{{ editor.vacia() ? 'Busca un alimento para empezar' : resumenMovil() }}</span>
-          @if (!editor.vacia()) {
-            <span class="ns-registro__ver-accion">Ver comida</span>
-          }
+          <span class="ns-registro__ver-icono" aria-hidden="true">
+            <svg [lucideIcon]="editor.vacia() ? 'search' : 'utensils'" [size]="18"></svg>
+            @if (!editor.vacia()) {
+              <span class="ns-registro__ver-numero ns-tnum">{{ editor.lineas().length }}</span>
+            }
+          </span>
+          <span class="ns-registro__ver-textos">
+            <span class="ns-registro__ver-principal ns-tnum">{{
+              editor.vacia() ? 'Busca un alimento para empezar' : resumenMovil()
+            }}</span>
+            @if (!editor.vacia()) {
+              <span class="ns-registro__ver-accion">Ver comida</span>
+            }
+          </span>
         </button>
         <button
           nsButton
           type="button"
+          icon="check"
           [loading]="enviando()"
           [disabled]="editor.vacia() || !!guardadaConAvisos()"
           (click)="guardar()"

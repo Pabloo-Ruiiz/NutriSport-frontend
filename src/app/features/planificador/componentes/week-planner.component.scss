@@ -1,0 +1,168 @@
+// Rejilla semanal del planificador (7 columnas × franjas). El día elegido va en verde. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.ns-wp__scroll {
+  // Bloque contenedor de los elementos absolutos de la tabla (textos ns-sr-only, botones de acciones):
+  // sin esto no se recortan con el scroll y ensanchan la página.
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  border-radius: var(--ns-radius-lg);
+  scrollbar-color: var(--ns-brand-border) transparent;
+  scrollbar-width: thin;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-wp__tabla {
+  --ns-wp-franja: 112px;
+  // Ancho mínimo de cada día: por debajo, los nombres de las recetas se partían letra a letra.
+  // Si los 7 días no caben, la tabla hace scroll.
+  --ns-wp-dia-min: 112px;
+
+  width: 100%;
+  min-width: calc(var(--ns-wp-franja) + 7 * var(--ns-wp-dia-min) + 8 * var(--ns-space-2));
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--ns-space-2);
+  margin: calc(-1 * var(--ns-space-2));
+
+  // md: 3,5 días visibles, el resto con scroll horizontal.
+  @include bp.down(lg) {
+    width: calc(var(--ns-wp-franja) + 7 * (100cqi - var(--ns-wp-franja)) / 3.5);
+  }
+}
+
+.ns-wp__col-franja {
+  width: var(--ns-wp-franja);
+}
+
+.ns-wp__franja,
+.ns-wp__esquina {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--ns-bg);
+}
+
+.ns-wp__franja {
+  padding: 0 var(--ns-space-2) 0 0;
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+
+  svg {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ns-brand);
+  }
+}
+
+.ns-wp__dia {
+  padding: 0;
+  font-weight: inherit;
+  text-align: left;
+  vertical-align: top;
+  scroll-snap-align: start;
+}
+
+.ns-wp__dia app-cabecera-dia {
+  height: 100%;
+}
+
+.ns-wp__celda {
+  padding: 4px;
+  border-radius: var(--ns-radius-lg);
+  vertical-align: top;
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+// Columna del día elegido: tinte verde suave.
+.ns-wp__celda--seleccionada {
+  background: rgba(50, 213, 131, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(50, 213, 131, 0.2);
+}
+
+.ns-wp__zona {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-height: 64px;
+  height: 100%;
+  border-radius: var(--ns-radius-lg);
+}
+
+.ns-wp__zona:has(> .ns-sr-only:only-child) {
+  border: 1px dashed var(--ns-border-tinted);
+}
+
+// Zona sobre la que se arrastra una comida.
+.ns-wp__zona.cdk-drop-list-receiving {
+  outline: 2px dashed var(--ns-brand);
+  outline-offset: 2px;
+  background: var(--ns-brand-bg);
+}
+
+.ns-wp__zona.cdk-drop-list-dragging .ns-wp__anadir {
+  visibility: hidden;
+}
+
+app-meal-slot.cdk-drag:not(.cdk-drag-disabled) {
+  cursor: grab;
+}
+
+app-meal-slot.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.ns-wp__anadir {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: var(--ns-space-2);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: transparent;
+  color: var(--ns-text-tertiary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-wp__celda--fuera {
+  background: var(--ns-surface-muted);
+  opacity: 0.6;
+}

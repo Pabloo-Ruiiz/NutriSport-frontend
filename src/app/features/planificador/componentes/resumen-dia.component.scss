@@ -1,0 +1,222 @@
+// Resumen del día elegido en el planificador. Solo tokens --ns-*.
+:host {
+  display: block;
+  container: ns-rd / inline-size;
+}
+
+.ns-rd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-gradient-hero);
+
+  p,
+  h3 {
+    margin: 0;
+  }
+
+  @container ns-rd (min-width: 720px) {
+    padding: var(--ns-space-5);
+  }
+}
+
+.ns-rd__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+}
+
+.ns-rd__overline {
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-rd__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-rd__hoy,
+.ns-rd__entreno {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--ns-radius-full);
+  font: 800 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ns-rd__hoy {
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.ns-rd__entreno {
+  background: var(--ns-data-activity-bg);
+  color: var(--ns-data-activity);
+}
+
+.ns-rd__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-3);
+
+  @container ns-rd (min-width: 720px) {
+    grid-template-columns: 1.1fr 1.4fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.ns-rd__energia,
+.ns-rd__macros,
+.ns-rd__registro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.45);
+}
+
+.ns-rd__etiqueta {
+  color: var(--ns-text-secondary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ns-rd__kcal {
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+
+  strong {
+    color: var(--ns-text);
+    font: 800 1.75rem/1 var(--ns-font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+.ns-rd__barra {
+  --ns-rd-dato: var(--ns-brand);
+
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-rd-dato);
+    transition: width var(--ns-duration-base) var(--ns-ease-out);
+  }
+}
+
+.ns-rd__energia--fuera .ns-rd__barra {
+  --ns-rd-dato: var(--ns-warning);
+}
+
+.ns-rd__nota {
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+}
+
+.ns-rd__macros {
+  justify-content: center;
+  margin: 0;
+  list-style: none;
+}
+
+.ns-rd__macro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .ns-rd__barra {
+    height: 5px;
+  }
+}
+
+.ns-rd__macro--p .ns-rd__barra {
+  --ns-rd-dato: var(--ns-data-protein);
+}
+
+.ns-rd__macro--hc .ns-rd__barra {
+  --ns-rd-dato: var(--ns-data-carbs);
+}
+
+.ns-rd__macro--g .ns-rd__barra {
+  --ns-rd-dato: var(--ns-data-fat);
+}
+
+.ns-rd__macro-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  strong {
+    color: var(--ns-text);
+  }
+}
+
+.ns-rd__macro-nombre {
+  font-weight: 600;
+}
+
+.ns-rd__contadores {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ns-rd__contador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  color: var(--ns-text-secondary);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-rd__contador--ok {
+  color: var(--ns-brand);
+}
+
+.ns-rd__puntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ns-rd__punto {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ns-text-tertiary);
+  border-radius: 50%;
+}
+
+.ns-rd__punto--ok {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand);
+}
+
+.ns-rd__fuera {
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}

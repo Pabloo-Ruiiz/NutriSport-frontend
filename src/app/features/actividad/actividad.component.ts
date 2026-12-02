@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Subscription } from 'rxjs';
 
@@ -10,21 +9,18 @@ import { EntrenamientosService } from '@core/services/entrenamientos.service';
 import { type ApiError, aApiError } from '@core/util/api-error';
 import { hoyLocal, lunesDeLaSemana, sumarDias } from '@core/util/fechas';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
-import { NS_CARD } from '@shared/ui/card/card.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
-import { NsSelectComponent } from '@shared/ui/form/select.component';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
 import { calcularKpis, cargaPorDia, domingoDe, etiquetaSemana, fechaLocalDeIso, formatearFechaHora } from './actividad';
 import { CargaSemanaComponent } from './componentes/carga-semana.component';
-import { EntrenamientoItemComponent } from './componentes/entrenamiento-item.component';
+import { EntrenamientoItemComponent, iconoDeporte } from './componentes/entrenamiento-item.component';
 import { KpisSemanaComponent } from './componentes/kpis-semana.component';
-import { EntrenoDescansoComponent } from '../estadisticas/componentes/entreno-descanso.component';
+import { AlimentacionActividadComponent } from './componentes/alimentacion-actividad.component';
 import { abrirEntrenamientoForm } from './entrenamiento-form.component';
 
 type Estado = 'cargando' | 'error' | 'listo';
@@ -41,22 +37,19 @@ export const AVISO_OBJETIVO_HOY = 'Tu objetivo de hoy se ha actualizado';
 @Component({
   selector: 'app-actividad',
   imports: [
+    AlimentacionActividadComponent,
     CargaSemanaComponent,
     EntrenamientoItemComponent,
-    EntrenoDescansoComponent,
-    FormsModule,
     KpisSemanaComponent,
     LucideDynamicIcon,
-    NS_CARD,
     NsAlertComponent,
     NsButtonComponent,
     NsEmptyStateComponent,
-    NsFormFieldComponent,
-    NsSelectComponent,
     NsSkeletonComponent,
+    RouterLink,
   ],
   templateUrl: './actividad.component.html',
-  styleUrl: './actividad.component.scss',
+  styleUrls: ['./actividad.component.scss', './actividad-entrenos.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActividadComponent {
@@ -71,6 +64,7 @@ export class ActividadComponent {
   protected readonly lunes = signal(this.lunesActual);
   protected readonly esSemanaActual = computed(() => this.lunes() === this.lunesActual);
   protected readonly etiqueta = computed(() => etiquetaSemana(this.lunes()));
+  protected readonly esPasada = computed(() => this.lunes() < this.lunesActual);
 
   protected readonly estado = signal<Estado>('cargando');
   protected readonly error = signal<string | null>(null);
@@ -85,7 +79,7 @@ export class ActividadComponent {
     const elegido = this.tipo();
     if (elegido && !tipos.has(elegido)) tipos.set(elegido, this.nombresTipo.get(elegido) ?? elegido);
     return [
-      { valor: null, etiqueta: 'Todas las actividades' },
+      { valor: null, etiqueta: 'Todas' },
       ...[...tipos].sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([valor, etiqueta]) => ({ valor, etiqueta })),
     ];
   });
@@ -97,6 +91,23 @@ export class ActividadComponent {
   });
   protected readonly kpis = computed(() => calcularKpis(this.filtrados()));
   protected readonly carga = computed(() => cargaPorDia(this.filtrados(), this.lunes()));
+  /** Franja de días de la cabecera: hoy, y si hay algo realizado o planificado. */
+  protected readonly dias = computed(() => {
+    const hoy = hoyLocal();
+    return this.carga().map((d) => ({
+      fecha: d.fecha,
+      inicial: d.inicial,
+      num: Number(d.fecha.slice(8, 10)),
+      hoy: d.fecha === hoy,
+      minutos: d.minutos,
+      hecho: d.segmentos.some((s) => !s.planificado),
+      plan: d.segmentos.some((s) => s.planificado),
+    }));
+  });
+  protected readonly iconoDeporte = iconoDeporte;
+  /** Días de la semana con algún entrenamiento realizado. */
+  protected readonly diasActivos = computed(() => this.dias().filter((d) => d.hecho).length);
+
   /** Planificados, del más próximo al más lejano. */
   protected readonly proximos = computed(() => this.filtrados().filter((e) => e.estado === 'PLANIFICADO'));
   /** Realizados, el más reciente primero. */

@@ -1,0 +1,147 @@
+@switch (estado()) {
+  @case ('error') {
+    <!-- Fallo de la cámara: qué ha pasado y alternativas (subir imagen o la cámara del sistema). -->
+    @if (fallo(); as f) {
+      <div class="ns-cap__fallo" role="alert">
+        <span class="ns-cap__fallo-icono" aria-hidden="true"><svg lucideIcon="camera-off" [size]="26"></svg></span>
+        <p class="ns-cap__fallo-titulo">{{ textos[f].titulo }}</p>
+        <p class="ns-cap__fallo-texto">{{ textos[f].texto }}</p>
+        <div class="ns-cap__fallo-acciones">
+          <button nsButton type="button" icon="upload" (click)="abrir(selector)">Subir imagen</button>
+          @if (layout.esMovil()) {
+            <button nsButton type="button" variant="secondary" icon="camera" (click)="abrir(camaraSistema)">
+              Cámara del sistema
+            </button>
+          }
+          @if (f !== 'no-compatible') {
+            <button nsButton type="button" variant="ghost" icon="refresh-cw" (click)="abrirCamara()">
+              Volver a intentar
+            </button>
+          }
+          <button nsButton type="button" variant="ghost" (click)="volverAlInicio()">Volver</button>
+        </div>
+      </div>
+    }
+  }
+  @case ('inicial') {
+    <!-- Inicial: dos acciones bien diferenciadas; en ordenador, también arrastrar y soltar. -->
+    <div
+      class="ns-cap__zona"
+      [class.ns-cap__zona--encima]="arrastrando()"
+      (dragover)="alArrastrar($event, true)"
+      (dragleave)="alArrastrar($event, false)"
+      (drop)="alSoltar($event)"
+    >
+      <div class="ns-cap__acciones">
+        <button
+          type="button"
+          class="ns-cap__accion ns-cap__accion--principal"
+          [disabled]="deshabilitado()"
+          [attr.aria-describedby]="idAyuda"
+          (click)="abrirCamara()"
+        >
+          <span class="ns-cap__accion-icono" aria-hidden="true"><svg lucideIcon="camera" [size]="26"></svg></span>
+          <span class="ns-cap__accion-titulo">Hacer foto</span>
+          <span class="ns-cap__accion-texto">{{ layout.esMovil() ? 'Con la cámara trasera' : 'Con tu webcam' }}</span>
+        </button>
+        <button
+          type="button"
+          class="ns-cap__accion"
+          [disabled]="deshabilitado()"
+          [attr.aria-describedby]="idAyuda"
+          (click)="abrir(selector)"
+        >
+          <span class="ns-cap__accion-icono" aria-hidden="true"><svg lucideIcon="upload" [size]="26"></svg></span>
+          <span class="ns-cap__accion-titulo">Subir imagen</span>
+          <span class="ns-cap__accion-texto">Desde tu galería o archivos</span>
+        </button>
+      </div>
+      <p class="ns-cap__ayuda" [id]="idAyuda">
+        @if (!layout.esMovil()) {
+          <span class="ns-cap__arrastra"
+            >{{ arrastrando() ? 'Suelta la foto aquí' : 'O arrastra la foto aquí' }} ·
+          </span>
+        }
+        JPEG o PNG hasta 10 MB
+      </p>
+    </div>
+  }
+  @default {
+    <!-- Cámara en marcha (o arrancando): vista en directo, guías de encuadre y controles. -->
+    <div
+      class="ns-cap__camara"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="idCamara"
+      [class.ns-cap__camara--movil]="layout.esMovil()"
+    >
+      <h3 class="ns-sr-only" [id]="idCamara">Cámara: encuadra el plato</h3>
+      <div class="ns-cap__visor">
+        <video
+          #video
+          class="ns-cap__video"
+          [class.ns-cap__video--espejo]="frontal()"
+          autoplay
+          playsinline
+          muted
+          aria-label="Vista previa de la cámara"
+        ></video>
+        <div class="ns-cap__guias" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <p class="ns-cap__consejo" aria-hidden="true">Encuadra el plato desde arriba</p>
+        @if (estado() === 'iniciando') {
+          <div class="ns-cap__arrancando">
+            <ns-spinner [size]="28" etiqueta="Activando la cámara" />
+            <span>Activando la cámara…</span>
+          </div>
+        }
+        @if (flash()) {
+          <span class="ns-cap__flash" aria-hidden="true"></span>
+        }
+      </div>
+      <div class="ns-cap__controles">
+        <button type="button" class="ns-cap__control" aria-label="Cancelar y cerrar la cámara" (click)="cancelar()">
+          <svg lucideIcon="x" [size]="22" aria-hidden="true"></svg>
+        </button>
+        <button
+          #disparador
+          type="button"
+          class="ns-cap__disparar"
+          aria-label="Hacer la foto"
+          [disabled]="estado() !== 'camara'"
+          (click)="disparar()"
+        >
+          <span aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          class="ns-cap__control"
+          aria-label="Cambiar de cámara"
+          [disabled]="!variasCamaras() || estado() !== 'camara'"
+          (click)="cambiarCamara()"
+        >
+          <svg lucideIcon="switch-camera" [size]="22" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </div>
+  }
+}
+
+<input
+  #selector
+  class="ns-cap__input"
+  type="file"
+  accept="image/jpeg,image/png,image/*"
+  tabindex="-1"
+  aria-hidden="true"
+  (change)="alCambiar(selector)"
+/>
+<input
+  #camaraSistema
+  class="ns-cap__input"
+  type="file"
+  accept="image/*"
+  capture="environment"
+  tabindex="-1"
+  aria-hidden="true"
+  (change)="alCambiar(camaraSistema)"
+/>

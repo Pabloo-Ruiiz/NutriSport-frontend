@@ -76,9 +76,15 @@ export class MenusService {
     return this.http.post<MenuResponse>(`${this.ruta(id)}/duplicar`, req);
   }
 
-  /** Vuelve a elegir las comidas no bloqueadas ni consumidas. */
-  regenerar(id: string): Observable<MenuResponse> {
-    return this.http.post<MenuResponse>(`${this.ruta(id)}/regenerar`, null);
+  /**
+   * Vuelve a elegir las comidas no bloqueadas ni consumidas. Con `fecha`, solo las de ese día; con
+   * `comidaId`, solo esa comida (aunque esté bloqueada; busca otra receta).
+   */
+  regenerar(id: string, alcance: { fecha?: string; comidaId?: string } = {}): Observable<MenuResponse> {
+    let params = new HttpParams();
+    if (alcance.comidaId) params = params.set('comidaId', alcance.comidaId);
+    else if (alcance.fecha) params = params.set('fecha', alcance.fecha);
+    return this.http.post<MenuResponse>(`${this.ruta(id)}/regenerar`, null, { params });
   }
 
   // ---- Comidas del menú

@@ -1,0 +1,155 @@
+// Selector de deporte en tarjetas con icono (las mismas del onboarding, paso-deporte), sobre la
+// superficie verdosa del panel: 8 columnas en ordenador (2 filas), 4 en tablet y móvil. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+.ns-ef__deportes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+
+  @include bp.up(lg) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.ns-ef__deporte-opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  min-height: 96px;
+  padding: var(--ns-space-3) 4px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(9, 34, 23, 0.72);
+  color: var(--ns-text-secondary);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-surface-tile);
+    color: var(--ns-text);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  // Seleccionada: borde verde de 2 px, fondo verde suave y check (no solo color).
+  &:has(input:checked) {
+    border-color: var(--ns-brand);
+    background: linear-gradient(160deg, rgba(50, 213, 131, 0.18), rgba(50, 213, 131, 0.05));
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+  }
+
+  &:has(input:focus-visible) {
+    @include m.focus-ring;
+  }
+
+  &:has(input.ng-invalid.ng-touched) {
+    border-color: var(--ns-error-border);
+  }
+
+  @include bp.down(md) {
+    min-height: 84px;
+    padding: var(--ns-space-2) 2px;
+  }
+}
+
+.ns-ef__deporte-opcion-icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: rgba(50, 213, 131, 0.08);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  .ns-ef__deporte-opcion:has(input:checked) & {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+    box-shadow: 0 4px 14px -6px var(--ns-brand);
+  }
+
+  @include bp.down(md) {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+.ns-ef__deporte-opcion-nombre {
+  max-width: 100%;
+  font: 600 0.8125rem/1.0625rem var(--ns-font-body);
+  overflow-wrap: anywhere;
+
+  @include bp.down(md) {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+
+// Indicador tipo radio: aro vacío en reposo; verde relleno con check al seleccionar.
+.ns-ef__deporte-opcion-indicador {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ns-border-strong);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  .ns-ef__deporte-opcion:has(input:checked) & {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+  }
+}
+
+// Deporte principal del perfil: estrella arriba a la izquierda (simétrica al indicador de radio).
+.ns-ef__deporte-opcion-tuyo {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ns-warning-border);
+  border-radius: 50%;
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ef__deporte-opcion,
+  .ns-ef__deporte-opcion-icono,
+  .ns-ef__deporte-opcion-indicador {
+    transition: none;
+  }
+}

@@ -1,0 +1,196 @@
+// Cabecera de un día del planificador. Estados: normal, hover, foco, hoy, seleccionado (verde),
+// entreno (tinte activity) y fuera del menú. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+:host(.ns-cdia--entreno) {
+  border-color: rgba(34, 204, 238, 0.35);
+}
+
+:host(.ns-cdia--hoy) {
+  border-color: var(--ns-brand-border);
+}
+
+:host(.ns-cdia--seleccionado) {
+  border-color: var(--ns-brand);
+  background: linear-gradient(180deg, rgba(50, 213, 131, 0.16), rgba(50, 213, 131, 0.05)), var(--ns-carbon-raised);
+  box-shadow: inset 0 0 0 1px var(--ns-brand);
+}
+
+:host(.ns-cdia--fuera) {
+  background: var(--ns-surface-muted);
+  opacity: 0.7;
+}
+
+.ns-cdia__elegir {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: var(--ns-space-3);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(.ns-cdia__elegir--estatico) {
+    background: var(--ns-brand-bg);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-cdia__elegir--estatico {
+  cursor: default;
+}
+
+.ns-cdia__fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-height: 24px;
+  padding-right: 24px;
+}
+
+.ns-cdia__dia {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.ns-cdia__semana {
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  :host(.ns-cdia--seleccionado) & {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-cdia__numero {
+  font: 800 1.25rem/1 var(--ns-font-display);
+}
+
+.ns-cdia__hoy {
+  padding: 1px 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  font: 800 0.625rem/0.875rem var(--ns-font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ns-cdia__entreno {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ns-data-activity-bg);
+  color: var(--ns-data-activity);
+}
+
+.ns-cdia__kcal {
+  font-size: 0.8125rem;
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.ns-cdia__objetivo,
+.ns-cdia__pie,
+.ns-cdia__vacio {
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+}
+
+.ns-cdia__barra {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--ns-brand-strong), var(--ns-brand));
+    transition: width var(--ns-duration-base) var(--ns-ease-out);
+  }
+}
+
+.ns-cdia__barra--exceso span {
+  background: var(--ns-warning);
+}
+
+abbr {
+  text-decoration: none;
+}
+
+.ns-cdia__regenerar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.6);
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not(:disabled) {
+    border-color: var(--ns-brand);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (hover: none) {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-cdia__barra span {
+    transition: none;
+  }
+}

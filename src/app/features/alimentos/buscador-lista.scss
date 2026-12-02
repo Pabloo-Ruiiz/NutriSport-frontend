@@ -1,0 +1,345 @@
+// Buscador de alimentos en modo lista: campo de búsqueda, barra de listas y estados de la lista
+// (inicial, sin resultados, error y esqueletos). Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+@use '../../shared/ui/form/campo';
+
+.ns-buscador__caja {
+  position: relative;
+}
+
+// Lupa en un círculo verde suave, dentro del campo.
+.ns-buscador__lupa {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+// Campo de búsqueda grande, con borde verdoso y verde al enfocar.
+.ns-buscador__input {
+  @include campo.caja;
+  height: 54px;
+  padding-right: 52px;
+  padding-left: 52px;
+  border-color: var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.6);
+  font-size: 1rem;
+  font-weight: 500;
+
+  &:hover:not(:focus) {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:focus {
+    border-color: var(--ns-brand);
+    background: rgba(5, 13, 10, 0.75);
+  }
+
+  // Sin la cruz nativa (blanca y distinta en cada navegador): la del componente es verde y accesible.
+  &::-webkit-search-cancel-button {
+    display: none;
+    appearance: none;
+  }
+}
+
+.ns-buscador__borrar {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  // Área táctil de 44 px en móvil.
+  @include bp.down(md) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+    }
+  }
+}
+
+// Listas (Resultados · Recientes · Frecuentes · Mis alimentos · Productos): una barra con icono y
+// texto por lista. Cada pestaña mide al menos lo que necesita (relleno generoso y 6 px entre ellas).
+// Según el ancho del buscador (no el de la ventana):
+// - 660 px o más: icono y texto, repartiendo todo el ancho.
+// - De 540 a 659 px: solo texto (los iconos son decorativos), repartiendo todo el ancho.
+// - Menos de 540 px en ordenador o tableta (panel estrecho, p. ej. de 1024 a 1279 px): las cinco
+//   siempre a la vista, en dos filas (3 + 2) con el icono encima del texto.
+// - Menos de 540 px en móvil: la barra se desplaza dentro de sí misma (nunca la página), con un
+//   fundido a la derecha que indica que hay más.
+// Nunca se juntan ni se pisan.
+// La activa: fondo verde suave, icono verde y línea indicadora (más sutil que el segmentado lleno
+// de Alimentos · Recetas).
+.ns-buscador__tabs ::ng-deep > .ns-tabs__lista {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--ns-border-tinted);
+  border-bottom: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  scroll-padding-inline: 5px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @container buscador (min-width: 540px) {
+    overflow: visible;
+    mask-image: none;
+
+    .ns-tabs__tab {
+      flex: 1 0 auto;
+    }
+  }
+
+  @container buscador (min-width: 540px) and (max-width: 659.98px) {
+    .ns-tabs__tab svg {
+      display: none;
+    }
+  }
+
+  // Ordenador o tableta con el buscador estrecho: rejilla de 6 columnas; las tres primeras ocupan 2
+  // (fila de arriba) y las dos últimas 3 (fila de abajo). Icono encima del texto.
+  @include bp.up(md) {
+    @container buscador (max-width: 539.98px) {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      overflow: visible;
+      mask-image: none;
+
+      // Doble clase: gana a la altura base de las pestañas, que va después.
+      .ns-tabs__tab.ns-tabs__tab {
+        flex-direction: column;
+        grid-column: span 2;
+        gap: 4px;
+        height: 60px;
+        padding: 6px var(--ns-space-2) 10px;
+      }
+
+      .ns-tabs__tab.ns-tabs__tab:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+
+      // Sin "Productos" (cuatro listas): la cuarta ocupa toda la fila de abajo.
+      .ns-tabs__tab.ns-tabs__tab:nth-child(4):last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .ns-tabs__tab {
+    flex: 0 0 auto;
+    justify-content: center;
+    gap: var(--ns-space-2);
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--ns-radius-md);
+    color: var(--ns-text-tertiary);
+    font: 600 0.8125rem/1rem var(--ns-font-body);
+    white-space: nowrap;
+    scroll-snap-align: start;
+    transition:
+      background-color var(--ns-duration-fast) var(--ns-ease-out),
+      color var(--ns-duration-fast) var(--ns-ease-out);
+
+    svg {
+      flex-shrink: 0;
+      transition: color var(--ns-duration-fast) var(--ns-ease-out);
+    }
+
+    // Línea indicadora de la activa (además del color: no depende solo de él).
+    &::after {
+      top: auto;
+      right: 30%;
+      bottom: 4px;
+      left: 30%;
+      height: 2px;
+    }
+
+    &:hover:not(:disabled):not(.ns-tabs__tab--activa) {
+      background: var(--ns-surface-muted);
+      color: var(--ns-text);
+    }
+  }
+
+  .ns-tabs__tab--activa {
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand-border);
+    color: var(--ns-text);
+
+    svg {
+      color: var(--ns-brand);
+    }
+
+    &::after {
+      background: var(--ns-brand);
+    }
+  }
+
+  @include m.reduced-motion {
+    .ns-tabs__tab,
+    .ns-tabs__tab svg {
+      transition: none;
+    }
+  }
+}
+
+// Estados de la lista: inicial, sin resultados y error.
+.ns-buscador__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-6) var(--ns-space-4);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  text-align: center;
+}
+
+.ns-buscador__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-buscador__estado--error & {
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-buscador__estado--error {
+  border-color: var(--ns-error-border);
+}
+
+.ns-buscador__estado-titulo {
+  margin: 0;
+  font: 700 0.9375rem/1.375rem var(--ns-font-display);
+}
+
+.ns-buscador__aviso {
+  margin: 0;
+  padding: var(--ns-space-4) 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  text-align: center;
+
+  .ns-buscador__estado & {
+    padding: 0;
+  }
+}
+
+.ns-buscador__aviso--error {
+  color: var(--ns-error);
+}
+
+.ns-buscador__alternativas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  margin-top: var(--ns-space-2);
+}
+
+.ns-buscador__alternativa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-height: 40px;
+  padding: 0 var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-text);
+  font: 600 0.8125rem/1rem var(--ns-font-body);
+  text-decoration: none;
+  cursor: pointer;
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-buscador__reintentar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ns-text-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ns-buscador__esqueletos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.ns-buscador__esqueleto {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-height: 60px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+}
+
+.ns-buscador__esqueleto-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}

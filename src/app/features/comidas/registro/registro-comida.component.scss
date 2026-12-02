@@ -1,26 +1,114 @@
-// Registro de comidas (DESIGN.md §7.6, 5 + 7 columnas). Solo tokens --ns-*.
+// Registro de comidas (/comidas/nueva y /comidas/:id/editar, DESIGN.md §7.6). Solo tokens --ns-*.
+// Ordenador (≥ 1024): búsqueda 7 + "Tu comida" 5 (fija al hacer scroll). Por debajo, una columna;
+// en móvil "Tu comida" va en un resumen fijo sobre la barra inferior.
 @use 'abstracts/breakpoints' as bp;
 @use 'abstracts/mixins' as m;
 
 :host {
-  display: block;
+  --ns-border: var(--ns-border-tinted);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  max-width: 1280px;
+  margin-inline: auto;
 }
 
-.ns-registro__cargando,
+.ns-registro__esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+}
+
+/* ---------- Cabecera de marca ---------- */
+
+.ns-registro__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6);
+  }
+
+  @include bp.up(xl) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: var(--ns-space-8);
+    padding: var(--ns-space-6) var(--ns-space-8);
+  }
+}
+
+.ns-registro__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -40px;
+  width: 240px;
+  opacity: 0.07;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(xl) {
+    right: auto;
+    left: 26%;
+    width: 300px;
+  }
+}
+
+.ns-registro__overline {
+  margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-registro__titulo {
+  margin: var(--ns-space-1) 0 0;
+  font: 800 1.375rem/1.875rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+}
+
+.ns-registro__subtitulo {
+  margin: var(--ns-space-1) 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+
+  @include bp.down(md) {
+    display: none;
+  }
+}
+
+/* ---------- Dos paneles ---------- */
+
 .ns-registro {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
 
-  @include bp.down(lg) {
-    grid-template-columns: minmax(0, 1fr);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--ns-space-6);
   }
 }
 
 .ns-registro--movil {
   // Hueco para el resumen fijo inferior.
-  padding-bottom: 96px;
+  padding-bottom: 88px;
 }
 
 .ns-registro__buscar,
@@ -28,65 +116,188 @@
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-4);
-  padding: var(--ns-space-6);
+  min-width: 0;
+  padding: var(--ns-space-4);
   border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
 
-  @include bp.down(md) {
-    padding: var(--ns-space-4);
+  @include bp.up(md) {
+    padding: var(--ns-space-6);
   }
 }
 
+.ns-registro__separador {
+  height: 1px;
+  background: var(--ns-border);
+}
+
+// "Tu comida": fija bajo la cabecera, con el botón de guardar siempre al final y visible.
 .ns-registro__comida {
-  position: sticky;
-  top: calc(var(--ns-topbar-height) + var(--ns-space-6));
-
-  @include bp.down(lg) {
-    position: static;
+  @include bp.up(lg) {
+    position: sticky;
+    top: calc(var(--ns-topbar-height) + var(--ns-space-5));
+    max-height: calc(100dvh - var(--ns-topbar-height) - 2 * var(--ns-space-5));
+    padding: 0;
+    overflow: hidden;
   }
 }
 
-.ns-registro__titulo {
-  margin: 0;
-}
-
-.ns-registro__datos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.ns-registro__comida-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--ns-space-3);
 
-  > :last-child {
-    grid-column: 1 / -1;
+  @include bp.up(lg) {
+    padding: var(--ns-space-5) var(--ns-space-6) 0;
   }
 }
 
-.ns-registro__error-fecha {
-  margin: calc(-1 * var(--ns-space-2)) 0 0;
+.ns-registro__comida-titulo {
+  margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-registro__contador {
+  padding: 2px var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1.125rem var(--ns-font-body);
+}
+
+.ns-registro__comida-cuerpo {
+  @include bp.up(lg) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 var(--ns-space-6);
+    scrollbar-color: var(--ns-brand-border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+.ns-registro__guardar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+
+  @include bp.up(lg) {
+    padding: var(--ns-space-4) var(--ns-space-6) var(--ns-space-5);
+    border-top: 1px solid var(--ns-border);
+    background: rgba(5, 13, 10, 0.6);
+  }
+}
+
+.ns-registro__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-2);
+  margin: 0;
   color: var(--ns-error);
-  font: 500 0.75rem/1rem var(--ns-font-body);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+/* ---------- Pestañas Alimentos · Recetas: segmentado verde a todo el ancho ---------- */
+
+.ns-registro__tabs ::ng-deep > .ns-tabs__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.6);
+
+  .ns-tabs__tab {
+    justify-content: center;
+    height: 42px;
+    border-radius: var(--ns-radius-md);
+    font-weight: 700;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .ns-tabs__tab--activa {
+    background: var(--ns-action-primary);
+    color: var(--ns-text-inverse);
+  }
+}
+
+.ns-registro__panel {
+  padding-top: var(--ns-space-4);
 
   &[hidden] {
     display: none;
   }
 }
 
-.ns-registro__accesos {
+.ns-registro__ayuda-recetas {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: var(--ns-space-2);
+  margin: 0 0 var(--ns-space-3);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
 }
 
-.ns-registro__avisos {
-  margin-bottom: var(--ns-space-6);
-}
+/* ---------- Avisos y error de carga ---------- */
 
 .ns-registro__lista-avisos {
   margin: var(--ns-space-1) 0 0;
   padding-left: var(--ns-space-5);
 }
 
-// Móvil: resumen fijo sobre la barra inferior del shell (64 px + safe-area).
+.ns-registro__fallo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-12) var(--ns-space-4);
+  border: 1px solid var(--ns-error-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  text-align: center;
+}
+
+.ns-registro__fallo-icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--ns-error-border);
+  border-radius: 50%;
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+.ns-registro__fallo-titulo {
+  margin: 0;
+  font: 800 1.25rem/1.75rem var(--ns-font-display);
+}
+
+.ns-registro__fallo-texto {
+  max-width: 480px;
+  margin: 0;
+  color: var(--ns-text-secondary);
+}
+
+/* ---------- Móvil: resumen fijo sobre la barra inferior (64 px + safe-area) ---------- */
+
 .ns-registro__resumen {
   position: fixed;
   right: 0;
@@ -97,10 +308,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ns-space-2);
-  padding: var(--ns-space-2) var(--ns-space-4);
-  border-top: 1px solid var(--ns-border);
-  background: var(--ns-surface);
-  box-shadow: var(--ns-shadow-md);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border-top: 1px solid var(--ns-brand-border);
+  background: rgba(10, 23, 18, 0.92);
+  backdrop-filter: var(--ns-blur);
+
+  > [nsButton] {
+    min-height: 48px;
+  }
 }
 
 .ns-registro__resumen-error {
@@ -113,23 +328,21 @@
 .ns-registro__ver {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--ns-space-3);
   min-width: 0;
-  min-height: 44px;
-  padding: var(--ns-space-1) var(--ns-space-2);
+  min-height: 48px;
+  padding: var(--ns-space-1);
   border: 0;
-  border-radius: var(--ns-radius-md);
+  border-radius: var(--ns-radius-lg);
   background: transparent;
   color: var(--ns-text);
   font: inherit;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
 
   &:disabled {
     color: var(--ns-text-secondary);
-    font-weight: 400;
     cursor: default;
   }
 
@@ -138,21 +351,54 @@
   }
 }
 
-.ns-registro__ver-accion {
-  color: var(--ns-text-link);
-  font-size: 0.8125rem;
-  text-decoration: underline;
+.ns-registro__ver-icono {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
 }
 
-/* Pestañas Alimentos · Recetas */
-.ns-registro__panel {
-  padding-top: var(--ns-space-3);
+.ns-registro__ver-numero {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  font: 800 0.6875rem/1 var(--ns-font-body);
+}
 
-  &[hidden] {
-    display: none;
+.ns-registro__ver-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-registro__ver-principal {
+  // Hasta dos líneas ("Busca un alimento para empezar" en 360 px), sin cortar a media palabra.
+  display: -webkit-box;
+  overflow: hidden;
+  font: 700 0.875rem/1.125rem var(--ns-font-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  .ns-registro__ver:disabled & {
+    font-weight: 500;
   }
 }
 
-.ns-registro__ayuda-recetas {
-  margin: 0 0 var(--ns-space-3);
+.ns-registro__ver-accion {
+  color: var(--ns-text-link);
+  font: 600 0.75rem/1rem var(--ns-font-body);
 }

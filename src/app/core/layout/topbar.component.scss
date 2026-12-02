@@ -11,7 +11,9 @@
   height: var(--ns-topbar-height);
   padding: 0 var(--ns-space-8);
   border-bottom: 1px solid var(--ns-border);
-  background: var(--ns-surface);
+  // Translúcida sobre el contenido al desplazarse.
+  background: color-mix(in srgb, var(--ns-brand-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 :host(.ns-topbar--movil) {
@@ -19,6 +21,84 @@
   height: calc(56px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(var(--ns-space-4), env(safe-area-inset-right)) 0
     max(var(--ns-space-4), env(safe-area-inset-left));
+}
+
+/* Móvil (deportista): + y Recetas | logotipo centrado | Asistente y Configuración */
+:host(.ns-topbar--movil-deportista) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--ns-space-2);
+}
+
+.ns-topbar__lado {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+}
+
+.ns-topbar__lado--derecha {
+  justify-content: flex-end;
+}
+
+.ns-topbar__marca {
+  display: inline-flex;
+  border-radius: var(--ns-radius-md);
+  text-decoration: none;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+// En móvil el logotipo va con el isotipo y el nombre, más compacto.
+:host(.ns-topbar--movil-deportista) ::ng-deep .ns-logo__texto {
+  font-size: 1rem;
+}
+
+.ns-topbar__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--ns-radius-full);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--ns-surface-sunken);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+// «+»: con borde verde, para distinguirlo de los enlaces.
+.ns-topbar__icono--mas {
+  border: 1px solid var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+/* Acceso rápido (ordenador): botón circular verde con icono de cámara y menú compacto */
+.ns-topbar__chevron {
+  transition: transform var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-topbar__nombre {
+  @include m.truncate;
+  max-width: 160px;
+  color: var(--ns-text);
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
 .ns-topbar__titulo {
@@ -47,13 +127,15 @@
 .ns-topbar__avatar {
   display: inline-flex;
   flex-shrink: 0;
+  overflow: hidden;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
+  border: 1px solid var(--ns-brand-border);
   border-radius: var(--ns-radius-full);
-  background: var(--ns-action-primary);
-  color: var(--ns-text-inverse);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -74,7 +156,8 @@
   color: var(--ns-text-secondary);
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &[aria-expanded='true'] {
     background: var(--ns-surface-muted);
   }
 
@@ -83,8 +166,82 @@
   }
 }
 
+// Botón del usuario (ordenador): píldora de 52 px verdosa; avatar de 40 px con aro verde a la
+// izquierda, nombre y chevron en un círculo a la derecha, con el mismo margen interior a ambos lados.
 .ns-topbar__usuario {
-  padding: 0 var(--ns-space-2) 0 var(--ns-space-1);
+  gap: var(--ns-space-3);
+  height: 52px;
+  padding: 0 6px;
+  border: 1px solid var(--ns-brand-border);
+  background: rgba(9, 34, 23, 0.6);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+  }
+
+  // El clic no deja el anillo de foco; el teclado sí (focus-visible).
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .ns-topbar__nombre {
+    max-width: 180px;
+    font: 700 0.9375rem/1.25rem var(--ns-font-body);
+  }
+}
+
+.ns-topbar__avatar--usuario {
+  border: 2px solid var(--ns-brand);
+  background: radial-gradient(circle at 30% 25%, var(--ns-leaf), var(--ns-action-primary) 70%);
+  color: var(--ns-text-inverse);
+  font: 800 0.875rem/1 var(--ns-font-display);
+}
+
+.ns-topbar__avatar--usuario {
+  width: 40px;
+  height: 40px;
+}
+
+.ns-topbar__chevron-caja {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+[aria-expanded='true'] .ns-topbar__chevron {
+  transform: rotate(180deg);
+}
+
+// Menú del usuario: cabecera con la foto grande, nombre, email y su estado; opciones con icono y
+// descripción.
+.ns-menu--usuario {
+  width: 300px;
+  min-width: 0;
+  padding: var(--ns-space-2);
+  border-color: var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(50, 213, 131, 0.1), rgba(50, 213, 131, 0) 60%),
+    var(--ns-brand-surface-raised);
+
+  .ns-menu__item--detalle {
+    min-height: 56px;
+    padding: var(--ns-space-2);
+    border-radius: var(--ns-radius-lg);
+  }
+}
+
+.ns-menu__flecha {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 // Menú del usuario (CDK Menu, en el overlay).
@@ -96,8 +253,57 @@
   padding: var(--ns-space-1);
   border: 1px solid var(--ns-border);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface);
-  box-shadow: var(--ns-shadow-lg);
+  background: var(--ns-brand-surface-raised);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.ns-menu__seccion {
+  margin: 0;
+  padding: var(--ns-space-2) var(--ns-space-3) var(--ns-space-1);
+  color: var(--ns-text-tertiary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ns-menu__item--detalle {
+  gap: var(--ns-space-3);
+  min-height: 48px;
+  padding: var(--ns-space-1) var(--ns-space-2);
+}
+
+.ns-menu__icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+
+  svg {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-menu__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-menu__etiqueta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.ns-menu__descripcion {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .ns-menu__cabecera {
@@ -109,11 +315,14 @@
 }
 
 .ns-menu__nombre {
-  font-weight: 600;
+  @include m.truncate;
+  max-width: 100%;
+  font: 700 0.9375rem/1.25rem var(--ns-font-body);
 }
 
 .ns-menu__email {
   @include m.truncate;
+  max-width: 100%;
   color: var(--ns-text-secondary);
   font-size: 0.8125rem;
 }
@@ -139,8 +348,12 @@
 
   &:hover,
   &:focus {
-    background: var(--ns-surface-muted);
+    background: var(--ns-brand-bg);
     outline: none;
+
+    svg {
+      color: var(--ns-brand);
+    }
   }
 
   &:focus-visible {
@@ -154,4 +367,21 @@
   margin: var(--ns-space-1) 0;
   border: 0;
   background: var(--ns-border);
+}
+
+.ns-menu__item--salir:hover,
+.ns-menu__item--salir:focus {
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+
+  svg {
+    color: var(--ns-error);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-topbar__icono,
+  .ns-topbar__chevron {
+    transition: none;
+  }
 }

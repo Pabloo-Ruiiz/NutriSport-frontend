@@ -1,38 +1,69 @@
-<header class="ns-est__cabecera">
-  <div>
-    <h2 class="ns-text-h2 ns-est__titulo">Tu progreso</h2>
-    <p class="ns-est__subtitulo" aria-live="polite">{{ subtitulo() }}</p>
+<!-- Cabecera de marca: título, rango y filtros -->
+<header class="ns-est__hero">
+  <img class="ns-est__marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <div class="ns-est__hero-fila">
+    <div class="ns-est__titulos">
+      <p class="ns-est__overline">
+        <svg lucideIcon="chart-column" [size]="14" aria-hidden="true"></svg>
+        Análisis nutricional
+      </p>
+      <h2 class="ns-est__titulo">Tu progreso</h2>
+      <p class="ns-est__subtitulo" aria-live="polite">
+        <svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>
+        {{ subtitulo() }}
+      </p>
+    </div>
+    @if (actual() && !sinDatos()) {
+      <div class="ns-est__resumen" aria-hidden="true">
+        <span class="ns-est__resumen-icono"><svg lucideIcon="calendar-check" [size]="18"></svg></span>
+        <span class="ns-est__resumen-texto">
+          <strong class="ns-tnum">{{ diasRegistrados() }}</strong>
+          <span>{{ diasRegistrados() === 1 ? 'día con registro' : 'días con registro' }}</span>
+        </span>
+      </div>
+    }
   </div>
   <app-filtros-periodo class="ns-est__filtros" [filtros]="filtros()" [hoy]="hoy" (cambiar)="cambiarFiltros($event)" />
 </header>
 
 @if (error()) {
-  <ns-alert type="error" titulo="No hemos podido cargar tus estadísticas">
-    {{ error() }}
-    <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="reintentar()">
-      Reintentar
-    </button>
-  </ns-alert>
+  <section class="ns-est__estado ns-est__estado--error" role="alert">
+    <span class="ns-est__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="26"></svg></span>
+    <h3 class="ns-est__estado-titulo">No hemos podido cargar tus estadísticas</h3>
+    <p class="ns-est__estado-texto">{{ error() }}</p>
+    <button nsButton type="button" (click)="reintentar()">Reintentar</button>
+  </section>
 } @else if (!actual()) {
   <div class="ns-est__cargando" aria-busy="true" aria-label="Cargando tus estadísticas">
-    <ns-skeleton shape="rect" height="120px" />
-    <ns-skeleton shape="rect" height="380px" />
-    <ns-skeleton shape="rect" height="320px" />
+    <div class="ns-est__esqueleto-kpis">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <ns-skeleton shape="rect" height="136px" />
+      }
+    </div>
+    <div class="ns-est__rejilla">
+      <ns-skeleton class="ns-est__ancho-8" shape="rect" height="380px" />
+      <ns-skeleton class="ns-est__ancho-4" shape="rect" height="380px" />
+    </div>
   </div>
 } @else if (sinDatos()) {
-  <ns-empty-state
-    icon="chart-column"
-    titulo="Aún no hay suficientes datos"
-    [descripcion]="
-      'Registra tus comidas al menos ' +
-      minDias +
-      ' días en este periodo para ver tus estadísticas, o elige otro periodo.'
-    "
-  >
+  <section class="ns-est__estado">
+    <span class="ns-est__estado-icono" aria-hidden="true"><svg lucideIcon="chart-column" [size]="26"></svg></span>
+    <h3 class="ns-est__estado-titulo">Aún no hay suficientes datos</h3>
+    <p class="ns-est__estado-texto">
+      Registra tus comidas al menos {{ minDias }} días en este periodo para ver tus estadísticas, o elige otro periodo.
+    </p>
+    <div class="ns-est__progreso" aria-hidden="true">
+      <span class="ns-est__progreso-barra"><span [style.width.%]="(diasRegistrados() / minDias) * 100"></span></span>
+      <span class="ns-tnum">{{ diasRegistrados() }} de {{ minDias }} días registrados</span>
+    </div>
     <a nsButton routerLink="/comidas/nueva" icon="plus">Registrar comida</a>
-  </ns-empty-state>
+  </section>
 } @else if (actual(); as d) {
-  <div class="ns-est__contenido" [attr.aria-busy]="datos.isLoading() || null">
+  <div
+    class="ns-est__contenido"
+    [attr.aria-busy]="datos.isLoading() || null"
+    [class.ns-est__contenido--cargando]="datos.isLoading()"
+  >
     @if (kpis(); as k) {
       <section aria-labelledby="ns-est-kpis">
         <h3 class="ns-sr-only" id="ns-est-kpis">Resumen del periodo</h3>
@@ -58,43 +89,69 @@
       @defer (on viewport; prefetch on idle) {
         <app-grafico-peso class="ns-est__ancho-4" [serie]="d.peso ?? { puntos: [], variacion: null }" />
       } @placeholder {
-        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="320px" />
+        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="340px" />
       }
       @defer (on viewport; prefetch on idle) {
         <app-mapa-adherencia class="ns-est__ancho-4" [estadisticas]="d.estadisticas" />
       } @placeholder {
-        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="320px" />
+        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="340px" />
       }
       @defer (on viewport; prefetch on idle) {
         <app-entreno-descanso class="ns-est__ancho-4" [relacion]="d.relacion" />
       } @placeholder {
-        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="320px" />
+        <ns-skeleton class="ns-est__ancho-4" shape="rect" height="340px" />
       }
 
-      <ns-card variant="ai" class="ns-est__ancho-6">
-        <h3 nsCardTitulo>Patrones detectados</h3>
-        <p nsCardSubtitulo>Calculados con tus registros · redactados por el asistente</p>
+      <!-- Patrones detectados (IA) -->
+      <section class="ns-est__ancho-6 ns-est__ia" aria-labelledby="ns-est-ia">
+        <header class="ns-est__ia-cabecera">
+          <span class="ns-est__ia-icono" aria-hidden="true"><svg lucideIcon="sparkles" [size]="18"></svg></span>
+          <div>
+            <h3 class="ns-est__ia-titulo" id="ns-est-ia">Patrones detectados</h3>
+            <p class="ns-est__ia-subtitulo">
+              {{ nombre() ? nombre() + ', esto' : 'Esto' }} es lo que vemos en tus registros de los últimos 28 días
+            </p>
+          </div>
+          <span class="ns-est__ia-badge">IA</span>
+        </header>
+
         @if (!insightsActivos()) {
           <p class="ns-est__nota">
-            Tienes desactivados los patrones detectados.
-            <a routerLink="/configuracion/cuenta">Actívalos en Configuración</a> para verlos aquí.
+            <svg lucideIcon="eye-off" [size]="16" aria-hidden="true"></svg>
+            <span>
+              Tienes desactivados los patrones detectados.
+              <a routerLink="/configuracion/cuenta">Actívalos en Configuración</a> para verlos aquí.
+            </span>
           </p>
         } @else if (insights.isLoading()) {
-          <ns-skeleton shape="rect" height="96px" />
+          <ns-skeleton shape="rect" height="120px" />
+          <ns-skeleton shape="rect" height="120px" />
         } @else if (insights.error()) {
-          <p class="ns-est__nota">No hemos podido cargar los patrones detectados.</p>
+          <p class="ns-est__nota ns-est__nota--error">
+            <svg lucideIcon="circle-exclamation-point" [size]="16" aria-hidden="true"></svg>
+            <span>No hemos podido cargar los patrones detectados. Inténtalo de nuevo más tarde.</span>
+          </p>
         } @else if (insights.hasValue() && insights.value().length) {
           <ul class="ns-est__insights" role="list">
             @for (i of insights.value(); track i.id) {
-              <li><ns-insight-card [insight]="i" [nivelTitulo]="4" (preguntar)="preguntar($event)" /></li>
+              <li class="ns-est__insight">
+                <ns-insight-card [insight]="i" [nivelTitulo]="4" (preguntar)="preguntar($event)" />
+                @if (recomendacion(i); as r) {
+                  <p class="ns-est__consejo">
+                    <svg lucideIcon="leaf" [size]="14" aria-hidden="true"></svg>
+                    <span><strong>Qué puedes hacer:</strong> {{ r }}</span>
+                  </p>
+                }
+              </li>
             }
           </ul>
         } @else {
           <p class="ns-est__nota">
-            Aún no hay patrones. Se calculan cada noche con tus registros de los últimos 28 días.
+            <svg lucideIcon="sparkles" [size]="16" aria-hidden="true"></svg>
+            <span>Aún no hay patrones. Se calculan cada noche con tus registros de los últimos 28 días.</span>
           </p>
         }
-      </ns-card>
+      </section>
 
       @defer (on viewport; prefetch on idle) {
         <app-top-alimentos class="ns-est__ancho-6" [alimentos]="d.estadisticas.top" />

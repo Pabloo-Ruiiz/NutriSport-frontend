@@ -109,16 +109,16 @@ async function abrir(ruta = '/comidas/foto'): Promise<void> {
 }
 
 async function elegir(archivo = FOTO): Promise<void> {
-  const input = raiz().querySelectorAll<HTMLInputElement>('ns-dropzone input[type="file"]')[1];
+  const input = raiz().querySelectorAll<HTMLInputElement>('app-captura-foto input[type="file"]')[0];
   Object.defineProperty(input, 'files', { value: [archivo], configurable: true });
   input.dispatchEvent(new Event('change'));
   await esperar();
 }
 
-/** Elige la foto, pulsa "Analizar foto" y devuelve la petición de subida. */
+/** Elige la foto, pulsa "Analizar mi comida" y devuelve la petición de subida. */
 async function analizar() {
   await elegir();
-  boton('Analizar foto')!.click();
+  boton('Analizar mi comida')!.click();
   await esperar();
   return http.expectOne((r) => r.url === URL_SUBIDA);
 }
@@ -127,14 +127,14 @@ describe('FotoComidaComponent', () => {
   it('paso 1: dropzone, datos con el tipo de la query, consejos, aviso y "Registrar manualmente"', async () => {
     await abrir('/comidas/foto?tipoComida=CENA&fecha=2026-11-20');
 
-    expect(raiz().querySelector('ns-stepper [aria-current="step"]')?.textContent).toContain('Foto');
-    expect(raiz().querySelector('ns-dropzone')).toBeTruthy();
+    expect(raiz().querySelector('.ns-foto__pasos [aria-current="step"]')?.textContent).toContain('Haz o sube una foto');
+    expect(raiz().querySelector('app-captura-foto')).toBeTruthy();
     expect(raiz().querySelector('ns-select')?.textContent).toContain('Cena');
     expect(raiz().querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe('2026-11-20');
     expect(raiz().querySelector('textarea')?.getAttribute('maxlength')).toBe('500');
     expect(texto()).toContain('Consejos para una buena foto');
     expect(raiz().querySelector('ns-disclaimer')).toBeTruthy();
-    expect(boton('Analizar foto')!.disabled).toBe(true);
+    expect(boton('Analizar mi comida')!.disabled).toBe(true);
     expect(texto()).toContain('Puedes analizar hasta 20 fotos al día.');
     expect(boton('Registrar manualmente')!.getAttribute('href')).toBe(
       '/comidas/nueva?tipoComida=CENA&fecha=2026-11-20',
@@ -145,19 +145,19 @@ describe('FotoComidaComponent', () => {
     await abrir();
     await elegir();
     expect(raiz().querySelector<HTMLImageElement>('.ns-foto__imagen')?.src).toBe('blob:foto');
-    expect(boton('Analizar foto')!.disabled).toBe(false);
+    expect(boton('Analizar mi comida')!.disabled).toBe(false);
 
     boton('Cambiar foto')!.click();
     await esperar();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:foto');
-    expect(raiz().querySelector('ns-dropzone')).toBeTruthy();
+    expect(raiz().querySelector('app-captura-foto')).toBeTruthy();
   });
 
   it('rechaza archivos que no son imágenes en el paso 1', async () => {
     await abrir();
     await elegir(new File(['%PDF'], 'menu.pdf', { type: 'application/pdf' }));
     expect(texto()).toContain('El archivo no es una imagen.');
-    expect(raiz().querySelector('ns-dropzone')).toBeTruthy();
+    expect(raiz().querySelector('app-captura-foto')).toBeTruthy();
   });
 
   it('sin email verificado: aviso con "Reenviar correo" y el análisis desactivado', async () => {
@@ -166,7 +166,7 @@ describe('FotoComidaComponent', () => {
     await elegir();
 
     expect(texto()).toContain('Verifica tu email para analizar fotos');
-    expect(boton('Analizar foto')!.disabled).toBe(true);
+    expect(boton('Analizar mi comida')!.disabled).toBe(true);
     expect(boton('Registrar manualmente')).toBeTruthy();
 
     boton('Reenviar correo')!.click();
@@ -240,7 +240,7 @@ describe('FotoComidaComponent', () => {
     await new Promise((resolver) => setTimeout(resolver, 1600));
     http.expectNone('/api/v1/analisis/a-1');
 
-    boton('Analizar foto')!.click();
+    boton('Analizar mi comida')!.click();
     await esperar();
     http
       .expectOne((r) => r.url === URL_SUBIDA)
@@ -252,7 +252,7 @@ describe('FotoComidaComponent', () => {
     expect(url()).toMatch(/^\/comidas\/foto\/a-2\?/);
   });
 
-  it('FALLIDO: muestra errorMensaje; "Reintentar" vuelve al paso 1 con la misma foto', async () => {
+  it('FALLIDO: muestra errorMensaje; "Volver a intentar" vuelve al paso 1 con la misma foto', async () => {
     await abrir();
     (await analizar()).flush(analisis('FALLIDO', { errorMensaje: 'No hemos detectado alimentos' }), {
       status: 202,
@@ -262,7 +262,7 @@ describe('FotoComidaComponent', () => {
 
     expect(texto()).toContain('No hemos detectado alimentos');
     expect(boton('Continuar manualmente')!.getAttribute('href')).toContain('/comidas/nueva?tipoComida=');
-    boton('Reintentar')!.click();
+    boton('Volver a intentar')!.click();
     await esperar();
     expect(raiz().querySelector<HTMLImageElement>('.ns-foto__imagen')?.src).toBe('blob:foto');
   });
@@ -278,7 +278,7 @@ describe('FotoComidaComponent', () => {
     expect(texto()).toContain('La imagen supera los 10 MB.');
 
     // 415 sin Problem Details: texto propio. La foto sigue elegida.
-    boton('Analizar foto')!.click();
+    boton('Analizar mi comida')!.click();
     await esperar();
     http.expectOne((r) => r.url === URL_SUBIDA).flush('', { status: 415, statusText: '' });
     await esperar();
@@ -295,7 +295,7 @@ describe('FotoComidaComponent', () => {
     expect(texto()).toContain('Has llegado al límite de 20 análisis de hoy. Inténtalo de nuevo en 1 hora.');
   });
 
-  it('503: no se ha podido analizar, con "Reintentar" y "Continuar manualmente"', async () => {
+  it('503: no se ha podido analizar, con "Volver a intentar" y "Continuar manualmente"', async () => {
     await abrir();
     (await analizar()).flush(
       { status: 503, codigo: 'SERVICIO_NO_DISPONIBLE', title: 'x', detail: 'x' },
@@ -305,7 +305,7 @@ describe('FotoComidaComponent', () => {
     expect(texto()).toContain(
       'No hemos podido analizar la foto. Puedes reintentarlo o registrar la comida manualmente.',
     );
-    expect(boton('Reintentar')).toBeTruthy();
+    expect(boton('Volver a intentar')).toBeTruthy();
     expect(boton('Seguir esperando')).toBeUndefined();
   });
 

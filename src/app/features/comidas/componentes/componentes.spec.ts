@@ -230,6 +230,24 @@ describe('DuplicarComidaDialogComponent', () => {
     expect(resultado).toEqual(nueva);
   });
 
+  it('el atajo «Mañana» y otro tipo de comida se envían', async () => {
+    await abrir();
+    const manana = [...panel().querySelectorAll<HTMLLabelElement>('.ns-dup__opcion--dia')].find((l) =>
+      l.textContent?.includes('Mañana'),
+    )!;
+    manana.querySelector('input')!.dispatchEvent(new Event('change'));
+    const cena = [...panel().querySelectorAll<HTMLLabelElement>('.ns-dup__opcion--tipo')].find((l) =>
+      l.textContent?.includes('Cena'),
+    )!;
+    cena.querySelector('input')!.dispatchEvent(new Event('change'));
+    TestBed.tick();
+    expect(panel().querySelector('.ns-dup__resumen')?.textContent).toContain('Cena');
+    panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const req = TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/comidas/c-1/duplicar`);
+    expect(req.request.body).toEqual({ fecha: sumarDias(hoyLocal(), 1), tipoComida: 'CENA' });
+    req.flush(comida());
+  });
+
   it('rechaza una fecha posterior a mañana sin llamar a la API', async () => {
     await abrir();
     const fecha = panel().querySelector<HTMLInputElement>('input[type="date"]')!;

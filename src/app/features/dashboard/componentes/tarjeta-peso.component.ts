@@ -52,7 +52,25 @@ export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
         name: 'Media móvil 7 días',
         type: 'line',
         connectNulls: true,
-        itemStyle: { color: TOKENS.peso },
+        smooth: 0.3,
+        showSymbol: false,
+        lineStyle: { width: 2.5 },
+        itemStyle: { color: TOKENS.kcal },
+        // Área en degradado verde bajo la media: la tendencia se lee de un vistazo.
+        areaStyle: {
+          origin: 'start',
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(50, 213, 131, 0.22)' },
+              { offset: 1, color: 'rgba(50, 213, 131, 0)' },
+            ],
+          },
+        },
         data: serie.puntos.map((p) => p.mediaMovil7),
       },
     ],
@@ -90,7 +108,9 @@ export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
               <span class="ns-peso__u">kg</span>
             </p>
             @if (serie.variacion !== null) {
-              <p class="ns-peso__variacion ns-tnum">{{ variacion() }} en {{ dias }} días</p>
+              <p class="ns-peso__variacion ns-tnum">
+                <span class="ns-peso__chip">{{ variacion() }}</span> en {{ dias }} días
+              </p>
             }
           </div>
           <ns-chart [options]="opciones()" [ariaLabel]="resumen()" [altura]="150">
@@ -153,6 +173,15 @@ export function opcionesPeso(serie: SeriePesoResponse): EChartsOption {
       color: var(--ns-text-secondary);
       font-size: 0.8125rem;
       font-weight: 600;
+    }
+    // Variación en tono neutro (subir o bajar no es bueno ni malo por sí solo).
+    .ns-peso__chip {
+      display: inline-block;
+      padding: 2px var(--ns-space-2);
+      border: 1px solid var(--ns-border);
+      border-radius: var(--ns-radius-full);
+      background: var(--ns-surface-tile);
+      color: var(--ns-text);
     }
     .ns-peso__vacio {
       color: var(--ns-text-secondary);

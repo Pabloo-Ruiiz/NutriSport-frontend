@@ -10,7 +10,7 @@ import { AlimentosService } from '@core/services/alimentos.service';
 import { ICONOS_APP } from '@shared/design/iconos';
 import { NsNutritionFactsComponent } from '@shared/ui/data/nutrition-facts.component';
 import { BuscadorAlimentosComponent } from './buscador-alimentos.component';
-import { FichaAlimentoComponent } from './ficha-alimento.component';
+import { FichaAlimentoComponent, aptitudesCoherentes } from './ficha-alimento.component';
 
 const AVENA: AlimentoResponse = {
   id: 'a-1',
@@ -201,6 +201,37 @@ describe('FichaAlimentoComponent', () => {
     expect(texto).toContain('sin revisar por NutriSport');
     expect(texto).toContain('Apto para veganos');
     expect(texto).toContain('Sin lactosa');
+  });
+});
+
+describe('aptitudesCoherentes', () => {
+  const texto = (a: typeof AVENA) => aptitudesCoherentes(a).map((x) => x.texto);
+
+  it('respeta los datos si no hay contradicción', () => {
+    expect(texto(AVENA)).toEqual([
+      'Apto para veganos',
+      'Apto para vegetarianos',
+      'Apto para pescetarianos',
+      'Sin lactosa',
+    ]);
+  });
+
+  it('con huevos no es vegano y con pescado tampoco vegetariano, y explica por qué', () => {
+    const conHuevo = aptitudesCoherentes({ ...AVENA, alergenosContiene: ['HUEVOS'] });
+    expect(conHuevo[0]).toMatchObject({ si: false, texto: 'No apto para veganos', motivo: 'Contiene huevos' });
+    expect(conHuevo[1].si).toBe(true);
+
+    const conPescado = aptitudesCoherentes({ ...AVENA, alergenosContiene: ['PESCADO'] });
+    expect(conPescado.slice(0, 3).map((x) => x.si)).toEqual([false, false, true]);
+    expect(conPescado[1].motivo).toBe('Contiene pescado');
+  });
+
+  it('sin pescetariano no hay vegetariano ni vegano', () => {
+    expect(
+      aptitudesCoherentes({ ...AVENA, aptoPescetariano: false })
+        .slice(0, 3)
+        .every((x) => !x.si),
+    ).toBe(true);
   });
 });
 

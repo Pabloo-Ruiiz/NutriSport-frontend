@@ -1,17 +1,19 @@
+// Nutrición de la receta: cifras por ración con su reparto, el cálculo explicado, compatibilidad y
+// alérgenos. Solo tokens --ns-*.
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-4);
 }
 
 .bloque {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--ns-space-4);
+  gap: var(--ns-space-3);
 
-  > button {
-    align-self: flex-start;
+  & + & {
+    padding-top: var(--ns-space-4);
+    border-top: 1px solid var(--ns-border-tinted);
   }
 
   p {
@@ -25,15 +27,100 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ns-space-2);
+}
 
-  p {
-    margin-top: 2px;
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.titulo__icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ayuda {
+  margin-top: 4px !important;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* ---------- Cifras ---------- */
+
+// Energía: cifra grande y barra con el reparto de macros.
+.energia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(135deg, var(--ns-brand-bg), transparent 70%), var(--ns-surface-tile);
+}
+
+.energia__cifra {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ns-space-2);
+}
+
+.energia__valor {
+  color: var(--ns-text);
+  font: 800 2.5rem/1 var(--ns-font-display);
+  letter-spacing: -0.02em;
+}
+
+.energia__unidad {
+  color: var(--ns-brand);
+  font: 700 1rem/1.25rem var(--ns-font-display);
+
+  span {
+    color: var(--ns-text-secondary);
+    font: 500 0.8125rem/1rem var(--ns-font-body);
   }
 }
 
+.reparto {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+
+  &__tramo {
+    min-width: 4px;
+    border-radius: var(--ns-radius-full);
+  }
+
+  &__tramo--protein {
+    background: var(--ns-data-protein);
+  }
+
+  &__tramo--carbs {
+    background: var(--ns-data-carbs);
+  }
+
+  &__tramo--fat {
+    background: var(--ns-data-fat);
+  }
+}
+
+.energia__nota {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+// Macros: tres tarjetas iguales.
 .cifras {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ns-space-2);
   margin: 0;
   padding: 0;
@@ -41,64 +128,180 @@
 }
 
 .cifra {
+  --ns-cifra: var(--ns-data-protein);
+
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--ns-space-3) var(--ns-space-2);
-  border: 1px solid var(--ns-border);
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
   border-radius: var(--ns-radius-lg);
-  text-align: center;
+  background: var(--ns-surface-tile);
+}
 
-  &__valor {
-    font-size: 1.375rem;
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
+.cifra--carbs {
+  --ns-cifra: var(--ns-data-carbs);
+}
 
-  &__etiqueta {
-    color: var(--ns-text-secondary);
-  }
+.cifra--fat {
+  --ns-cifra: var(--ns-data-fat);
+}
 
-  &--kcal .cifra__valor {
-    color: var(--ns-text);
-  }
+.cifra__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ns-text-secondary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 
-  &--protein .cifra__valor {
-    color: var(--ns-data-protein-text);
-  }
-
-  &--carbs .cifra__valor {
-    color: var(--ns-data-carbs-text);
-  }
-
-  &--fat .cifra__valor {
-    color: var(--ns-data-fat-text);
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ns-cifra);
   }
 }
 
+.cifra__valor {
+  color: var(--ns-text);
+  font: 800 1.25rem/1.5rem var(--ns-font-display);
+  white-space: nowrap;
+}
+
+.cifra__barra {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ns-cifra);
+  }
+}
+
+.cifra__pct {
+  color: var(--ns-text-tertiary);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+
 .sin-cifras {
-  padding: var(--ns-space-3);
+  display: flex;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px dashed var(--ns-warning-border);
   border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface-muted);
+  background: var(--ns-warning-bg);
+}
+
+.sin-cifras__icono {
+  flex-shrink: 0;
+  color: var(--ns-warning);
+}
+
+.sin-cifras__titulo {
+  font: 700 0.9375rem/1.375rem var(--ns-font-body);
+}
+
+.sin-cifras__texto {
   color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* ---------- Cálculo ---------- */
+
+.calculo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.45);
+}
+
+.calculo__texto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-2);
+  color: var(--ns-text);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--ns-brand);
+  }
 }
 
 .completitud {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-2);
+  gap: 4px;
+  align-self: stretch;
+}
 
-  &__fila {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--ns-space-2);
+.completitud__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+
+  strong {
+    color: var(--ns-text);
   }
 }
 
-@media (max-width: 479.98px) {
-  .cifras {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ---------- Compatibilidad ---------- */
+
+.compatibilidad {
+  display: flex;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+}
+
+.compatibilidad__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.compatibilidad__titulo {
+  font: 700 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.compatibilidad__texto {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.compatibilidad--no {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+
+  .compatibilidad__icono {
+    background: var(--ns-warning);
   }
 }

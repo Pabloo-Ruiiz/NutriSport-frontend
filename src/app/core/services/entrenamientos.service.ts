@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable, map, throwError } from 'rxjs';
 
 import { environment } from '@env/environment';
 import type {
@@ -9,6 +9,7 @@ import type {
   EstadoEntrenamiento,
   RelacionNutricionResponse,
 } from '../models';
+import { conNombreEntrenamiento } from '../util/deportes';
 import { diasEntre } from '../util/fechas';
 
 /** Días que puede abarcar GET /entrenamientos (desde y hasta incluidos). */
@@ -41,17 +42,21 @@ export class EntrenamientosService {
     }
     let params = new HttpParams().set('desde', desde).set('hasta', hasta);
     if (estado) params = params.set('estado', estado);
-    return this.http.get<EntrenamientoResponse[]>(this.url, { params });
+    return this.http
+      .get<EntrenamientoResponse[]>(this.url, { params })
+      .pipe(map((lista) => lista.map(conNombreEntrenamiento)));
   }
 
   /** POST /entrenamientos (201). Sin estado: PLANIFICADO si la fecha es futura, REALIZADO si no. */
   crear(req: EntrenamientoRequest): Observable<EntrenamientoResponse> {
-    return this.http.post<EntrenamientoResponse>(this.url, cuerpoEntrenamiento(req));
+    return this.http.post<EntrenamientoResponse>(this.url, cuerpoEntrenamiento(req)).pipe(map(conNombreEntrenamiento));
   }
 
   /** PUT /entrenamientos/{id}: sustituye todos sus datos (sin estado, conserva el actual). */
   editar(id: string, req: EntrenamientoRequest): Observable<EntrenamientoResponse> {
-    return this.http.put<EntrenamientoResponse>(`${this.url}/${encodeURIComponent(id)}`, cuerpoEntrenamiento(req));
+    return this.http
+      .put<EntrenamientoResponse>(`${this.url}/${encodeURIComponent(id)}`, cuerpoEntrenamiento(req))
+      .pipe(map(conNombreEntrenamiento));
   }
 
   /** DELETE /entrenamientos/{id} (204). */

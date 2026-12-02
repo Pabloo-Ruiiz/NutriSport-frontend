@@ -1,16 +1,15 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 
-import { LayoutService } from '@core/layout/layout.service';
-import type { RegistroComidaResponse } from '@core/models';
+import type { OrigenComida, RegistroComidaResponse } from '@core/models';
+import { ETIQUETAS_ORIGEN_COMIDA, ETIQUETAS_TIPO_COMIDA } from '@core/models/etiquetas';
 import { ComidasService } from '@core/services/comidas.service';
 import { aApiError } from '@core/util/api-error';
-import { hoyLocal, sumarDias } from '@core/util/fechas';
+import { desdeFechaApi, diasEntre, hoyLocal, sumarDias } from '@core/util/fechas';
 import { formatearFecha, formatearNumero } from '@shared/pipes/formato';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
-import { NS_CARD } from '@shared/ui/card/card.component';
-import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
@@ -25,25 +24,55 @@ import {
   type DuplicarComidaData,
 } from '../componentes/duplicar-comida-dialog.component';
 import { MealCardComponent } from '../componentes/meal-card.component';
-import { FiltrosHistorialComponent } from './filtros-historial.component';
+import { type Beneficio, EstadoHistorialComponent } from './estado-historial.component';
 import { FiltrosSheetComponent } from './filtros-sheet.component';
-import { DIAS_POR_TRAMO, type FiltrosHistorial, HistorialComidasStore } from './historial-comidas.store';
+import {
+  DIAS_POR_TRAMO,
+  type FiltrosHistorial,
+  HistorialComidasStore,
+  filtrosPorDefecto,
+} from './historial-comidas.store';
+import { ResumenPeriodoComponent } from './resumen-periodo.component';
+
+/** Beneficios del seguimiento, en el estado vacío inicial. */
+const BENEFICIOS: readonly Beneficio[] = [
+  { icono: 'flame', titulo: 'Controla tu energía', texto: 'frente al objetivo de cada día.' },
+  { icono: 'chart-column', titulo: 'Equilibra tus macros', texto: 'y detecta patrones semana a semana.' },
+  { icono: 'trophy', titulo: 'Rinde más', texto: 'ajustando lo que comes a tus entrenamientos.' },
+];
+
+const DIA_NUMERO = new Intl.DateTimeFormat('es-ES', { day: 'numeric' });
+const MES_CORTO = new Intl.DateTimeFormat('es-ES', { month: 'short' });
+const DIA_SEMANA = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
+
+/** Un filtro aplicado, como chip que se puede quitar. */
+export interface FiltroActivo {
+  clave: string;
+  texto: string;
+  quitar: (f: FiltrosHistorial) => FiltrosHistorial;
+}
 
 /**
- * Historial de comidas (/comidas, DESIGN.md §7.9): filtros (en móvil, en un bottom sheet), resumen
- * del periodo y comidas agrupadas por día con su tarjeta `meal`. Desde cada tarjeta: ver el detalle,
- * editar, duplicar en otra fecha o eliminar (al momento, con "Deshacer" en el toast).
+ * Historial de comidas (/comidas, DESIGN.md §7.9 y «Comidas» en la identidad vigente): cabecera de
+ * marca con el periodo, el botón «Filtros» (el mismo panel en ordenador y en móvil) y los filtros
+ * aplicados como chips que se quitan uno a uno; resumen del periodo y comidas agrupadas por día con
+ * su tarjeta `meal`. Desde cada tarjeta: ver el detalle, editar, duplicar en otra fecha o eliminar
+ * (al momento, con "Deshacer" en el toast).
+ *
+ * Estados: cargando (skeletons con la forma de la lista), error (sin conexión o del servidor, con
+ * "Volver a intentar"), vacío inicial (nunca ha registrado una comida), sin resultados (en las
+ * fechas o filtros elegidos), "Cargar 30 días más" sin ocultar lo cargado y final del historial.
  */
 @Component({
   selector: 'app-historial-comidas',
   imports: [
-    FiltrosHistorialComponent,
+    EstadoHistorialComponent,
+    LucideDynamicIcon,
     MealCardComponent,
-    NS_CARD,
-    NsAlertComponent,
+    NgTemplateOutlet,
     NsButtonComponent,
-    NsEmptyStateComponent,
     NsSkeletonComponent,
+    ResumenPeriodoComponent,
     RouterLink,
   ],
   templateUrl: './historial-comidas.component.html',
@@ -53,13 +82,13 @@ import { DIAS_POR_TRAMO, type FiltrosHistorial, HistorialComidasStore } from './
 })
 export class HistorialComidasComponent {
   protected readonly store = inject(HistorialComidasStore);
-  protected readonly layout = inject(LayoutService);
   private readonly comidasService = inject(ComidasService);
   private readonly dialogos = inject(NsDialogService);
   private readonly toasts = inject(NsToastService);
   private readonly router = inject(Router);
 
   protected readonly diasPorTramo = DIAS_POR_TRAMO;
+  protected readonly beneficios = BENEFICIOS;
 
   /** "Del 28 oct al 26 nov" (incluye lo cargado con "Cargar más"). */
   protected readonly periodo = computed(
@@ -79,10 +108,45 @@ export class HistorialComidasComponent {
     const textoDias = dias.length === 1 ? '1 día' : `${dias.length} días`;
     return `${textoComidas} en ${textoDias}. ${this.periodo()}.`;
   });
-  protected readonly numeroFiltros = computed(() => {
+  /** Filtros aplicados (fechas distintas de las de por defecto, tipo y cada origen), como chips. */
+  protected readonly filtrosActivos = computed<FiltroActivo[]>(() => {
     const f = this.store.filtros();
-    return (f.tipo ? 1 : 0) + (f.origenes.length ? 1 : 0);
+    const def = filtrosPorDefecto();
+    const activos: FiltroActivo[] = [];
+    if (f.desde !== def.desde || f.hasta !== def.hasta) {
+      activos.push({
+        clave: 'fechas',
+        texto: `${formatearFecha(f.desde, 'diaMes')} – ${formatearFecha(f.hasta, 'diaMes')}`,
+        quitar: (x) => ({ ...x, desde: def.desde, hasta: def.hasta }),
+      });
+    }
+    if (f.tipo) {
+      activos.push({ clave: 'tipo', texto: ETIQUETAS_TIPO_COMIDA[f.tipo], quitar: (x) => ({ ...x, tipo: null }) });
+    }
+    for (const o of f.origenes) {
+      activos.push({
+        clave: `origen-${o}`,
+        texto: ETIQUETAS_ORIGEN_COMIDA[o as OrigenComida],
+        quitar: (x) => ({ ...x, origenes: x.origenes.filter((y) => y !== o) }),
+      });
+    }
+    return activos;
   });
+  protected readonly numeroFiltros = computed(() => this.filtrosActivos().length);
+  /** Estado vacío inicial: cargado, sin comidas y el usuario no ha registrado ninguna nunca. */
+  protected readonly estadoInicial = computed(
+    () => this.store.estado() === 'listo' && !this.store.diasVisibles().length && !!this.store.sinHistorial(),
+  );
+  /** Días del periodo cargado (para "6 de 30 días"). */
+  protected readonly diasPeriodo = computed(() => diasEntre(this.store.desdeCargado(), this.store.filtros().hasta) + 1);
+  /** Texto del estado sin resultados: el periodo y qué se puede hacer. */
+  protected readonly textoSinResultados = computed(() =>
+    this.numeroFiltros()
+      ? `${this.periodo()}, con los filtros aplicados. Cambia las fechas, quita algún filtro o registra una comida nueva.`
+      : `${this.periodo()}. Cambia las fechas, busca en días anteriores o registra una comida nueva.`,
+  );
+  /** Día más antiguo con comidas que se ve (para el mensaje de final del historial). */
+  protected readonly masAntiguo = computed(() => this.store.diasVisibles().at(-1)?.fecha ?? null);
 
   constructor() {
     this.store.cargar();
@@ -90,6 +154,47 @@ export class HistorialComidasComponent {
 
   protected kcal(valor: number): string {
     return formatearNumero(valor);
+  }
+
+  protected n(valor: number): string {
+    return formatearNumero(valor);
+  }
+
+  /** Piezas de la fecha para el sello del día: "28", "nov", "sáb". */
+  protected sello(fecha: string): { dia: string; mes: string; semana: string } {
+    const d = desdeFechaApi(fecha);
+    return {
+      dia: DIA_NUMERO.format(d),
+      mes: MES_CORTO.format(d).replace('.', ''),
+      semana: DIA_SEMANA.format(d).replace('.', ''),
+    };
+  }
+
+  /**
+   * Cabecera del día en dos partes: "Hoy · sábado" y ", 28 de noviembre". En móvil la segunda
+   * queda solo para lectores de pantalla (el sello ya muestra la fecha).
+   */
+  protected partesDia(fecha: string): { principal: string; resto: string } {
+    const texto = this.cabeceraDia(fecha);
+    const coma = texto.indexOf(', ');
+    return coma < 0 ? { principal: texto, resto: '' } : { principal: texto.slice(0, coma), resto: texto.slice(coma) };
+  }
+
+  protected esHoy(fecha: string): boolean {
+    return fecha === hoyLocal();
+  }
+
+  protected fechaLarga(fecha: string): string {
+    return formatearFecha(fecha, 'larga');
+  }
+
+  protected quitarFiltro(filtro: FiltroActivo): void {
+    this.store.aplicarFiltros(filtro.quitar(this.store.filtros()));
+  }
+
+  /** "Limpiar filtros": vuelve a los últimos 30 días, sin tipo ni origen. */
+  protected limpiarFiltros(): void {
+    this.store.aplicarFiltros(filtrosPorDefecto());
   }
 
   /** "Hoy · jueves, 26 de noviembre". */
@@ -102,17 +207,11 @@ export class HistorialComidasComponent {
     return larga;
   }
 
-  protected alCambiarFiltros(filtros: FiltrosHistorial | null): void {
-    if (filtros) this.store.aplicarFiltros(filtros);
-  }
-
-  protected quitarFiltros(): void {
-    this.store.aplicarFiltros({ ...this.store.filtros(), tipo: null, origenes: [] });
-  }
-
   protected abrirFiltros(): void {
     const ref = this.dialogos.open<FiltrosSheetComponent, FiltrosHistorial, FiltrosHistorial>(FiltrosSheetComponent, {
       titulo: 'Filtros',
+      // Ancho en ordenador para las dos columnas del panel; en móvil, bottom sheet.
+      size: 'lg',
       data: this.store.filtros(),
     });
     ref.closed.subscribe((filtros) => {
@@ -144,7 +243,7 @@ export class HistorialComidasComponent {
   protected duplicar(comida: RegistroComidaResponse): void {
     const ref = this.dialogos.open<DuplicarComidaDialogComponent, RegistroComidaResponse, DuplicarComidaData>(
       DuplicarComidaDialogComponent,
-      { titulo: 'Duplicar comida', size: 'sm', data: { comida } },
+      { titulo: 'Duplicar comida', size: 'md', data: { comida } },
     );
     ref.closed.subscribe((nueva) => {
       if (!nueva) return;

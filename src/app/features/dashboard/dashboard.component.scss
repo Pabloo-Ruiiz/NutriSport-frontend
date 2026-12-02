@@ -1,130 +1,314 @@
-// Dashboard (DESIGN.md §7.4). Solo tokens --ns-*.
-// Escritorio (lg): 12 columnas → energía 5 + macros 7; comidas 8 + entreno 4; gráfico 8 + peso 4.
-// md: 2 columnas. xs: una columna en el orden de §7.4, con los macros en carrusel.
+// Dashboard (/inicio, DESIGN.md §7.4 y «Inicio» en la identidad vigente). Solo tokens --ns-*.
+//
+// Composición:
+// - xs (< 768): una columna en orden de prioridad: héroe compacto, energía, macros (3 columnas),
+//   comidas, entrenamiento, peso, patrón y gráfico.
+// - md–xl (768–1279): 2 columnas; energía y macros a todo el ancho, entrenamiento y peso juntos.
+// - xl (≥ 1280): 12 columnas → energía 5 + macros 7; comidas 8 + lateral 4; gráfico a todo el ancho.
 @use 'abstracts/breakpoints' as bp;
 @use 'abstracts/mixins' as m;
 
 :host {
+  // Las tarjetas de la página usan la superficie tintada de verde y líneas verdosas.
+  --ns-border: var(--ns-border-tinted);
+
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-  max-width: 1280px;
+  gap: var(--ns-space-5);
+  max-width: 1320px;
+  margin-inline: auto;
+
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
+  }
 }
 
-.ns-dash__cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+/* ---------- Tarjetas de la página: superficie tintada, hover suave ---------- */
+
+:host ::ng-deep ns-card,
+.ns-dash__panel {
+  background: var(--ns-surface-tinted);
+  transition: border-color var(--ns-duration-base) var(--ns-ease-out);
+}
+
+:host ::ng-deep ns-card:hover,
+.ns-dash__panel:hover {
+  border-color: var(--ns-brand-border);
+}
+
+// La de IA conserva su borde violeta.
+:host ::ng-deep ns-card.ns-card--ai,
+:host ::ng-deep ns-card.ns-card--ai:hover {
+  border-color: var(--ns-ai-border);
+}
+
+/* ---------- Héroe ---------- */
+
+.ns-dash__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
   gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-4) var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-6);
+  }
+
+  @include bp.up(xl) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ns-space-6);
+    padding: var(--ns-space-8) var(--ns-space-8) var(--ns-space-6);
+  }
 }
 
-.ns-dash__titulo,
+// Isotipo grande, recortado por el borde derecho, muy tenue: identidad sin restar legibilidad.
+.ns-dash__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -48px;
+  width: 260px;
+  height: auto;
+  opacity: 0.08;
+  transform: translateY(-50%) rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+
+  @include bp.up(md) {
+    right: -40px;
+    width: 340px;
+  }
+
+  @include bp.up(xl) {
+    right: 22%;
+    width: 380px;
+    opacity: 0.07;
+  }
+}
+
+.ns-dash__hero-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .ns-dash__fecha {
   margin: 0;
+  color: var(--ns-brand);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.ns-dash__fecha {
-  margin-top: var(--ns-space-1);
+.ns-dash__titulo {
+  margin: var(--ns-space-1) 0 0;
+  color: var(--ns-text);
+  font: 800 1.5rem/2rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.up(md) {
+    font-size: 2rem;
+    line-height: 2.5rem;
+  }
+}
+
+.ns-dash__estado {
+  margin: var(--ns-space-2) 0 0;
   color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+
+  @include bp.up(md) {
+    font-size: 0.9375rem;
+  }
+}
+
+.ns-dash__estado--vacio {
+  color: var(--ns-text-tertiary);
+}
+
+.ns-dash__estado-cifra {
+  color: var(--ns-text);
+  font-weight: 700;
+}
+
+.ns-dash__estado-sep {
+  margin-inline: var(--ns-space-1);
+  color: var(--ns-text-tertiary);
+}
+
+.ns-dash__hero-dias {
+  min-width: 0;
+  // En el héroe la tira se apoya en una placa translúcida para no flotar sobre el degradado.
+  padding: var(--ns-space-1);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  backdrop-filter: var(--ns-blur);
+
+  @include bp.up(xl) {
+    width: 440px;
+  }
 }
 
 .ns-dash__dias {
-  @include bp.down(md) {
-    width: 100%;
+  width: 100%;
+
+  // Día seleccionado con el patrón de lo seleccionable: fondo verde suave y borde verde.
+  ::ng-deep .ns-date-strip__dia--seleccionado {
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+
+    .ns-date-strip__semana {
+      color: var(--ns-brand);
+    }
   }
 }
+
+/* ---------- Rejilla ---------- */
 
 .ns-dash__rejilla {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ns-space-4);
 
-  // Orden de §7.4 en una columna: energía, macros, comidas, entrenamiento, gráfico, peso.
   > * {
     min-width: 0;
   }
-}
 
-.ns-dash__entreno {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-4);
-}
-
-.ns-dash__macros {
-  &:focus-visible {
-    @include m.focus-ring;
-  }
-
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ns-space-4);
-
-  // xs: carrusel horizontal.
-  @include bp.down(md) {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--ns-space-4);
-    margin-inline: calc(-1 * var(--ns-space-4));
-    padding: 2px var(--ns-space-4) var(--ns-space-2);
-
-    > * {
-      flex: 0 0 min(220px, 72%);
-      scroll-snap-align: start;
-    }
-  }
-}
-
-// md: 2 columnas.
-@include bp.up(md) {
-  .ns-dash__rejilla {
+  @include bp.up(md) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-5);
   }
 
-  .ns-dash__energia,
-  .ns-dash__macros,
-  .ns-dash__comidas,
-  .ns-dash__grafico {
-    grid-column: 1 / -1;
-  }
-
-  // Entrenamiento y peso, juntos en una fila; el gráfico, debajo a todo el ancho.
-  .ns-dash__grafico {
-    order: 1;
-  }
-}
-
-// lg: 12 columnas (5 + 7, 8 + 4, 8 + 4).
-@include bp.up(lg) {
-  .ns-dash__rejilla {
+  @include bp.up(xl) {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
+}
 
-  .ns-dash__energia {
-    grid-column: span 5;
+.ns-dash__energia,
+.ns-dash__macros,
+.ns-dash__comidas,
+.ns-dash__lateral,
+.ns-dash__grafico {
+  @include bp.up(md) {
+    grid-column: 1 / -1;
+  }
+}
+
+.ns-dash__lateral {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--ns-space-4);
+
+  > * {
+    min-width: 0;
   }
 
-  .ns-dash__grafico {
-    order: 0;
+  // Las tarjetas llenan su celda: entrenamiento y peso, lado a lado, acaban a la misma altura.
+  > * ::ng-deep > ns-card {
+    height: 100%;
+  }
+
+  // md–xl: entrenamiento y peso, uno al lado del otro.
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-5);
+  }
+
+  @include bp.up(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@include bp.up(xl) {
+  .ns-dash__energia {
+    grid-column: span 5;
   }
 
   .ns-dash__macros {
     grid-column: span 7;
   }
 
-  .ns-dash__comidas,
-  .ns-dash__grafico {
+  .ns-dash__comidas {
     grid-column: span 8;
   }
 
-  .ns-dash__entreno,
-  .ns-dash__peso {
+  .ns-dash__lateral {
     grid-column: span 4;
   }
+}
 
-  .ns-dash__entreno {
-    align-self: start;
+/* ---------- Panel de macros ---------- */
+
+.ns-dash__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-xl);
+
+  @include bp.up(md) {
+    padding: var(--ns-space-5);
+  }
+}
+
+.ns-dash__panel-titulo,
+.ns-dash__panel-sub {
+  margin: 0;
+}
+
+.ns-dash__panel-sub {
+  margin-top: 2px;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-dash__macros-lista {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+
+  @include bp.up(sm) {
+    gap: var(--ns-space-3);
+  }
+}
+
+/* ---------- Entrada: fundido escalonado (solo opacidad y un leve desplazamiento) ---------- */
+
+.ns-dash__aparece {
+  animation: ns-dash-aparece var(--ns-duration-slow) var(--ns-ease-out) both;
+
+  &:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  &:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes ns-dash-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }

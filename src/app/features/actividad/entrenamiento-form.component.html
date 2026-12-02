@@ -1,0 +1,389 @@
+<ns-panel-marca
+  class="ns-ef-panel"
+  [icono]="tipoElegido()?.icono ?? 'activity'"
+  overline="Rendimiento deportivo"
+  [subtitulo]="
+    editando ? 'Ajusta los datos de la sesión.' : 'Registra lo que has entrenado o planifica tu próxima sesión.'
+  "
+  etiquetaCerrar="Cerrar sin guardar"
+  [cierreDeshabilitado]="enviando()"
+>
+  <!-- Resumen en vivo de la sesión (solo ordenador y tablet) -->
+  <ul nsPanelCabecera class="ns-ef-resumen" aria-label="Resumen de la sesión">
+    <li class="ns-ef-resumen__chip" [class.ns-ef-resumen__chip--vacio]="!tipoElegido()">
+      <svg [lucideIcon]="tipoElegido()?.icono ?? 'activity'" [size]="14" aria-hidden="true"></svg>
+      {{ tipoElegido()?.nombre ?? 'Sin deporte' }}
+    </li>
+    @if (duracion() !== null) {
+      <li class="ns-ef-resumen__chip ns-tnum">
+        <svg lucideIcon="timer" [size]="14" aria-hidden="true"></svg>{{ duracion() }} min
+      </li>
+    }
+    <li class="ns-ef-resumen__chip">
+      <svg lucideIcon="zap" [size]="14" aria-hidden="true"></svg>Intensidad {{ etiquetaIntensidad() }}
+    </li>
+    @if (fechaLegible(); as f) {
+      <li class="ns-ef-resumen__chip"><svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>{{ f }}</li>
+    }
+  </ul>
+
+  <form
+    class="ns-ef"
+    [id]="idFormulario"
+    [formGroup]="form"
+    (ngSubmit)="guardar()"
+    novalidate
+    [attr.aria-busy]="enviando() || null"
+  >
+    @if (error(); as error) {
+      <ns-alert class="ns-ef__ancho" type="error">{{ error }}</ns-alert>
+    }
+    @if (errorTipos()) {
+      <ns-alert class="ns-ef__ancho" type="error" titulo="No hemos podido cargar las actividades">
+        <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargarTipos()">
+          Reintentar
+        </button>
+      </ns-alert>
+    }
+
+    <!-- 1. Sesión: qué y cuándo -->
+    <fieldset class="ns-ef__bloque ns-ef__ancho">
+      <legend class="ns-ef__cabecera">
+        <span class="ns-ef__paso" aria-hidden="true">1</span>
+        <span class="ns-ef__cabecera-textos">
+          <span class="ns-ef__cabecera-titulo">Sesión</span>
+          <span class="ns-ef__cabecera-ayuda">Qué deporte y cuándo</span>
+        </span>
+        <span class="ns-ef__marca ns-ef__marca--obligatorio">Obligatorio</span>
+      </legend>
+
+      <div class="ns-ef__sesion">
+        <fieldset
+          class="ns-ef__celda ns-ef__celda--deporte ns-ef__grupo"
+          [attr.aria-describedby]="errorDeporte() ? idErrorDeporte : null"
+        >
+          <legend class="ns-ef__etiqueta">
+            Deporte<span class="ns-ef__asterisco" aria-hidden="true">*</span>
+            <span class="ns-sr-only"> (obligatorio)</span>
+          </legend>
+          @if (nombreDeportePerfil(); as principal) {
+            <p class="ns-ef__pista ns-ef__pista--perfil">
+              <svg lucideIcon="star" [size]="14" aria-hidden="true"></svg>
+              Tu deporte principal es <strong>{{ principal }}</strong>; puedes registrar cualquier otro.
+            </p>
+          }
+
+          @if (cargandoTipos()) {
+            <div class="ns-ef__deportes" aria-busy="true" aria-label="Cargando deportes">
+              @for (i of esqueletos; track i) {
+                <ns-skeleton shape="rect" height="96px" />
+              }
+            </div>
+          } @else if (deportes().length) {
+            <div class="ns-ef__deportes">
+              @for (d of deportes(); track d.codigo) {
+                <label class="ns-ef__deporte-opcion">
+                  <input class="ns-ef__radio" type="radio" formControlName="tipoActividadCodigo" [value]="d.codigo" />
+                  <span class="ns-ef__deporte-opcion-icono" aria-hidden="true">
+                    <svg [lucideIcon]="d.icono" [size]="22"></svg>
+                  </span>
+                  <span class="ns-ef__deporte-opcion-nombre">{{ d.nombre }}</span>
+                  @if (d.codigo === deportePerfil()) {
+                    <span class="ns-ef__deporte-opcion-tuyo" title="Tu deporte principal">
+                      <svg lucideIcon="star" [size]="10" [strokeWidth]="3" aria-hidden="true"></svg>
+                      <span class="ns-sr-only">(tu deporte principal)</span>
+                    </span>
+                  }
+                  <span class="ns-ef__deporte-opcion-indicador" aria-hidden="true">
+                    <svg lucideIcon="check" [size]="12" [strokeWidth]="3"></svg>
+                  </span>
+                </label>
+              }
+            </div>
+          }
+          @if (errorDeporte()) {
+            <p class="ns-ef__error" role="alert" [id]="idErrorDeporte">
+              <svg lucideIcon="circle-exclamation-point" [size]="14" aria-hidden="true"></svg>
+              Elige el deporte de la sesión.
+            </p>
+          }
+
+          @if (tipoElegido(); as t) {
+            <div class="ns-ef__deporte" aria-live="polite">
+              <span class="ns-ef__deporte-icono" aria-hidden="true"
+                ><svg [lucideIcon]="t.icono" [size]="20"></svg
+              ></span>
+              <span class="ns-ef__deporte-textos">
+                <strong>{{ t.nombre }}</strong>
+                <span>
+                  @if (t.categoria) {
+                    {{ t.categoria }} ·
+                  }
+                  @if (t.met !== null) {
+                    {{ n(t.met, 1) }} MET: con la duración y tu peso estimamos el gasto.
+                  } @else {
+                    Con la duración y tu peso estimamos el gasto.
+                  }
+                </span>
+              </span>
+            </div>
+          } @else {
+            <p class="ns-ef__pista">
+              <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+              {{
+                cargandoTipos() ? 'Cargando el catálogo de actividades…' : 'El deporte define el gasto estimado (MET).'
+              }}
+            </p>
+          }
+        </fieldset>
+
+        <div class="ns-ef__celda">
+          <ns-form-field label="Fecha y hora" obligatorio>
+            <input
+              nsInput
+              type="datetime-local"
+              formControlName="fechaHora"
+              [invalido]="form.hasError('realizadoFuturo')"
+              [descritoPor]="form.hasError('realizadoFuturo') ? idErrorFuturo : null"
+            />
+          </ns-form-field>
+          <div class="ns-ef__fecha-pie">
+            @if (fechaLegible(); as f) {
+              <span class="ns-ef__fecha-legible">{{ f }}</span>
+            }
+            <button type="button" class="ns-ef__chip ns-ef__chip--mini" (click)="ponerAhora()">
+              <svg lucideIcon="clock" [size]="13" aria-hidden="true"></svg>Ahora
+            </button>
+          </div>
+          @if (form.hasError('realizadoFuturo')) {
+            <p class="ns-ef__error" role="alert" [id]="idErrorFuturo">
+              <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>
+              Un entrenamiento futuro no puede estar realizado.
+            </p>
+          }
+        </div>
+
+        <div class="ns-ef__celda">
+          <ns-form-field
+            class="ns-ef__estado"
+            label="Estado"
+            [hint]="
+              futura()
+                ? 'Fecha futura: solo puede estar planificado.'
+                : 'Realizado cuenta en tu semana; planificado, aún no.'
+            "
+          >
+            <ns-segmented formControlName="estado" [opciones]="opcionesEstado()" />
+          </ns-form-field>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- 2. Carga: duración e intensidad -->
+    <fieldset class="ns-ef__bloque">
+      <legend class="ns-ef__cabecera">
+        <span class="ns-ef__paso" aria-hidden="true">2</span>
+        <span class="ns-ef__cabecera-textos">
+          <span class="ns-ef__cabecera-titulo">Carga</span>
+          <span class="ns-ef__cabecera-ayuda">Cuánto y con qué intensidad</span>
+        </span>
+        <span class="ns-ef__marca ns-ef__marca--obligatorio">Obligatorio</span>
+      </legend>
+
+      <div class="ns-ef__medida">
+        <ns-form-field class="ns-ef__duracion" label="Duración" obligatorio>
+          <ns-quantity-input
+            formControlName="duracionMin"
+            [min]="duracionMin"
+            [max]="duracionMax"
+            [step]="5"
+            unit="min"
+          />
+        </ns-form-field>
+        <div class="ns-ef__atajos" role="group" aria-label="Duraciones habituales">
+          @for (m of atajosDuracion; track m) {
+            <button
+              type="button"
+              class="ns-ef__chip ns-ef__chip--medida ns-tnum"
+              [attr.aria-pressed]="duracion() === m"
+              (click)="ponerDuracion(m)"
+            >
+              {{ m }} min
+            </button>
+          }
+        </div>
+      </div>
+
+      <fieldset class="ns-ef__grupo">
+        <legend class="ns-ef__etiqueta">
+          Intensidad<span class="ns-ef__asterisco" aria-hidden="true">*</span>
+          <span class="ns-sr-only"> (obligatorio)</span>
+        </legend>
+        <div class="ns-ef__intensidades">
+          @for (o of intensidades; track o.valor) {
+            <label
+              class="ns-ef__intensidad"
+              [class.ns-ef__intensidad--activa]="intensidad() === o.valor"
+              [attr.data-barras]="o.barras"
+            >
+              <input class="ns-ef__radio" type="radio" formControlName="intensidad" [value]="o.valor" />
+              <span class="ns-ef__intensidad-barras" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ns-ef__intensidad-nombre">{{ o.etiqueta }}</span>
+              <span class="ns-ef__intensidad-frase">{{ o.frase }}</span>
+              <span class="ns-ef__intensidad-check" aria-hidden="true"><svg lucideIcon="check" [size]="12"></svg></span>
+            </label>
+          }
+        </div>
+        <p class="ns-ef__ayuda" aria-live="polite">{{ descripcionIntensidad() }}</p>
+      </fieldset>
+    </fieldset>
+
+    <!-- 3. Esfuerzo percibido (solo realizado) -->
+    @if (realizado()) {
+      <fieldset class="ns-ef__bloque ns-ef__rpe" [attr.data-nivel]="nivelRpe()?.clave ?? 'vacio'">
+        <legend class="ns-ef__cabecera">
+          <span class="ns-ef__paso" aria-hidden="true">3</span>
+          <span class="ns-ef__cabecera-textos">
+            <label class="ns-ef__cabecera-titulo" [for]="idRpe">Esfuerzo percibido (RPE)</label>
+            <span class="ns-ef__cabecera-ayuda">Cómo de duro te ha parecido</span>
+          </span>
+          <span class="ns-ef__marca">Opcional</span>
+        </legend>
+
+        <div class="ns-ef__rpe-resumen">
+          <output class="ns-ef__rpe-valor ns-tnum" [for]="idRpe" aria-live="polite">
+            @if (rpe() === null) {
+              <span class="ns-ef__rpe-numero ns-ef__rpe-numero--vacio">–</span>
+              <span class="ns-ef__rpe-textos"
+                ><strong>Sin indicar</strong><span>Toca una barra para valorar la sesión.</span></span
+              >
+            } @else {
+              <span class="ns-ef__rpe-numero">{{ rpe() }}</span>
+              <span class="ns-ef__rpe-textos">
+                <strong>{{ nivelRpe()?.texto }} · {{ rpe() }} de 10</strong>
+                <span>{{ nivelRpe()?.detalle }}</span>
+              </span>
+            }
+          </output>
+          @if (rpe() !== null) {
+            <button type="button" class="ns-ef__quitar" (click)="quitarRpe()">
+              <svg lucideIcon="x" [size]="12" aria-hidden="true"></svg>Quitar
+            </button>
+          }
+        </div>
+
+        <div class="ns-ef__rpe-control">
+          <input
+            class="ns-ef__range"
+            type="range"
+            formControlName="rpe"
+            [id]="idRpe"
+            [min]="rpeMin"
+            [max]="rpeMax"
+            step="1"
+            [attr.aria-valuetext]="rpe() === null ? 'Sin indicar' : rpe() + ' de 10, ' + nivelRpe()?.texto"
+            [attr.aria-describedby]="idRpe + '-ayuda'"
+          />
+          <div class="ns-ef__escala" aria-hidden="true">
+            @for (p of escalaRpe; track p.valor) {
+              <button
+                type="button"
+                tabindex="-1"
+                class="ns-ef__escala-paso ns-tnum"
+                [attr.data-zona]="p.clave"
+                [class.ns-ef__escala-paso--lleno]="rpe() !== null && p.valor <= rpe()!"
+                [class.ns-ef__escala-paso--activo]="rpe() === p.valor"
+                [style.--ns-ef-alto]="28 + p.valor * 7 + '%'"
+                (click)="ponerRpe(p.valor)"
+              >
+                <span class="ns-ef__escala-barra"></span>
+                <span class="ns-ef__escala-num">{{ p.valor }}</span>
+              </button>
+            }
+          </div>
+        </div>
+        <p class="ns-ef__zonas" [id]="idRpe + '-ayuda'">
+          <span data-zona="suave">1-4 suave</span>
+          <span data-zona="moderado">5-6 moderado</span>
+          <span data-zona="duro">7-8 duro</span>
+          <span data-zona="maximo">9-10 máximo</span>
+        </p>
+      </fieldset>
+    }
+
+    <!-- 4. Detalles -->
+    <fieldset class="ns-ef__bloque" [class.ns-ef__ancho]="realizado()">
+      <legend class="ns-ef__cabecera">
+        <span class="ns-ef__paso" aria-hidden="true">{{ realizado() ? 4 : 3 }}</span>
+        <span class="ns-ef__cabecera-textos">
+          <span class="ns-ef__cabecera-titulo">Detalles</span>
+          <span class="ns-ef__cabecera-ayuda">{{
+            distanciaDeporte() ? 'Distancia y notas de la sesión' : 'Notas de la sesión'
+          }}</span>
+        </span>
+        <span class="ns-ef__marca">Opcional</span>
+      </legend>
+      <div class="ns-ef__detalles" [class.ns-ef__detalles--solo-notas]="!distanciaDeporte()">
+        @if (distanciaDeporte(); as cfg) {
+          <div class="ns-ef__medida">
+            <ns-form-field class="ns-ef__distancia" label="Distancia">
+              <ns-quantity-input
+                formControlName="distanciaKm"
+                [min]="0"
+                [max]="distanciaMax"
+                [decimales]="2"
+                [step]="cfg.paso"
+                unit="km"
+              />
+            </ns-form-field>
+            <div class="ns-ef__atajos" role="group" aria-label="Distancias habituales">
+              @for (a of cfg.atajos; track a.km) {
+                <button
+                  type="button"
+                  class="ns-ef__chip ns-ef__chip--medida ns-tnum"
+                  [attr.aria-pressed]="distancia() === a.km"
+                  (click)="ponerDistancia(a.km)"
+                >
+                  {{ km(a.km) }} km
+                  @if (a.titulo) {
+                    <span class="ns-ef__chip-sub">{{ a.titulo }}</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <ns-form-field class="ns-ef__notas" label="Notas" [hint]="notas().length + '/' + notasMax + ' caracteres'">
+          <textarea
+            nsInput
+            formControlName="notas"
+            rows="4"
+            [attr.maxlength]="notasMax"
+            placeholder="Cómo te has sentido, series, ritmo, sensaciones…"
+          ></textarea>
+        </ns-form-field>
+      </div>
+    </fieldset>
+  </form>
+
+  <p
+    nsPanelEstado
+    class="ns-ef__estado-pie"
+    [class.ns-ef__estado-pie--listo]="pendientes().length === 0"
+    aria-live="polite"
+  >
+    @if (pendientes().length === 0) {
+      <span class="ns-ef__estado-icono" aria-hidden="true"><svg lucideIcon="check" [size]="13"></svg></span>
+      Listo para guardar
+    } @else {
+      <span class="ns-ef__estado-icono" aria-hidden="true"><svg lucideIcon="circle-dot" [size]="13"></svg></span>
+      Falta: {{ pendientes().join(', ') }}
+    }
+  </p>
+  <button nsPanelPie nsButton type="button" variant="secondary" [disabled]="enviando()" (click)="ref.close()">
+    Cancelar
+  </button>
+  <button nsPanelPie nsButton type="submit" icon="check" [attr.form]="idFormulario" [loading]="enviando()">
+    {{ enviando() ? 'Guardando…' : 'Guardar entrenamiento' }}
+  </button>
+</ns-panel-marca>

@@ -1,35 +1,23 @@
-// Registro con foto (DESIGN.md §7.7, mockups 02 y 07). Solo tokens --ns-*.
+// Registro con foto (/comidas/foto, DESIGN.md §7.7 y «Registrar con foto»). Solo tokens --ns-*.
+// Ordenador (≥ 1024): foto 7 + detalles 5. Por debajo, una columna: la foto primero.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
-  display: block;
-}
+  --ns-border: var(--ns-border-tinted);
 
-.ns-foto__cabecera {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ns-space-4);
-  margin-bottom: var(--ns-space-6);
-}
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  max-width: 1280px;
+  margin-inline: auto;
 
-.ns-foto__intro {
-  margin: 0;
-  color: var(--ns-text-secondary);
-}
-
-.ns-foto__stepper {
-  flex: 0 1 420px;
-
-  @include bp.down(md) {
-    flex-basis: 100%;
+  @include bp.up(md) {
+    gap: var(--ns-space-6);
   }
 }
 
-.ns-foto__aviso {
-  margin-bottom: var(--ns-space-6);
-}
+/* ---------- Avisos ---------- */
 
 .ns-foto__espera {
   display: block;
@@ -38,40 +26,56 @@
   font-weight: 500;
 }
 
-// 7 + 5 columnas; en tablet y móvil, una columna (foto arriba, campos debajo).
+/* ---------- Paneles ---------- */
+
 .ns-foto {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
 
-  @include bp.down(lg) {
-    grid-template-columns: minmax(0, 1fr);
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--ns-space-6);
   }
 }
 
 .ns-foto__lateral {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
+
+  @include bp.up(lg) {
+    position: sticky;
+    top: calc(var(--ns-topbar-height) + var(--ns-space-5));
+  }
 }
 
 .ns-foto__panel {
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-4);
-  padding: var(--ns-space-6);
+  min-width: 0;
+  padding: var(--ns-space-4);
   border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
 
-  @include bp.down(md) {
-    padding: var(--ns-space-4);
+  @include bp.up(md) {
+    padding: var(--ns-space-6);
+  }
+
+  // Campos con el mismo fondo verdoso que el resto de la app.
+  ::ng-deep .ns-input,
+  ::ng-deep .ns-select__nativo {
+    border-color: var(--ns-border-tinted);
+    background: rgba(5, 13, 10, 0.6);
   }
 }
 
 .ns-foto__titulo-fila {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--ns-space-2);
@@ -82,6 +86,7 @@
   align-items: center;
   gap: var(--ns-space-2);
   margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
 }
 
 .ns-foto__subtitulo {
@@ -90,30 +95,142 @@
   font-size: 0.875rem;
 }
 
+.ns-foto__lista {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  padding: 2px var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1.125rem var(--ns-font-body);
+}
+
+/* ---------- Foto elegida ---------- */
+
 .ns-foto__previa {
+  position: relative;
   margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-bg);
 }
 
 .ns-foto__imagen {
   display: block;
   width: 100%;
-  max-height: 480px;
-  border-radius: var(--ns-radius-xl);
-  background: var(--ns-surface-sunken);
+  max-height: 460px;
   object-fit: contain;
 }
 
 .ns-foto__info {
-  margin-top: var(--ns-space-2);
+  position: absolute;
+  right: var(--ns-space-3);
+  bottom: var(--ns-space-3);
+  left: var(--ns-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--ns-space-3));
+  padding: var(--ns-space-1) var(--ns-space-3);
+  border-radius: var(--ns-radius-full);
+  background: rgba(5, 13, 10, 0.75);
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  backdrop-filter: var(--ns-blur);
+}
+
+.ns-foto__previa-acciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ns-space-2);
+}
+
+/* ---------- Consejos ---------- */
+
+.ns-foto__subtitulo-seccion {
+  margin: 0 0 var(--ns-space-3);
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ns-foto__consejos {
+  display: grid;
+  // Móvil: uno debajo de otro, con el texto completo; desde 480 px, 2 × 2.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-2);
+
+  @include bp.up(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.up(md) {
+    gap: var(--ns-space-3);
+  }
+}
+
+// Consejo: icono a la izquierda; título en una línea y texto debajo (igual en móvil y ordenador).
+.ns-foto__consejo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+}
+
+.ns-foto__consejo-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-foto__consejo-titulo {
+  display: block;
+  font: 700 0.875rem/1.25rem var(--ns-font-display);
+}
+
+.ns-foto__consejo-texto {
+  display: block;
+  margin-top: 2px;
   color: var(--ns-text-secondary);
   font-size: 0.8125rem;
-  overflow-wrap: anywhere;
+  line-height: 1.125rem;
 }
+
+/* ---------- Detalles y CTA ---------- */
 
 .ns-foto__fila {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ns-space-3);
+}
+
+.ns-foto__cta {
+  min-height: 52px;
+}
+
+.ns-foto__falta {
+  margin: calc(-1 * var(--ns-space-2)) 0 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+  text-align: center;
 }
 
 .ns-foto__limite {
@@ -126,9 +243,15 @@
   font-size: 0.8125rem;
 
   svg {
-    color: var(--ns-accent);
+    color: var(--ns-brand);
   }
 }
+
+.ns-foto__manual {
+  margin-top: calc(-1 * var(--ns-space-2));
+}
+
+/* ---------- Analizando ---------- */
 
 .ns-foto__reanalizar {
   display: flex;
@@ -146,53 +269,6 @@
   font-size: 0.75rem;
 }
 
-.ns-foto__manual {
-  margin-top: calc(-1 * var(--ns-space-2));
-}
-
-.ns-foto__consejos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ns-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  @include bp.down(sm) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.ns-foto__consejo {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--ns-space-3);
-}
-
-.ns-foto__consejo-icono {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ns-radius-md);
-  background: var(--ns-surface-muted);
-  color: var(--ns-text-secondary);
-}
-
-.ns-foto__consejo-titulo {
-  display: block;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.ns-foto__consejo-texto {
-  display: block;
-  color: var(--ns-text-secondary);
-  font-size: 0.8125rem;
-}
-
 .ns-foto__resumen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -201,12 +277,14 @@
 
   dt {
     color: var(--ns-text-secondary);
-    font-size: 0.8125rem;
+    font: 600 0.75rem/1rem var(--ns-font-body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   dd {
     margin: 2px 0 0;
-    font-weight: 500;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 }
@@ -215,17 +293,20 @@
   grid-column: 1 / -1;
 }
 
-// Estado de error (mockup 07, pantalla 3).
+/* ---------- Error del análisis ---------- */
+
 .ns-foto__error {
   align-items: center;
-  max-width: 560px;
+  width: 100%;
+  max-width: 600px;
   margin: 0 auto;
+  border-color: var(--ns-error-border);
   text-align: center;
 }
 
 .ns-foto__miniatura {
-  width: 180px;
-  height: 180px;
+  width: 160px;
+  height: 160px;
   border-radius: var(--ns-radius-lg);
   object-fit: cover;
   filter: grayscale(1);
@@ -233,18 +314,19 @@
 }
 
 .ns-foto__error-icono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--ns-radius-full);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ns-error-border);
+  border-radius: 50%;
   background: var(--ns-error-bg);
   color: var(--ns-error);
 }
 
 .ns-foto__error-titulo {
   margin: 0;
+  font: 800 1.25rem/1.75rem var(--ns-font-display);
 }
 
 .ns-foto__error-texto {
@@ -253,8 +335,8 @@
 }
 
 .ns-foto__error-acciones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-2);
   width: 100%;
 }

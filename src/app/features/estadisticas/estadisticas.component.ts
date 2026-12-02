@@ -1,9 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { type Observable, catchError, forkJoin, map, of } from 'rxjs';
 
-import type { EstadisticasResponse, InsightResponse, RelacionNutricionResponse, SeriePesoResponse } from '@core/models';
+import type {
+  EstadisticasResponse,
+  InsightResponse,
+  RelacionNutricionResponse,
+  SeriePesoResponse,
+  TipoInsight,
+} from '@core/models';
 import { AsistenteService } from '@core/services/asistente.service';
 import { AuthService } from '@core/services/auth.service';
 import { EntrenamientosService } from '@core/services/entrenamientos.service';
@@ -11,10 +18,7 @@ import { SeguimientoService } from '@core/services/seguimiento.service';
 import { aApiError } from '@core/util/api-error';
 import { hoyLocal } from '@core/util/fechas';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
-import { NS_CARD } from '@shared/ui/card/card.component';
 import { NsInsightCardComponent } from '@shared/ui/data/insight-card.component';
-import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { borradorDeInsight } from '../asistente/asistente';
 import { EntrenoDescansoComponent } from './componentes/entreno-descanso.component';
@@ -37,6 +41,23 @@ import {
   mediaAnteriorKcal,
   textoRango,
 } from './estadisticas';
+
+/**
+ * Qué hacer con cada patrón detectado: una recomendación breve y accionable que acompaña al texto
+ * del insight (el texto lo redacta el backend con tus datos).
+ */
+export const RECOMENDACIONES_INSIGHT: Record<TipoInsight, string> = {
+  PROTEINA_BAJA:
+    'Reparte la proteína entre todas tus comidas: huevos, yogur griego, legumbres o pescado en cada una te acercan al objetivo sin grandes cambios.',
+  CARBOHIDRATOS_ENTRENO_BAJOS:
+    'Los días que entrenas, suma una ración de hidratos (arroz, pasta, avena o fruta) antes y después de la sesión para rendir y recuperar mejor.',
+  REPARTO_PROTEINA_BUENO:
+    'Mantén este reparto: tomar proteína en cada comida favorece la recuperación y el mantenimiento muscular.',
+  DIAS_SIN_REGISTRO:
+    'Registra cada día, aunque sea de forma aproximada: tus objetivos y estos patrones serán más precisos.',
+  TENDENCIA_PESO:
+    'Pésate siempre en las mismas condiciones (por la mañana y en ayunas) para que la tendencia refleje cambios reales.',
+};
 
 /** Todo lo que necesita la pantalla para unos filtros. */
 interface DatosPeriodo {
@@ -63,10 +84,8 @@ interface DatosPeriodo {
   selector: 'app-estadisticas',
   imports: [
     RouterLink,
-    NS_CARD,
-    NsAlertComponent,
+    LucideDynamicIcon,
     NsButtonComponent,
-    NsEmptyStateComponent,
     NsInsightCardComponent,
     NsSkeletonComponent,
     EntrenoDescansoComponent,
@@ -81,7 +100,7 @@ interface DatosPeriodo {
     TopAlimentosComponent,
   ],
   templateUrl: './estadisticas.component.html',
-  styleUrl: './estadisticas.component.scss',
+  styleUrls: ['./estadisticas.component.scss', './estadisticas-tarjetas.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EstadisticasComponent {
@@ -144,6 +163,12 @@ export class EstadisticasComponent {
     const c = this.comparacion();
     return c ? `frente a ${c.texto}` : undefined;
   });
+
+  /** Nombre de pila del usuario, para dirigirse a él en los patrones detectados. */
+  protected readonly nombre = computed(() => this.auth.cuenta()?.nombre?.trim().split(/\s+/)[0] ?? null);
+  /** Días con registro del periodo (para el estado "datos insuficientes"). */
+  protected readonly diasRegistrados = computed(() => this.actual()?.estadisticas.diasConRegistro ?? 0);
+  protected readonly recomendacion = (i: InsightResponse) => RECOMENDACIONES_INSIGHT[i.tipo] ?? null;
 
   // ---- Insights
 

@@ -1,15 +1,33 @@
-<header class="ns-dash__cabecera">
-  <div class="ns-dash__saludo">
-    <h2 class="ns-text-h2 ns-dash__titulo">{{ saludo() }}</h2>
+<!--
+  Héroe de marca: saludo, estado del día y tira de fechas.
+  El isotipo, grande y muy tenue, hace de marca de agua (decorativo: alt vacío).
+-->
+<header class="ns-dash__hero">
+  <img class="ns-dash__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+
+  <div class="ns-dash__hero-texto">
     <p class="ns-dash__fecha">{{ fechaLarga() }}</p>
+    <h2 class="ns-dash__titulo">{{ saludo() }}</h2>
+    <p class="ns-dash__estado" [class.ns-dash__estado--vacio]="!estadoDia()">
+      @if (estadoDia(); as e) {
+        <strong class="ns-dash__estado-cifra ns-tnum">{{ e.cifra }}</strong> {{ e.texto }}
+        <span class="ns-dash__estado-sep" aria-hidden="true">·</span>
+        <span class="ns-dash__estado-comidas">{{ e.comidas }}</span>
+      } @else {
+        Preparando tu resumen del día…
+      }
+    </p>
   </div>
-  <ns-date-strip
-    class="ns-dash__dias"
-    [selected]="dia()"
-    (selectedChange)="cambiarDia($event)"
-    [markedDates]="diasConComidas()"
-    [max]="maxFecha"
-  />
+
+  <div class="ns-dash__hero-dias">
+    <ns-date-strip
+      class="ns-dash__dias"
+      [selected]="dia()"
+      (selectedChange)="cambiarDia($event)"
+      [markedDates]="diasConComidas()"
+      [max]="maxFecha"
+    />
+  </div>
 </header>
 
 <!-- Siempre en el DOM: una región role="status" solo se anuncia si ya existía antes del cambio. -->
@@ -18,14 +36,10 @@
 @switch (estado()) {
   @case ('cargando') {
     <div class="ns-dash__rejilla" aria-busy="true" aria-label="Cargando tu resumen del día">
-      <ns-skeleton class="ns-dash__energia" shape="rect" height="280px" />
-      <div class="ns-dash__macros">
-        @for (i of [1, 2, 3]; track i) {
-          <ns-skeleton shape="rect" height="280px" />
-        }
-      </div>
-      <ns-skeleton class="ns-dash__comidas" shape="rect" height="360px" />
-      <ns-skeleton class="ns-dash__entreno" shape="rect" height="240px" />
+      <ns-skeleton class="ns-dash__energia" shape="rect" height="300px" />
+      <ns-skeleton class="ns-dash__macros" shape="rect" height="300px" />
+      <ns-skeleton class="ns-dash__comidas" shape="rect" height="380px" />
+      <ns-skeleton class="ns-dash__lateral" shape="rect" height="380px" />
     </div>
   }
   @case ('error') {
@@ -40,19 +54,25 @@
     @if (resumen(); as r) {
       <div class="ns-dash__rejilla">
         <app-tarjeta-energia
-          class="ns-dash__energia"
+          class="ns-dash__energia ns-dash__aparece"
           [resumen]="r"
           [titulo]="esHoy() ? 'Energía de hoy' : 'Energía del día'"
         />
 
-        <section class="ns-dash__macros" aria-label="Macronutrientes" [attr.tabindex]="layout.esMovil() ? 0 : null">
-          @for (m of macros; track m) {
-            <app-tarjeta-macro [macro]="m" [resumen]="r" />
-          }
+        <section class="ns-dash__macros ns-dash__panel ns-dash__aparece" aria-labelledby="ns-dash-macros-titulo">
+          <div class="ns-dash__panel-cabecera">
+            <h3 id="ns-dash-macros-titulo" class="ns-text-card-title ns-dash__panel-titulo">Macronutrientes</h3>
+            <p class="ns-dash__panel-sub">Consumido frente a tu objetivo del día</p>
+          </div>
+          <div class="ns-dash__macros-lista">
+            @for (m of macros; track m) {
+              <app-tarjeta-macro [macro]="m" [resumen]="r" />
+            }
+          </div>
         </section>
 
         <app-comidas-hoy
-          class="ns-dash__comidas"
+          class="ns-dash__comidas ns-dash__aparece"
           [comidas]="r.comidas"
           [tiposComida]="tiposComida()"
           [pendientes]="r.comidasPlanificadasPendientes"
@@ -67,33 +87,31 @@
           (marcar)="marcarPlanificada($event)"
         />
 
-        <!-- Columna de 4: entrenamiento y, debajo, el patrón detectado (solo si hay alguno). -->
-        <div class="ns-dash__entreno">
+        <!-- Columna lateral: entrenamiento y peso. -->
+        <div class="ns-dash__lateral ns-dash__aparece">
           <app-entrenamiento-hoy
+            class="ns-dash__entreno"
             [entrenamientos]="r.entrenamientos"
             [esHoy]="esHoy()"
             [marcando]="marcando()"
             (realizar)="marcarRealizado($event)"
             (registrar)="registrarEntrenamiento()"
           />
-          <app-patron-detectado />
+          <!--
+            Su código (y la petición de la serie de peso) espera a que se vea. prefetch on idle
+            descarga el chunk en cuanto el navegador está libre; el placeholder tiene su alto.
+          -->
+          @defer (on viewport; prefetch on idle) {
+            <app-tarjeta-peso class="ns-dash__peso" (registrado)="recargar()" />
+          } @placeholder {
+            <ns-skeleton class="ns-dash__peso" shape="rect" height="300px" />
+          }
         </div>
 
-        <!--
-          Debajo del pliegue: su código (y la petición de la serie de peso) espera a que se vean.
-          prefetch on idle descarga el chunk en cuanto el navegador está libre, así no hay espera
-          al llegar; el placeholder tiene el alto de la tarjeta para que no salte el diseño.
-        -->
         @defer (on viewport; prefetch on idle) {
           <app-grafico-semana class="ns-dash__grafico" [dias]="semana()" [hoy]="hoy" />
         } @placeholder {
-          <ns-skeleton class="ns-dash__grafico" shape="rect" height="348px" />
-        }
-
-        @defer (on viewport; prefetch on idle) {
-          <app-tarjeta-peso class="ns-dash__peso" (registrado)="recargar()" />
-        } @placeholder {
-          <ns-skeleton class="ns-dash__peso" shape="rect" height="320px" />
+          <ns-skeleton class="ns-dash__grafico" shape="rect" height="380px" />
         }
       </div>
     }

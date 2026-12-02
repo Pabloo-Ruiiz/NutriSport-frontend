@@ -1,0 +1,157 @@
+// Intensidad en tres tarjetas de radio con barras (1-3) y check. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+/* ---------- Intensidad (tarjetas de radio) ---------- */
+
+.ns-ef__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  margin: var(--ns-space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ns-ef__etiqueta {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--ns-space-1);
+  padding: 0;
+  color: var(--ns-text);
+  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+}
+
+.ns-ef__asterisco {
+  margin-left: 2px;
+  color: var(--ns-brand);
+}
+
+.ns-ef__intensidades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+}
+
+.ns-ef__intensidad {
+  --ns-ef-color: var(--ns-brand);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(9, 34, 23, 0.72);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+
+  &[data-barras='2'] {
+    --ns-ef-color: var(--ns-warning);
+  }
+
+  &[data-barras='3'] {
+    --ns-ef-color: var(--ns-error);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:has(.ns-ef__radio:focus-visible) {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ef__intensidad--activa {
+  border-color: var(--ns-brand);
+  background: linear-gradient(160deg, rgba(50, 213, 131, 0.16), rgba(50, 213, 131, 0.04));
+  box-shadow: inset 0 0 0 1px var(--ns-brand);
+}
+
+.ns-ef__radio {
+  @include m.sr-only;
+}
+
+.ns-ef__intensidad-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+  margin-bottom: 2px;
+
+  i {
+    width: 5px;
+    border-radius: 2px;
+    background: var(--ns-border-tinted);
+    transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+    &:nth-child(1) {
+      height: 40%;
+    }
+
+    &:nth-child(2) {
+      height: 70%;
+    }
+
+    &:nth-child(3) {
+      height: 100%;
+    }
+  }
+
+  [data-barras='1'] & i:nth-child(-n + 1),
+  [data-barras='2'] & i:nth-child(-n + 2),
+  [data-barras='3'] & i:nth-child(-n + 3) {
+    background: var(--ns-ef-color);
+  }
+}
+
+.ns-ef__intensidad-nombre {
+  color: var(--ns-text);
+  font: 700 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-ef__intensidad-frase {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.ns-ef__intensidad-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+
+  .ns-ef__intensidad--activa & {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ef__intensidad,
+  .ns-ef__intensidad-check {
+    transition: none;
+  }
+}

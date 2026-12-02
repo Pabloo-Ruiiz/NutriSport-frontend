@@ -1,0 +1,90 @@
+<header class="ns-aa__cabecera">
+  <span class="ns-aa__icono" aria-hidden="true"><svg lucideIcon="utensils" [size]="18"></svg></span>
+  <div>
+    <h3 class="ns-aa__titulo">Alimentación y actividad</h3>
+    <p class="ns-aa__subtitulo">{{ subtitulo() }}</p>
+  </div>
+</header>
+
+@if (relacion(); as r) {
+  @if (r.diasEntreno + r.diasDescanso === 0) {
+    <p class="ns-aa__vacio">Sin comidas registradas en las últimas 4 semanas.</p>
+  } @else {
+    <p class="ns-aa__ayuda">Lo que comes de media frente a tu objetivo, según entrenes o descanses.</p>
+    <ul class="ns-aa__leyenda" aria-hidden="true">
+      <li><span class="ns-aa__muestra ns-aa__muestra--entreno"></span>Días de entreno</li>
+      <li><span class="ns-aa__muestra ns-aa__muestra--descanso"></span>Días de descanso</li>
+    </ul>
+
+    <ul class="ns-aa__medidas" role="list">
+      @for (m of medidas(); track m.clave) {
+        <li [class]="'ns-aa__medida ns-aa__medida--' + m.clave">
+          <p class="ns-aa__medida-cabecera">
+            <span class="ns-aa__medida-icono" aria-hidden="true"><svg [lucideIcon]="m.icono" [size]="14"></svg></span>
+            <span class="ns-aa__medida-nombre">{{ m.nombre }}</span>
+            <span class="ns-aa__nota">consumido / objetivo</span>
+          </p>
+          @if (r.diasEntreno) {
+            <div class="ns-aa__fila">
+              <span class="ns-aa__lado">Entreno</span>
+              <span
+                class="ns-aa__barra"
+                role="meter"
+                [attr.aria-valuenow]="m.entreno.valor"
+                aria-valuemin="0"
+                [attr.aria-valuemax]="m.entreno.objetivo || m.entreno.valor"
+                [attr.aria-label]="m.nombre + ' en días de entreno: ' + m.entreno.texto"
+                ><span class="ns-aa__relleno ns-aa__relleno--entreno" [style.width.%]="min(m.entreno.pct, 100)"></span
+              ></span>
+              <span class="ns-aa__valor ns-tnum">{{ m.entreno.texto }}</span>
+            </div>
+          }
+          @if (r.diasDescanso) {
+            <div class="ns-aa__fila">
+              <span class="ns-aa__lado">Descanso</span>
+              <span
+                class="ns-aa__barra"
+                role="meter"
+                [attr.aria-valuenow]="m.descanso.valor"
+                aria-valuemin="0"
+                [attr.aria-valuemax]="m.descanso.objetivo || m.descanso.valor"
+                [attr.aria-label]="m.nombre + ' en días de descanso: ' + m.descanso.texto"
+                ><span class="ns-aa__relleno ns-aa__relleno--descanso" [style.width.%]="min(m.descanso.pct, 100)"></span
+              ></span>
+              <span class="ns-aa__valor ns-tnum">{{ m.descanso.texto }}</span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <!-- Proteína post-entreno -->
+    <div class="ns-aa__post">
+      @if (r.sesiones) {
+        <svg class="ns-aa__anillo" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="26" class="ns-aa__anillo-fondo" />
+          <circle
+            cx="32"
+            cy="32"
+            r="26"
+            class="ns-aa__anillo-valor"
+            [attr.stroke-dasharray]="circunferencia"
+            [attr.stroke-dashoffset]="circunferencia * (1 - pctPost() / 100)"
+          />
+          <text x="32" y="36" text-anchor="middle">{{ pctPost() }}%</text>
+        </svg>
+      } @else {
+        <span class="ns-aa__post-icono" aria-hidden="true"><svg lucideIcon="dumbbell" [size]="22"></svg></span>
+      }
+      <div class="ns-aa__post-textos">
+        <p class="ns-aa__post-titulo">Proteína post-entreno</p>
+        @if (r.sesiones) {
+          <p class="ns-aa__post-valor ns-tnum">{{ r.sesionesConProteinaPost }} de {{ r.sesiones }} sesiones</p>
+        } @else {
+          <p class="ns-aa__post-valor">Sin entrenamientos en el periodo.</p>
+        }
+        <p class="ns-aa__nota">Con ≥ 25 g de proteína en las 2 h siguientes, para recuperar mejor.</p>
+      </div>
+    </div>
+  }
+}

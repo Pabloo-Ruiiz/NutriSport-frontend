@@ -1,126 +1,265 @@
-<header class="ns-act__cabecera">
-  <nav class="ns-act__semana" aria-label="Semana">
-    <button type="button" class="ns-act__flecha" aria-label="Semana anterior" (click)="cambiarSemana(-1)">
-      <svg lucideIcon="chevron-left" [size]="20" aria-hidden="true"></svg>
-    </button>
-    <h2 class="ns-act__etiqueta ns-text-h4" aria-live="polite">
-      <span class="ns-sr-only">Semana del </span>{{ etiqueta() }}
-    </h2>
-    <button type="button" class="ns-act__flecha" aria-label="Semana siguiente" (click)="cambiarSemana(1)">
-      <svg lucideIcon="chevron-right" [size]="20" aria-hidden="true"></svg>
-    </button>
-    @if (!esSemanaActual()) {
-      <button nsButton type="button" variant="ghost" size="sm" (click)="irASemanaActual()">Esta semana</button>
-    }
-  </nav>
-  <button nsButton type="button" icon="plus" (click)="registrar()">Registrar entrenamiento</button>
+<!-- Cabecera de marca: título y acciones; debajo, la semana con sus 7 días a todo el ancho -->
+<header class="ns-act__hero">
+  <img class="ns-act__marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+
+  <div class="ns-act__hero-fila">
+    <div class="ns-act__titulos">
+      <p class="ns-act__overline">
+        <svg lucideIcon="activity" [size]="14" aria-hidden="true"></svg>
+        Rendimiento deportivo
+      </p>
+      <p class="ns-act__lema">Tu semana de entrenamiento</p>
+      <p class="ns-act__descripcion">Registra tus sesiones, planifica las próximas y sigue tu carga día a día.</p>
+    </div>
+    <div class="ns-act__acciones">
+      <a
+        nsButton
+        variant="secondary"
+        size="lg"
+        icon="chart-column"
+        routerLink="/estadisticas"
+        class="ns-act__secundaria"
+        >Estadísticas</a
+      >
+      <button nsButton type="button" size="lg" icon="plus" class="ns-act__cta" (click)="registrar()">
+        Registrar entrenamiento
+      </button>
+    </div>
+  </div>
+
+  <div class="ns-act__semana-bloque">
+    <div class="ns-act__semana-cabecera">
+      <div class="ns-act__semana-texto">
+        <span class="ns-act__semana-estado" [class.ns-act__semana-estado--actual]="esSemanaActual()">
+          {{ esSemanaActual() ? 'Semana actual' : esPasada() ? 'Semana pasada' : 'Semana próxima' }}
+        </span>
+        <h2 class="ns-act__etiqueta ns-tnum" aria-live="polite">
+          <span class="ns-sr-only">Semana del </span>{{ etiqueta() }}
+        </h2>
+      </div>
+      <div class="ns-act__semana-extra">
+        <span class="ns-act__activos ns-tnum">
+          <svg lucideIcon="calendar-check" [size]="14" aria-hidden="true"></svg>
+          {{ diasActivos() }}/7 días activos
+        </span>
+        @if (!esSemanaActual()) {
+          <button nsButton type="button" variant="ghost" size="sm" icon="calendar-check" (click)="irASemanaActual()">
+            Esta semana
+          </button>
+        }
+      </div>
+    </div>
+
+    <nav class="ns-act__semana" aria-label="Semana">
+      <button type="button" class="ns-act__flecha" aria-label="Semana anterior" (click)="cambiarSemana(-1)">
+        <svg lucideIcon="chevron-left" [size]="20" aria-hidden="true"></svg>
+      </button>
+
+      <!-- Días: hoy en verde relleno; punto verde si hay algo realizado, aro azul si hay algo planificado -->
+      <ol class="ns-act__dias" aria-hidden="true">
+        @for (d of dias(); track d.fecha) {
+          <li
+            class="ns-act__dia"
+            [class.ns-act__dia--hoy]="d.hoy"
+            [class.ns-act__dia--hecho]="d.hecho"
+            [class.ns-act__dia--plan]="d.plan"
+          >
+            <span class="ns-act__dia-inicial">{{ d.inicial }}</span>
+            <span class="ns-act__dia-num ns-tnum">{{ d.num }}</span>
+            <span class="ns-act__dia-min ns-tnum">{{ d.minutos ? d.minutos + ' min' : '—' }}</span>
+            <span class="ns-act__dia-marcas">
+              @if (d.hecho) {
+                <span class="ns-act__punto ns-act__punto--hecho"></span>
+              }
+              @if (d.plan) {
+                <span class="ns-act__punto ns-act__punto--plan"></span>
+              }
+            </span>
+          </li>
+        }
+      </ol>
+
+      <button type="button" class="ns-act__flecha" aria-label="Semana siguiente" (click)="cambiarSemana(1)">
+        <svg lucideIcon="chevron-right" [size]="20" aria-hidden="true"></svg>
+      </button>
+    </nav>
+  </div>
 </header>
 
 @switch (estado()) {
   @case ('cargando') {
     <div class="ns-act__cargando" aria-busy="true" aria-label="Cargando entrenamientos">
-      <ns-skeleton shape="rect" height="88px" />
-      <ns-skeleton shape="rect" height="200px" />
-      <ns-skeleton shape="rect" height="96px" />
-      <ns-skeleton shape="rect" height="96px" />
+      <div class="ns-act__kpis-esqueleto">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <ns-skeleton shape="rect" height="116px" />
+        }
+      </div>
+      <div class="ns-act__rejilla">
+        <ns-skeleton shape="rect" height="300px" />
+        <ns-skeleton shape="rect" height="300px" />
+      </div>
+      <ns-skeleton shape="rect" height="180px" />
     </div>
   }
   @case ('error') {
-    <ns-alert type="error" titulo="No hemos podido cargar tus entrenamientos">
-      {{ error() }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargar()">
-        Reintentar
-      </button>
-    </ns-alert>
+    <div class="ns-act__error">
+      <ns-alert type="error" titulo="No hemos podido cargar tus entrenamientos">
+        {{ error() }}
+        <button
+          nsAlertAcciones
+          nsButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="refresh-cw"
+          (click)="cargar()"
+        >
+          Reintentar
+        </button>
+      </ns-alert>
+    </div>
   }
   @case ('listo') {
-    @if (opcionesTipo().length > 2 || tipo()) {
-      <ns-form-field class="ns-act__filtro" label="Actividad">
-        <ns-select [opciones]="opcionesTipo()" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)" />
-      </ns-form-field>
-    }
-
     <section aria-labelledby="ns-act-kpis">
       <h3 class="ns-sr-only" id="ns-act-kpis">Resumen de la semana</h3>
-      <app-kpis-semana [kpis]="kpis()" />
+      <app-kpis-semana [kpis]="kpis()" [planificadas]="proximos().length" />
     </section>
 
-    <ns-card>
-      <h3 nsCardTitulo id="ns-act-carga">Carga por día</h3>
-      <p nsCardSubtitulo>Minutos de entrenamiento por intensidad</p>
-      <app-carga-semana [dias]="carga()" />
-    </ns-card>
-
-    <!-- Alimentación y actividad (DESIGN.md §7.13): últimas 4 semanas, independiente de la semana que se ve. -->
-    @if (relacion.hasValue()) {
-      <app-entreno-descanso titulo="Alimentación y actividad" [relacion]="relacion.value()" />
-    } @else if (relacion.isLoading()) {
-      <ns-skeleton shape="rect" height="240px" />
-    }
-
-    @if (filtrados().length === 0) {
-      <ns-empty-state
-        icon="activity"
-        [titulo]="tipo() ? 'No hay entrenamientos de esta actividad esta semana' : 'No hay entrenamientos esta semana'"
-        descripcion="Registra lo que has entrenado o planifica tus próximas sesiones."
-      >
-        <button nsButton type="button" icon="plus" (click)="registrar()">Registrar entrenamiento</button>
-      </ns-empty-state>
-    } @else {
-      <section class="ns-act__seccion" aria-labelledby="ns-act-proximos">
-        <h3 class="ns-text-card-title ns-act__titulo" id="ns-act-proximos">
-          Próximos <span class="ns-act__cuenta">({{ proximos().length }})</span>
-        </h3>
-        @if (proximos().length) {
-          <ul class="ns-act__lista" role="list">
-            @for (e of proximos(); track e.id) {
-              <li>
-                <app-entrenamiento-item
-                  [entrenamiento]="e"
-                  (realizar)="marcar($event, 'REALIZADO')"
-                  (omitir)="marcar($event, 'OMITIDO')"
-                  (editar)="editar($event)"
-                  (eliminar)="eliminar($event)"
-                />
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="ns-act__vacio">No hay entrenamientos planificados esta semana.</p>
-        }
+    <div class="ns-act__rejilla">
+      <section class="ns-act__panel" aria-labelledby="ns-act-carga">
+        <header class="ns-act__panel-cabecera">
+          <span class="ns-act__panel-icono" aria-hidden="true"><svg lucideIcon="chart-column" [size]="18"></svg></span>
+          <div>
+            <h3 class="ns-act__panel-titulo" id="ns-act-carga">Carga por día</h3>
+            <p class="ns-act__panel-subtitulo">Minutos de entrenamiento por intensidad</p>
+          </div>
+        </header>
+        <app-carga-semana [dias]="carga()" />
       </section>
 
-      <section class="ns-act__seccion" aria-labelledby="ns-act-realizados">
-        <h3 class="ns-text-card-title ns-act__titulo" id="ns-act-realizados">
-          Realizados <span class="ns-act__cuenta">({{ realizados().length }})</span>
-        </h3>
-        @if (realizados().length) {
-          <ul class="ns-act__lista" role="list">
-            @for (e of realizados(); track e.id) {
-              <li>
-                <app-entrenamiento-item [entrenamiento]="e" (editar)="editar($event)" (eliminar)="eliminar($event)" />
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="ns-act__vacio">Aún no has realizado ningún entrenamiento esta semana.</p>
-        }
-      </section>
-
-      @if (omitidos().length) {
-        <section class="ns-act__seccion" aria-labelledby="ns-act-omitidos">
-          <h3 class="ns-text-card-title ns-act__titulo" id="ns-act-omitidos">
-            Omitidos <span class="ns-act__cuenta">({{ omitidos().length }})</span>
-          </h3>
-          <ul class="ns-act__lista" role="list">
-            @for (e of omitidos(); track e.id) {
-              <li>
-                <app-entrenamiento-item [entrenamiento]="e" (editar)="editar($event)" (eliminar)="eliminar($event)" />
-              </li>
-            }
-          </ul>
+      <!-- Alimentación y actividad (DESIGN.md §7.13): últimas 4 semanas, independiente de la semana que se ve. -->
+      @if (relacion.hasValue()) {
+        <section class="ns-act__panel">
+          <app-alimentacion-actividad [relacion]="relacion.value()" />
         </section>
+      } @else if (relacion.isLoading()) {
+        <ns-skeleton shape="rect" height="300px" />
       }
-    }
+    </div>
+
+    <section class="ns-act__panel ns-act__entrenos" aria-labelledby="ns-act-entrenos">
+      <header class="ns-act__panel-cabecera ns-act__entrenos-cabecera">
+        <span class="ns-act__panel-icono" aria-hidden="true"><svg lucideIcon="dumbbell" [size]="18"></svg></span>
+        <div class="ns-act__entrenos-titulos">
+          <h3 class="ns-act__panel-titulo" id="ns-act-entrenos">Tus entrenamientos</h3>
+          <p class="ns-act__panel-subtitulo">Planificados y realizados de esta semana</p>
+        </div>
+        <dl class="ns-act__contadores ns-tnum">
+          <div class="ns-act__contador ns-act__contador--plan">
+            <dt>Próximos</dt>
+            <dd>{{ proximos().length }}</dd>
+          </div>
+          <div class="ns-act__contador">
+            <dt>Realizados</dt>
+            <dd>{{ realizados().length }}</dd>
+          </div>
+        </dl>
+      </header>
+
+      @if (opcionesTipo().length > 2 || tipo()) {
+        <div class="ns-act__filtros" role="group" aria-label="Filtrar por actividad">
+          @for (o of opcionesTipo(); track o.valor) {
+            <button
+              type="button"
+              class="ns-act__filtro-chip"
+              [attr.aria-pressed]="tipo() === o.valor"
+              (click)="tipo.set(o.valor)"
+            >
+              <svg [lucideIcon]="o.valor ? iconoDeporte(o.valor) : 'activity'" [size]="15" aria-hidden="true"></svg>
+              {{ o.etiqueta }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (filtrados().length === 0) {
+        <ns-empty-state
+          icon="activity"
+          [titulo]="
+            tipo() ? 'No hay entrenamientos de esta actividad esta semana' : 'No hay entrenamientos esta semana'
+          "
+          descripcion="Registra lo que has entrenado o planifica tus próximas sesiones."
+        >
+          <button nsButton type="button" icon="plus" (click)="registrar()">Registrar entrenamiento</button>
+        </ns-empty-state>
+      } @else {
+        <section class="ns-act__grupo" aria-labelledby="ns-act-proximos">
+          <h4 class="ns-act__grupo-titulo" id="ns-act-proximos">
+            <span class="ns-act__grupo-marca ns-act__grupo-marca--plan" aria-hidden="true"></span>
+            Próximos
+            <span class="ns-act__cuenta ns-tnum">{{ proximos().length }}</span>
+          </h4>
+          @if (proximos().length) {
+            <ul class="ns-act__lista" role="list">
+              @for (e of proximos(); track e.id) {
+                <li>
+                  <app-entrenamiento-item
+                    [entrenamiento]="e"
+                    (realizar)="marcar($event, 'REALIZADO')"
+                    (omitir)="marcar($event, 'OMITIDO')"
+                    (editar)="editar($event)"
+                    (eliminar)="eliminar($event)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ns-act__vacio">
+              <svg lucideIcon="calendar" [size]="16" aria-hidden="true"></svg>
+              No hay entrenamientos planificados esta semana.
+            </p>
+          }
+        </section>
+
+        <section class="ns-act__grupo" aria-labelledby="ns-act-realizados">
+          <h4 class="ns-act__grupo-titulo" id="ns-act-realizados">
+            <span class="ns-act__grupo-marca" aria-hidden="true"></span>
+            Realizados
+            <span class="ns-act__cuenta ns-tnum">{{ realizados().length }}</span>
+          </h4>
+          @if (realizados().length) {
+            <ul class="ns-act__lista" role="list">
+              @for (e of realizados(); track e.id) {
+                <li>
+                  <app-entrenamiento-item [entrenamiento]="e" (editar)="editar($event)" (eliminar)="eliminar($event)" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ns-act__vacio">
+              <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+              Aún no has realizado ningún entrenamiento esta semana.
+            </p>
+          }
+        </section>
+
+        @if (omitidos().length) {
+          <section class="ns-act__grupo" aria-labelledby="ns-act-omitidos">
+            <h4 class="ns-act__grupo-titulo" id="ns-act-omitidos">
+              <span class="ns-act__grupo-marca ns-act__grupo-marca--omitido" aria-hidden="true"></span>
+              Omitidos
+              <span class="ns-act__cuenta ns-tnum">{{ omitidos().length }}</span>
+            </h4>
+            <ul class="ns-act__lista" role="list">
+              @for (e of omitidos(); track e.id) {
+                <li>
+                  <app-entrenamiento-item [entrenamiento]="e" (editar)="editar($event)" (eliminar)="eliminar($event)" />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </section>
   }
 }

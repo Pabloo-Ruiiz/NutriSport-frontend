@@ -1,0 +1,203 @@
+// «Tus entrenamientos» en Actividad: cabecera con contadores, filtro por deporte en chips con el
+// icono de cada deporte, y grupos Próximos · Realizados · Omitidos en una rejilla de tarjetas de
+// la misma altura. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+.ns-act__entrenos-cabecera {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ns-act__entrenos-titulos {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+// Contadores simétricos: próximos (azul) y realizados (verde).
+.ns-act__contadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(96px, 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+
+  @include bp.down(sm) {
+    width: 100%;
+  }
+}
+
+.ns-act__contador {
+  --ns-contador: var(--ns-brand);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(4, 11, 8, 0.5);
+
+  dt {
+    color: var(--ns-text-secondary);
+    font: 600 0.75rem/1rem var(--ns-font-body);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ns-contador);
+    font: 800 1.25rem/1.5rem var(--ns-font-display);
+  }
+}
+
+.ns-act__contador--plan {
+  --ns-contador: var(--ns-info);
+}
+
+/* ---------- Filtro por deporte ---------- */
+
+.ns-act__filtros {
+  display: flex;
+  gap: var(--ns-space-2);
+  margin: calc(-1 * var(--ns-space-1)) 0 0;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ns-act__filtro-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: rgba(4, 11, 8, 0.5);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+
+    svg {
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Grupos ---------- */
+
+.ns-act__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+
+  & + & {
+    padding-top: var(--ns-space-5);
+    border-top: 1px solid var(--ns-border-tinted);
+  }
+}
+
+.ns-act__grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-text);
+  font: 700 0.9375rem/1.375rem var(--ns-font-display);
+}
+
+.ns-act__grupo-marca {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+}
+
+.ns-act__grupo-marca--plan {
+  border: 2px solid var(--ns-info);
+  background: transparent;
+}
+
+.ns-act__grupo-marca--omitido {
+  background: var(--ns-text-tertiary);
+}
+
+.ns-act__cuenta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  box-shadow: inset 0 0 0 1px var(--ns-border-tinted);
+  color: var(--ns-text-secondary);
+  font: 700 0.75rem/1 var(--ns-font-body);
+}
+
+// Rejilla de columnas iguales: 3 en ordenador, 2 en tablet, 1 en móvil; tarjetas de igual altura.
+.ns-act__lista {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.down(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include bp.down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ns-act__vacio {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: var(--ns-space-4);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(4, 11, 8, 0.35);
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}

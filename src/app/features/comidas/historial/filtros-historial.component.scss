@@ -1,0 +1,363 @@
+// Contenido del panel «Filtros» del historial. Solo tokens --ns-*.
+// Ordenador (≥ 768 px): periodo y fechas a la izquierda, tipo a la derecha (ocupa las dos filas) y
+// origen debajo a todo el ancho, en una fila. Móvil: una columna.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+}
+
+.ns-fh {
+  display: grid;
+  gap: var(--ns-space-3);
+
+  @include bp.up(md) {
+    grid-template-areas:
+      'periodo tipo'
+      'fechas tipo'
+      'origen origen';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-4);
+  }
+}
+
+@include bp.up(md) {
+  .ns-fh__seccion--periodo {
+    grid-area: periodo;
+  }
+
+  .ns-fh__seccion--fechas {
+    grid-area: fechas;
+  }
+
+  .ns-fh__seccion--tipo {
+    grid-area: tipo;
+  }
+
+  .ns-fh__seccion--origen {
+    grid-area: origen;
+  }
+}
+
+/* ---------- Apartado ---------- */
+
+.ns-fh__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: linear-gradient(180deg, rgba(50, 213, 131, 0.04), rgba(50, 213, 131, 0) 60%), var(--ns-surface-tile);
+  transition: border-color var(--ns-duration-base) var(--ns-ease-out);
+}
+
+.ns-fh__seccion--error {
+  border-color: var(--ns-error-border);
+  background: linear-gradient(180deg, var(--ns-error-bg), rgba(249, 112, 102, 0) 70%);
+}
+
+.ns-fh__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-fh__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-fh__seccion--error & {
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-fh__titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ns-text);
+  font: 700 0.875rem/1.25rem var(--ns-font-display);
+}
+
+// Estado del apartado: neutro con el valor por defecto; verde si se ha cambiado.
+.ns-fh__estado {
+  flex-shrink: 0;
+  padding: 2px var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-text-secondary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  white-space: nowrap;
+}
+
+.ns-fh__estado--activo {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-fh__estado--error {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+/* ---------- Periodo rápido: control segmentado ---------- */
+
+.ns-fh__segmentos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.6);
+}
+
+.ns-fh__segmento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 var(--ns-space-2);
+  border: 0;
+  border-radius: var(--ns-radius-md);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not([aria-pressed='true']) {
+    background: var(--ns-surface-muted);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--ns-action-primary);
+    color: var(--ns-text-inverse);
+  }
+}
+
+.ns-fh__segmento-cifra {
+  font: 800 1rem/1.25rem var(--ns-font-display);
+}
+
+.ns-fh__segmento-texto {
+  font: 600 0.75rem/1rem var(--ns-font-body);
+}
+
+/* ---------- Fechas ---------- */
+
+.ns-fh__fechas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--ns-space-2);
+}
+
+.ns-fh__fecha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-1);
+  min-width: 0;
+
+  .ns-input {
+    width: 100%;
+    min-height: 44px;
+    border-color: var(--ns-border-tinted);
+    background: rgba(5, 13, 10, 0.6);
+    color-scheme: dark;
+    font-variant-numeric: tabular-nums;
+    transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+    &:hover:not(:focus):not(.ns-input--error) {
+      border-color: var(--ns-brand-border);
+    }
+  }
+
+  // Icono del calendario nativo, en verde.
+  ::-webkit-calendar-picker-indicator {
+    filter: invert(68%) sepia(53%) saturate(512%) hue-rotate(95deg) brightness(95%);
+    cursor: pointer;
+  }
+}
+
+.ns-fh__fecha-etiqueta {
+  color: var(--ns-text-secondary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ns-fh__flecha {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  color: var(--ns-brand);
+}
+
+.ns-fh__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-error);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+
+  &[hidden] {
+    display: none;
+  }
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+.ns-fh__ayuda {
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* ---------- Casillas de tipo y origen ---------- */
+
+.ns-fh__opciones {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+}
+
+// Origen en ordenador: las seis en una fila.
+.ns-fh__opciones--origen {
+  @include bp.up(md) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.ns-fh__opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: var(--ns-space-2) var(--ns-space-1);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  color: var(--ns-text-secondary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not(:disabled):not([aria-pressed='true']) {
+    border-color: var(--ns-brand-border);
+    color: var(--ns-text);
+
+    .ns-fh__opcion-icono {
+      color: var(--ns-brand);
+    }
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  // Seleccionada: borde verde de 2 px, fondo verde suave y check (no solo color).
+  &[aria-pressed='true'] {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+
+    .ns-fh__opcion-icono {
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @include bp.up(md) {
+    gap: 6px;
+    min-height: 72px;
+  }
+}
+
+.ns-fh__opcion-icono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-text-secondary);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-fh__opcion-texto {
+  // Hasta dos líneas ("Código de barras"), sin cortar a media palabra.
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  @include bp.up(sm) {
+    font-size: 0.8125rem;
+  }
+}
+
+.ns-fh__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+@include m.reduced-motion {
+  .ns-fh__seccion,
+  .ns-fh__segmento,
+  .ns-fh__opcion,
+  .ns-fh__opcion-icono {
+    transition: none;
+  }
+}

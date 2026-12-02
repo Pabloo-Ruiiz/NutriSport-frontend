@@ -1,0 +1,445 @@
+// "Copiar comida anterior": estructura propia (cabecera y pie fijos, cuerpo con scroll) sobre el
+// panel de NsDialogService, con la misma identidad que el panel «Filtros». Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  --ns-border: var(--ns-border-tinted);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cc {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  overflow: hidden;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-2xl);
+  background:
+    radial-gradient(80% 50% at 100% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, var(--ns-brand-surface-raised), var(--ns-surface));
+  color: var(--ns-text);
+  animation: cc-entrada var(--ns-duration-base) var(--ns-ease-out);
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+.cc--sheet {
+  border-bottom: 0;
+  border-radius: var(--ns-radius-2xl) var(--ns-radius-2xl) 0 0;
+}
+
+.cc__marca-agua {
+  position: absolute;
+  z-index: -1;
+  right: -60px;
+  bottom: 30px;
+  width: 300px;
+  opacity: 0.045;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cc__asa {
+  align-self: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 4px;
+  margin-top: var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-border);
+}
+
+/* ---------- Cabecera ---------- */
+
+.cc__cabecera {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-5) var(--ns-space-6) var(--ns-space-4);
+  border-bottom: 1px solid var(--ns-border);
+
+  .cc--sheet & {
+    padding: var(--ns-space-3) var(--ns-space-4);
+  }
+}
+
+.cc__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.cc__titulos {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc__titulo {
+  margin: 0;
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+
+  @include bp.up(md) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+.cc__subtitulo {
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.cc__cerrar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ns-border);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.6);
+  color: var(--ns-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+/* ---------- Cuerpo ---------- */
+
+.cc__cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ns-space-5) var(--ns-space-6);
+  scrollbar-color: var(--ns-brand-border) transparent;
+  scrollbar-width: thin;
+
+  .cc--sheet & {
+    padding: var(--ns-space-4);
+  }
+}
+
+.cc__dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.cc__dia-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  // Línea que acompaña al título del día.
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--ns-border);
+  }
+}
+
+.cc__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Tarjeta de una comida: icono del tipo, tipo y hora, kcal, alimentos y macros.
+.cc__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+  width: 100%;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.55);
+  color: var(--ns-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+
+    .cc__copiar {
+      border-color: var(--ns-brand);
+      background: var(--ns-action-primary);
+      color: var(--ns-text-inverse);
+    }
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include m.reduced-motion {
+    transition: none;
+  }
+}
+
+.cc__opcion-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.cc__opcion-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ns-space-1);
+  min-width: 0;
+}
+
+.cc__opcion-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+}
+
+.cc__opcion-tipo {
+  font: 700 0.9375rem/1.25rem var(--ns-font-display);
+}
+
+.cc__opcion-hora {
+  padding: 1px var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-muted);
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cc__opcion-kcal {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  font: 800 0.8125rem/1.25rem var(--ns-font-display);
+
+  span {
+    color: var(--ns-text-tertiary);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+}
+
+// Alimentos: hasta dos líneas.
+.cc__opcion-alimentos {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cc__opcion-macros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin-top: 2px;
+}
+
+.cc__macro {
+  padding: 0 var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  font: 700 0.75rem/1.25rem var(--ns-font-body);
+}
+
+.cc__macro--p {
+  background: var(--ns-data-protein-bg);
+  color: var(--ns-data-protein-text);
+}
+
+.cc__macro--hc {
+  background: var(--ns-data-carbs-bg);
+  color: var(--ns-data-carbs-text);
+}
+
+.cc__macro--g {
+  background: var(--ns-data-fat-bg);
+  color: var(--ns-data-fat-text);
+}
+
+.cc__copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 0 var(--ns-space-2) 0 var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1.375rem var(--ns-font-body);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+/* ---------- Estados ---------- */
+
+.cc__esqueletos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.cc__esqueleto {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-lg);
+}
+
+.cc__esqueleto-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+}
+
+.cc__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-8) var(--ns-space-4);
+  text-align: center;
+}
+
+.cc__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ns-space-1);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: 50%;
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .cc__estado--error & {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.cc__estado-titulo {
+  margin: 0;
+  font: 800 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.cc__estado-texto {
+  max-width: 380px;
+  margin: 0 0 var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ---------- Pie ---------- */
+
+.cc__pie {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4) var(--ns-space-6);
+  border-top: 1px solid var(--ns-border);
+  background: rgba(5, 13, 10, 0.7);
+  backdrop-filter: var(--ns-blur);
+
+  .cc--sheet & {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--ns-space-3) var(--ns-space-4) calc(var(--ns-space-3) + env(safe-area-inset-bottom));
+
+    > [nsButton] {
+      min-height: 48px;
+    }
+  }
+}
+
+.cc__nota {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 500 0.8125rem/1.125rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+@keyframes cc-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}

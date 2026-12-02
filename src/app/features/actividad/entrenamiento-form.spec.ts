@@ -8,7 +8,7 @@ import { provideLucideIcons } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 
 import { LayoutService } from '@core/layout/layout.service';
-import type { EntrenamientoResponse, TipoActividadResponse } from '@core/models';
+import type { PerfilResponse, EntrenamientoResponse, TipoActividadResponse } from '@core/models';
 import { EntrenamientosService } from '@core/services/entrenamientos.service';
 import { environment } from '@env/environment';
 import { ICONOS_APP } from '@shared/design/iconos';
@@ -244,9 +244,10 @@ describe('EntrenamientoFormComponent', () => {
     isTabbable = (e: HTMLElement) => this.isFocusable(e) && e.tabIndex >= 0;
   }
   const TIPOS: TipoActividadResponse[] = [
-    { codigo: 'RUNNING', nombre: 'Carrera', met: 9.8, categoria: 'Resistencia' },
-    { codigo: 'CICLISMO', nombre: 'Ciclismo', met: 7.5, categoria: 'Resistencia' },
-    { codigo: 'PESAS', nombre: 'Pesas', met: 5, categoria: 'Fuerza' },
+    { codigo: 'CARRERA_9_7KMH', nombre: 'Carrera', met: 9.8, categoria: 'Resistencia' },
+    { codigo: 'FUERZA_MODERADA', nombre: 'Gimnasio', met: 5, categoria: 'Fuerza' },
+    { codigo: 'PADEL', nombre: 'Pádel', met: 6, categoria: 'Raqueta' },
+    { codigo: 'OTRA', nombre: 'Otra', met: 4, categoria: 'Otros' },
   ];
   let http: HttpTestingController;
   const panel = () => document.querySelector('.cdk-overlay-container') as HTMLElement;
@@ -276,14 +277,44 @@ describe('EntrenamientoFormComponent', () => {
     return ref;
   }
 
+  function tarjetas(): HTMLLabelElement[] {
+    return [...panel().querySelectorAll<HTMLLabelElement>('.ns-ef__deporte-opcion')];
+  }
+
+  function elegir(nombre: string): void {
+    tarjetas()
+      .find((t) => t.textContent!.trim().startsWith(nombre))!
+      .querySelector<HTMLInputElement>('input')!
+      .click();
+    TestBed.tick();
+  }
+
   function boton(texto: string): HTMLButtonElement {
     return [...panel().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === texto)!;
   }
 
-  it('agrupa las actividades por categoría', async () => {
+  it('muestra en tarjetas los deportes del onboarding que el catálogo tiene activos, sin selector', async () => {
     await abrir();
-    const grupos = [...panel().querySelectorAll('optgroup')].map((g) => g.label);
-    expect(grupos).toEqual(['Resistencia', 'Fuerza']);
+    expect(tarjetas().map((t) => t.textContent!.trim())).toEqual(['Carrera', 'Pádel', 'Gimnasio']);
+    expect(panel().querySelector('select')).toBeNull();
+  });
+
+  it('la distancia solo aparece en deportes con distancia y se borra al cambiar a uno sin ella', async () => {
+    await abrir();
+    expect(panel().textContent).not.toContain('Distancia');
+    elegir('Carrera');
+    expect(panel().textContent).toContain('Distancia');
+    boton('10 km').click();
+    TestBed.tick();
+    expect(boton('10 km').getAttribute('aria-pressed')).toBe('true');
+
+    elegir('Gimnasio');
+    expect(panel().textContent).not.toContain('Distancia');
+    panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(req.request.body.tipoActividadCodigo).toBe('FUERZA_MODERADA');
+    expect(req.request.body.distanciaKm).toBeUndefined();
+    req.flush({ id: 'e-3' } as EntrenamientoResponse, { status: 201, statusText: 'Created' });
   });
 
   it('con una fecha futura, Realizado está deshabilitado y no se pide el RPE', async () => {
@@ -305,14 +336,12 @@ describe('EntrenamientoFormComponent', () => {
     TestBed.tick();
     expect(panel().textContent).toContain('8 de 10');
 
-    const select = panel().querySelector<HTMLSelectElement>('select')!;
-    select.value = '0';
-    select.dispatchEvent(new Event('change'));
+    elegir('Carrera');
     panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
 
     const req = http.expectOne((r) => r.method === 'POST' && r.url === URL);
     expect(req.request.body).toMatchObject({
-      tipoActividadCodigo: 'RUNNING',
+      tipoActividadCodigo: 'CARRERA_9_7KMH',
       duracionMin: 60,
       intensidad: 'MEDIA',
       estado: 'REALIZADO',
@@ -321,7 +350,57 @@ describe('EntrenamientoFormComponent', () => {
     expect(req.request.body.fechaHora).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00[+-]\d{2}:\d{2}$/);
     const respuesta = { id: 'e-1' } as EntrenamientoResponse;
     req.flush(respuesta, { status: 201, statusText: 'Created' });
-    expect(guardado).toBe(respuesta);
+    expect(guardado).toMatchObject(respuesta);
+  });
+
+  it('atajos de duración, RPE en palabras y el deporte elegido con su MET', async () => {
+    await abrir();
+    boton('45 min').click();
+    TestBed.tick();
+    expect(boton('45 min').getAttribute('aria-pressed')).toBe('true');
+    expect(panel().querySelector<HTMLInputElement>('ns-quantity-input input')!.value).toContain('45');
+
+    boton('7').click();
+    TestBed.tick();
+    expect(panel().textContent).toContain('Duro · 7 de 10');
+
+    elegir('Carrera');
+    TestBed.tick();
+    expect(panel().querySelector('.ns-ef__deporte')!.textContent).toContain('9,8 MET');
+    expect(boton('Guardar entrenamiento')).toBeTruthy();
+  });
+
+  it('sin deporte no envía y avisa; con la tarjeta elegida envía su código', async () => {
+    await abrir();
+    panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    TestBed.tick();
+    expect(panel().textContent).toContain('Elige el deporte de la sesión.');
+    http.expectNone((r) => r.method === 'POST');
+
+    elegir('Pádel');
+    expect(panel().querySelector('.ns-ef__deporte')!.textContent).toContain('Pádel');
+    panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(req.request.body.tipoActividadCodigo).toBe('PADEL');
+    req.flush({ id: 'e-2' } as EntrenamientoResponse, { status: 201, statusText: 'Created' });
+  });
+
+  it('respeta el perfil: su deporte principal primero y preseleccionado, y su duración media', async () => {
+    await abrir();
+    http
+      .match((r) => r.url.endsWith('/perfil'))[0]
+      .flush({ deportePrincipal: 'PADEL', duracionMediaMin: 75 } as PerfilResponse);
+    TestBed.tick();
+    expect(tarjetas()[0].textContent).toContain('Pádel');
+    expect(tarjetas()[0].querySelector('.ns-ef__deporte-opcion-tuyo')).not.toBeNull();
+    expect(tarjetas()[0].querySelector<HTMLInputElement>('input')!.checked).toBe(true);
+    expect(panel().textContent).toContain('Tu deporte principal es Pádel');
+    expect(panel().querySelector<HTMLInputElement>('ns-quantity-input input')!.value).toContain('75');
+
+    panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(req.request.body).toMatchObject({ tipoActividadCodigo: 'PADEL', duracionMin: 75 });
+    req.flush({ id: 'e-4' } as EntrenamientoResponse, { status: 201, statusText: 'Created' });
   });
 
   it('un 422 PERFIL_REQUERIDO cierra el diálogo y lleva a /bienvenida', async () => {
@@ -329,9 +408,7 @@ describe('EntrenamientoFormComponent', () => {
     let cerrado = false;
     const ref = await abrir();
     ref.closed.subscribe(() => (cerrado = true));
-    const select = panel().querySelector<HTMLSelectElement>('select')!;
-    select.value = '0';
-    select.dispatchEvent(new Event('change'));
+    elegir('Carrera');
     panel().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     http
       .expectOne((r) => r.method === 'POST' && r.url === URL)

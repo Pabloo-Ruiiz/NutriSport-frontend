@@ -1,65 +1,83 @@
-// Mi perfil (DESIGN.md §7.5). Solo tokens --ns-*.
+// Mi perfil (DESIGN.md «Mi perfil»): cabecera de marca con cuatro datos clave, pestañas iguales en
+// una barra, panel de la pestaña con su barra de guardado fija y tarjeta de objetivos lateral
+// (fija al hacer scroll en escritorio; debajo en < 1024 px). Los controles compartidos de los pasos
+// (segmentado, cantidades) se ajustan a la marca solo aquí, con :host ::ng-deep.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  max-width: 1280px;
+  min-width: 0;
 }
+
+/* ---------- Carga y error ---------- */
 
 .ns-perfil__cargando {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-}
-
-.ns-perfil__cabecera {
-  display: flex;
-  align-items: center;
   gap: var(--ns-space-4);
-  margin-bottom: var(--ns-space-6);
 }
 
-.ns-perfil__avatar {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--ns-radius-full);
-  background: var(--ns-action-primary);
-  color: var(--ns-text-inverse);
-  font: 700 1.25rem/1 var(--ns-font-display);
-}
+.ns-perfil__cargando-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--ns-space-5);
 
-.ns-perfil__identidad {
-  min-width: 0;
-}
+  @include bp.down(lg) {
+    grid-template-columns: minmax(0, 1fr);
 
-.ns-perfil__nombre {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.ns-perfil__resumen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ns-space-1) var(--ns-space-3);
-  margin: var(--ns-space-1) 0 0;
-  color: var(--ns-text-secondary);
-
-  > span + span::before {
-    content: '·';
-    margin-right: var(--ns-space-3);
-    color: var(--ns-text-tertiary);
+    .ns-perfil__cargando-lateral {
+      display: none;
+    }
   }
 }
 
-// Formulario y tarjeta lateral; en < 1024 px la tarjeta va debajo.
+.ns-perfil__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-8) var(--ns-space-5);
+  border: 1px dashed var(--ns-error-border);
+  border-radius: var(--ns-radius-xl);
+  background: radial-gradient(60% 80% at 50% 0%, var(--ns-error-bg), transparent 70%), rgba(10, 36, 24, 0.5);
+  text-align: center;
+}
+
+.ns-perfil__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ns-error-border);
+  border-radius: 50%;
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+.ns-perfil__estado-titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 800 1.25rem/1.75rem var(--ns-font-display);
+}
+
+.ns-perfil__estado-texto {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ---------- Cuerpo: formulario + objetivos ---------- */
+
 .ns-perfil__cuerpo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   align-items: start;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
 
   @include bp.down(lg) {
     grid-template-columns: minmax(0, 1fr);
@@ -75,39 +93,334 @@
 
 .ns-perfil__lateral {
   position: sticky;
-  top: calc(var(--ns-topbar-height) + var(--ns-space-6));
+  top: calc(var(--ns-topbar-height) + var(--ns-space-5));
 
   @include bp.down(lg) {
     position: static;
   }
 }
 
+/* ---------- Pestañas: cuatro iguales (2 × 2 en móvil, sin scroll horizontal) ---------- */
+
+.ns-perfil__pestanas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: rgba(9, 34, 23, 0.6);
+
+  @include bp.down(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ns-perfil__pestana {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ns-radius-lg);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover:not(.ns-perfil__pestana--activa) {
+    background: var(--ns-brand-bg);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include bp.down(md) {
+    height: 52px;
+    padding: 0 var(--ns-space-2);
+    font-size: 0.8125rem;
+  }
+}
+
+.ns-perfil__pestana-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-perfil__pestana-texto {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// Activa: verde relleno (con el peso y el fondo, no solo el color).
+.ns-perfil__pestana--activa {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+  box-shadow: 0 8px 20px -12px var(--ns-brand);
+
+  .ns-perfil__pestana-icono {
+    background: rgba(5, 13, 10, 0.18);
+    color: var(--ns-brand-surface);
+  }
+}
+
+// Cambios sin guardar: punto ámbar en la esquina.
+.ns-perfil__pestana-punto {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: none;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ns-carbon-raised);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-warning);
+  box-sizing: content-box;
+}
+
+.ns-perfil__pestana--sucia .ns-perfil__pestana-punto {
+  display: block;
+}
+
+/* ---------- Panel de la pestaña ---------- */
+
 .ns-perfil__panel {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
-  padding: var(--ns-space-6);
-  border: 1px solid var(--ns-border);
-  border-top: 0;
-  border-radius: 0 0 var(--ns-radius-lg) var(--ns-radius-lg);
-  background: var(--ns-surface);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
 
   &[hidden] {
     display: none;
   }
+}
+
+// Mientras guarda, el contenido se atenúa y no responde.
+.ns-perfil__panel--guardando .ns-perfil__panel-cuerpo {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-perfil__panel-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-5) var(--ns-space-6);
+  border-bottom: 1px solid var(--ns-border-tinted);
 
   @include bp.down(md) {
     padding: var(--ns-space-4);
   }
 }
 
-.ns-perfil__acciones {
-  display: flex;
-  justify-content: flex-end;
+.ns-perfil__panel-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-perfil__panel-titulo {
+  margin: 0;
+  color: var(--ns-text);
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-perfil__panel-texto {
+  margin: 2px 0 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-perfil__panel-cuerpo {
+  padding: var(--ns-space-6);
 
   @include bp.down(md) {
-    > button {
-      width: 100%;
+    padding: var(--ns-space-4);
+  }
+}
+
+/* ---------- Barra de guardado (fija abajo; en móvil, sobre la barra inferior) ---------- */
+
+.ns-perfil__barra {
+  position: sticky;
+  z-index: 2;
+  bottom: var(--ns-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  margin: 0 var(--ns-space-3) var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-3) var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(7, 18, 13, 0.92);
+  backdrop-filter: var(--ns-blur);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  @include bp.down(md) {
+    bottom: calc(64px + env(safe-area-inset-bottom) + var(--ns-space-2));
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ns-space-2);
+    margin: 0 var(--ns-space-2) var(--ns-space-2);
+    padding: var(--ns-space-3);
+  }
+}
+
+.ns-perfil__barra--sucia {
+  border-color: var(--ns-warning-border);
+}
+
+.ns-perfil__barra-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+
+  @include bp.down(md) {
+    justify-content: center;
+  }
+}
+
+.ns-perfil__barra-indicador {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-warning);
+  box-shadow: 0 0 0 3px var(--ns-warning-bg);
+}
+
+.ns-perfil__barra-indicador--guardando {
+  background: var(--ns-brand);
+  box-shadow: 0 0 0 3px var(--ns-brand-bg);
+  animation: ns-perfil-latido 1.2s infinite ease-in-out;
+}
+
+@keyframes ns-perfil-latido {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.ns-perfil__barra-acciones {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--ns-space-2);
+
+  @include bp.down(md) {
+    > * {
+      flex: 1;
     }
+  }
+}
+
+.ns-perfil__guardar {
+  min-width: 180px;
+
+  @include bp.down(md) {
+    min-width: 0;
+  }
+}
+
+/* ---------- Controles compartidos de los pasos, solo en esta pantalla ---------- */
+
+:host ::ng-deep {
+  // Segmentado (sexo, días, comidas): píldora verdosa con la opción elegida en verde relleno.
+  .ns-perfil__panel .ns-segmented__grupo {
+    padding: 4px;
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-full);
+    background: rgba(9, 34, 23, 0.6);
+  }
+
+  .ns-perfil__panel .ns-segmented__opcion {
+    height: 38px;
+    border-radius: var(--ns-radius-full);
+    font-weight: 600;
+
+    @include bp.down(md) {
+      height: 44px;
+    }
+  }
+
+  .ns-perfil__panel .ns-segmented__grupo .ns-segmented__opcion.ns-segmented__opcion--activa {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand);
+    color: var(--ns-brand-surface);
+    box-shadow: 0 6px 16px -8px var(--ns-brand);
+  }
+
+  .ns-perfil__panel .ns-segmented__opcion:hover:not(:disabled):not(.ns-segmented__opcion--activa) {
+    background: var(--ns-brand-bg);
+    color: var(--ns-text);
+  }
+
+  // Campos (fecha, cantidades): superficie verdosa y foco verde.
+  .ns-perfil__panel .ns-input {
+    border-color: var(--ns-border-tinted);
+    background: rgba(9, 34, 23, 0.6);
+
+    &:hover:not(:disabled) {
+      border-color: var(--ns-brand-border);
+    }
+
+    &:focus {
+      border-color: var(--ns-brand);
+      box-shadow: 0 0 0 3px var(--ns-brand-bg);
+    }
+  }
+
+  // Chips de alergias e intolerancias marcados, en verde.
+  .ns-perfil__panel .ns-chip-group__lista .ns-chip.ns-chip--marcado {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+    font-weight: 600;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-perfil__barra-indicador--guardando {
+    animation: none;
+  }
+
+  .ns-perfil__panel--guardando .ns-perfil__panel-cuerpo {
+    transition: none;
   }
 }

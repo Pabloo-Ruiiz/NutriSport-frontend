@@ -11,7 +11,7 @@ import { ICONOS_APP } from '@shared/design/iconos';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
-import { etiquetaRango, rangoSugerido } from './compra';
+import { etiquetaRango, iconoSeccion, rangoSugerido } from './compra';
 import { type GenerarListaData, GenerarListaDialogComponent } from './generar-lista-dialog.component';
 import { ListasCompraComponent } from './listas-compra.component';
 
@@ -54,6 +54,14 @@ describe('compra · funciones', () => {
     expect(etiquetaRango('2026-11-24', '2026-11-24')).toBe('24 nov 2026');
     expect(etiquetaRango('2026-11-24', null)).toBe('24 nov 2026');
     expect(etiquetaRango(null, null)).toBeNull();
+  });
+
+  it('iconoSeccion elige el icono por palabras clave, sin tildes, y el carro si no encaja', () => {
+    expect(iconoSeccion('Frutas y verduras')).toBe('carrot');
+    expect(iconoSeccion('Lácteos y alternativas')).toBe('milk');
+    expect(iconoSeccion('Pescados y mariscos')).toBe('fish');
+    expect(iconoSeccion('Congelados')).toBe('snowflake');
+    expect(iconoSeccion('Otros')).toBe('shopping-cart');
   });
 
   it('rangoSugerido empieza hoy si cae dentro del menú', () => {
@@ -115,7 +123,7 @@ describe('ListasCompraComponent', () => {
   it('pinta una tarjeta por lista con rango, progreso y el badge Completada', async () => {
     const raiz = await crear();
     expect(servicio.listar).toHaveBeenCalledWith(0, 12);
-    const tarjetas = raiz.querySelectorAll('ns-card');
+    const tarjetas = raiz.querySelectorAll('.ns-lc__tarjeta');
     expect(tarjetas.length).toBe(2);
     expect(tarjetas[0].textContent).toContain('Lista a');
     expect(tarjetas[0].textContent).toContain('23–29 nov 2026');
@@ -126,11 +134,26 @@ describe('ListasCompraComponent', () => {
     expect(tarjetas[0].querySelector('a')?.getAttribute('href')).toBe('/compra/a');
   });
 
+  it('agrupa en «En curso» y «Completadas»; las listas con todo comprado cuentan como completadas', async () => {
+    servicio.listar.mockReturnValue(
+      of(pagina([resumen('a'), resumen('b', { estado: 'COMPLETADA' }), resumen('c', { comprados: 34 })])),
+    );
+    const raiz = await crear();
+    const grupos = Array.from(raiz.querySelectorAll('.ns-lc__grupo-titulo')).map((g) =>
+      g.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(grupos).toEqual(['En curso 1', 'Completadas 2']);
+    expect(raiz.querySelector('.ns-lc__cifras')?.textContent?.replace(/\s+/g, ' ')).toContain('Por comprar22');
+  });
+
   it('sin listas muestra el estado vacío con enlace al planificador', async () => {
     servicio.listar.mockReturnValue(of(pagina([])));
     const raiz = await crear();
-    expect(raiz.querySelector('ns-empty-state')).not.toBeNull();
-    expect(raiz.querySelector('a[href="/planificador"]')).not.toBeNull();
+    const vacio = raiz.querySelector('.ns-lc__vacio')!;
+    expect(vacio.textContent).toContain('Aún no tienes listas de la compra');
+    expect(vacio.querySelector('a[href="/planificador"]')?.textContent).toContain('Ir al planificador');
+    // El título de la página no se repite.
+    expect(raiz.textContent).not.toContain('Lista de la compra');
   });
 
   it('si falla la carga muestra el error con Reintentar', async () => {
@@ -167,7 +190,7 @@ describe('ListasCompraComponent', () => {
     const componente = fixture.componentInstance as unknown as { renombrar(l: ListaCompraResumenResponse): void };
     componente.renombrar(resumen('a'));
     fixture.detectChanges();
-    expect(raiz.querySelector('ns-card')?.textContent).toContain('Renombrada');
+    expect(raiz.querySelector('.ns-lc__tarjeta')?.textContent).toContain('Renombrada');
   });
 
   it('abrir navega al detalle', async () => {

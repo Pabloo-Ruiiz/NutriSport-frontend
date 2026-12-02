@@ -1,0 +1,231 @@
+// Mis alimentos: rejilla de tarjetas nutricionales (y sus esqueletos). Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+.ns-mis__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+
+  @include bp.down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @include bp.up(md) {
+    gap: var(--ns-space-4);
+  }
+}
+
+// Nueva búsqueda en curso: los resultados anteriores se atenúan.
+.ns-mis__lista--actualizando {
+  opacity: 0.55;
+}
+
+.ns-mis__fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  min-width: 0;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  animation: ns-mis-entrada var(--ns-duration-base) var(--ns-ease-out);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out),
+    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--ns-brand-border);
+    box-shadow: 0 8px 24px rgba(3, 8, 6, 0.35);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  @include m.reduced-motion {
+    animation: none;
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+@keyframes ns-mis-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.ns-mis__fila-cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+}
+
+.ns-mis__inicial {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 1.125rem/1 var(--ns-font-display);
+  text-transform: uppercase;
+}
+
+.ns-mis__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-mis__nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 700 1rem/1.375rem var(--ns-font-display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ns-mis__marca {
+  @include m.truncate;
+
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-mis__kcal {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--ns-brand);
+  font: 800 1.25rem/1.5rem var(--ns-font-display);
+}
+
+.ns-mis__por {
+  color: var(--ns-text-tertiary);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+}
+
+/* ---------- Macros por 100 g ---------- */
+
+.ns-mis__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+}
+
+.ns-mis__macro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+  box-shadow: inset 3px 0 0 var(--ns-macro-color);
+
+  dt {
+    color: var(--ns-text-secondary);
+    font: 600 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ns-macro-texto);
+    font: 800 0.9375rem/1.25rem var(--ns-font-display);
+  }
+}
+
+.ns-mis__macro--p {
+  --ns-macro-color: var(--ns-data-protein);
+  --ns-macro-texto: var(--ns-data-protein-text);
+}
+
+.ns-mis__macro--hc {
+  --ns-macro-color: var(--ns-data-carbs);
+  --ns-macro-texto: var(--ns-data-carbs-text);
+}
+
+.ns-mis__macro--g {
+  --ns-macro-color: var(--ns-data-fat);
+  --ns-macro-texto: var(--ns-data-fat-text);
+}
+
+/* ---------- Acciones ---------- */
+
+.ns-mis__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  margin-top: auto;
+  padding-top: var(--ns-space-3);
+  border-top: 1px solid var(--ns-border);
+
+  > * {
+    min-height: 40px;
+
+    @include bp.down(md) {
+      min-height: 44px;
+    }
+  }
+}
+
+.ns-mis__ver.ns-mis__ver {
+  margin-right: auto;
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  &:hover:not(:disabled) {
+    border-color: var(--ns-brand);
+    background: var(--ns-action-primary);
+    color: var(--ns-text-inverse);
+  }
+}
+
+.ns-mis__eliminar:hover:not(:disabled) {
+  color: var(--ns-error);
+}
+
+/* ---------- Esqueletos ---------- */
+
+.ns-mis__fila--esqueleto {
+  gap: var(--ns-space-2);
+  animation: none;
+
+  &:hover {
+    border-color: var(--ns-border);
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.ns-mis__esqueleto-macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+  margin-block: var(--ns-space-1);
+}

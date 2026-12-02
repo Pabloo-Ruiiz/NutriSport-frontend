@@ -1,61 +1,166 @@
-<h2 class="ns-text-h2">Escanear código</h2>
-<div class="escaner">
-  @if (estado() === 'listo' && !manual()) {
-    <ns-barcode-scanner (detectado)="buscar($event)" (error)="errorCamara($event)" />
-  }
-  <button nsButton type="button" variant="secondary" (click)="manual.set(true)">Introducir código</button>
-  @if (avisoCamara()) {
-    <ns-alert type="info">{{ avisoCamara() }}</ns-alert>
-  }
-  @if (manual()) {
-    <app-codigo-manual [buscando]="estado() === 'buscando'" (detectado)="buscar($event)" />
-  }
-  <section
-    aria-live="polite"
-    aria-atomic="false"
-    [attr.aria-busy]="estado() === 'buscando'"
-    aria-label="Resultado del escaneo"
-  >
-    @switch (estado()) {
-      @case ('buscando') {
-        <p role="status">Buscando producto…</p>
-      }
-      @case ('encontrado') {
-        @if (producto(); as p) {
-          <app-ficha-producto [producto]="p" [compacta]="true" />
+<!-- Cabecera de marca (el título de la pantalla ya está en la cabecera de la aplicación). -->
+<header class="esc__hero">
+  <img class="esc__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <p class="esc__overline">
+    <svg lucideIcon="scan-barcode" [size]="14" aria-hidden="true"></svg>
+    Productos envasados
+  </p>
+  <h2 class="esc__titulo">Añade un producto con su código de barras</h2>
+  <p class="esc__sub">
+    Apunta la cámara al código del envase: encontramos el producto y sus valores nutricionales al momento.
+  </p>
+</header>
+
+<div class="esc">
+  <section class="esc__panel esc__principal" aria-label="Escáner">
+    @if (estado() === 'listo' && !manual()) {
+      <ns-barcode-scanner (detectado)="buscar($event)" (error)="errorCamara($event)" />
+      <div class="esc__alternativa">
+        <span class="esc__alternativa-texto">¿No se lee bien el código?</span>
+        <button nsButton type="button" variant="secondary" icon="pencil" (click)="manual.set(true)">
+          Introducir código
+        </button>
+      </div>
+    }
+
+    @if (avisoCamara()) {
+      <div class="esc__aviso" role="alert">
+        <span class="esc__aviso-icono" aria-hidden="true"><svg lucideIcon="camera-off" [size]="20"></svg></span>
+        <p>{{ avisoCamara() }}</p>
+      </div>
+    }
+
+    @if (manual() && estado() !== 'encontrado') {
+      <div class="esc__manual">
+        <div class="esc__manual-cabecera">
+          <h3 class="esc__subtitulo">Introduce el código</h3>
+          @if (!avisoCamara() && estado() === 'listo') {
+            <button nsButton type="button" variant="ghost" size="sm" icon="camera" (click)="escanearOtro()">
+              Usar la cámara
+            </button>
+          }
+        </div>
+        <app-codigo-manual [buscando]="estado() === 'buscando'" (detectado)="buscar($event)" />
+      </div>
+    }
+
+    <section
+      class="esc__resultado"
+      aria-live="polite"
+      aria-atomic="false"
+      [attr.aria-busy]="estado() === 'buscando'"
+      aria-label="Resultado del escaneo"
+    >
+      @switch (estado()) {
+        @case ('buscando') {
+          <div class="esc__estado">
+            <span class="esc__estado-icono esc__estado-icono--girando" aria-hidden="true">
+              <svg lucideIcon="scan-barcode" [size]="24"></svg>
+            </span>
+            <p class="esc__estado-titulo" role="status">Buscando producto…</p>
+            <p class="esc__codigo ns-tnum">{{ codigo() }}</p>
+            <p class="esc__estado-texto">Lo buscamos en tu catálogo y en Open Food Facts.</p>
+          </div>
+        }
+        @case ('encontrado') {
+          @if (producto(); as p) {
+            <div class="esc__encontrado">
+              <p class="esc__encontrado-cabecera">
+                <svg lucideIcon="circle-check" [size]="18" aria-hidden="true"></svg>
+                Producto encontrado
+                <span class="esc__codigo esc__codigo--pequeno ns-tnum">{{ codigo() }}</span>
+              </p>
+              <app-ficha-producto [producto]="p" [compacta]="true" />
+            </div>
+          }
+        }
+        @case ('no-encontrado') {
+          <div class="esc__estado esc__estado--neutro">
+            <span class="esc__estado-icono" aria-hidden="true"><svg lucideIcon="search" [size]="24"></svg></span>
+            <h2 class="esc__estado-titulo">No encontramos este producto</h2>
+            <p class="esc__codigo ns-tnum">{{ codigo() }}</p>
+            <p class="esc__estado-texto">
+              No está en tu catálogo ni en Open Food Facts. Puedes buscarlo por nombre o crear un alimento con los datos
+              de la etiqueta.
+            </p>
+          </div>
+        }
+        @case ('proveedor') {
+          <div class="esc__estado esc__estado--aviso">
+            <span class="esc__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="24"></svg></span>
+            <h2 class="esc__estado-titulo">Productos comerciales no disponibles</h2>
+            <p class="esc__estado-texto">{{ mensaje() }}</p>
+          </div>
+        }
+        @case ('error') {
+          <div class="esc__estado esc__estado--error" role="alert">
+            <span class="esc__estado-icono" aria-hidden="true"
+              ><svg lucideIcon="triangle-exclamation-point" [size]="24"></svg
+            ></span>
+            <h2 class="esc__estado-titulo">No hemos podido buscar el producto</h2>
+            <p class="esc__estado-texto">{{ mensaje() }}</p>
+          </div>
         }
       }
-      @case ('no-encontrado') {
-        <h2>No encontramos este producto</h2>
-        <p>
-          No está en tu catálogo ni en Open Food Facts. Puedes buscarlo por nombre o crear un alimento con los datos de
-          la etiqueta.
-        </p>
-      }
-      @case ('proveedor') {
-        <ns-alert type="info" titulo="Productos comerciales no disponibles">{{ mensaje() }}</ns-alert>
-      }
-      @case ('error') {
-        <ns-alert type="error">{{ mensaje() }}</ns-alert>
-      }
+    </section>
+
+    @if (estado() !== 'listo' && estado() !== 'buscando') {
+      <div class="esc__acciones">
+        @if (estado() === 'no-encontrado') {
+          <button nsButton type="button" icon="plus" (click)="creando.set(true)">Crear alimento</button>
+        }
+        @if (estado() === 'proveedor' || estado() === 'error') {
+          <button nsButton type="button" icon="refresh-cw" (click)="reintentar()">Volver a intentar</button>
+        }
+        <button nsButton type="button" variant="secondary" icon="scan-barcode" (click)="escanearOtro()">
+          Escanear otro
+        </button>
+        <a nsButton variant="secondary" icon="search" routerLink="/productos" [queryParams]="contexto"
+          >Buscar por nombre</a
+        >
+      </div>
+    }
+
+    @if (creado()) {
+      <ns-alert type="success">Alimento propio creado.</ns-alert>
+    }
+    @if (creando()) {
+      <div class="esc__crear">
+        <h3 class="esc__subtitulo">Nuevo alimento</h3>
+        <app-alimento-form #formulario (guardado)="creando.set(false); creado.set(true)" />
+        <button nsButton type="submit" [attr.form]="formulario.idFormulario" [loading]="formulario.enviando()">
+          Guardar alimento
+        </button>
+      </div>
     }
   </section>
-  @if (estado() !== 'listo' && estado() !== 'buscando') {
-    <div class="acciones">
-      <button nsButton type="button" variant="secondary" (click)="escanearOtro()">Escanear otro</button>
-      <a nsButton variant="secondary" routerLink="/productos" [queryParams]="contexto">Buscar por nombre</a>
-      @if (estado() === 'no-encontrado') {
-        <button nsButton type="button" (click)="creando.set(true)">Crear alimento</button>
-      }
+
+  <!-- Ayuda: cómo escanear y qué pasa después. -->
+  <aside class="esc__panel esc__ayuda" aria-labelledby="esc-ayuda-titulo">
+    <h2 class="esc__subtitulo" id="esc-ayuda-titulo">Cómo escanear bien</h2>
+    <ol class="esc__consejos" role="list">
+      <li>
+        <span class="esc__consejo-icono" aria-hidden="true"><svg lucideIcon="scan-barcode" [size]="18"></svg></span>
+        <span><strong>Centra el código en el marco</strong> Las barras en horizontal, de lado a lado del marco.</span>
+      </li>
+      <li>
+        <span class="esc__consejo-icono" aria-hidden="true"><svg lucideIcon="sun" [size]="18"></svg></span>
+        <span><strong>Con buena luz</strong> Evita sombras y reflejos sobre el envase.</span>
+      </li>
+      <li>
+        <span class="esc__consejo-icono" aria-hidden="true"><svg lucideIcon="focus" [size]="18"></svg></span>
+        <span><strong>Quieto, a 10–15 cm</strong> Se lee solo, sin pulsar nada.</span>
+      </li>
+    </ol>
+    <div class="esc__formatos">
+      <span class="esc__formatos-titulo">Códigos admitidos</span>
+      <span class="esc__formatos-lista">
+        <span>EAN-13</span><span>EAN-8</span><span>UPC-A</span><span>UPC-E</span>
+      </span>
     </div>
-  }
-  @if (creado()) {
-    <ns-alert type="success">Alimento propio creado.</ns-alert>
-  }
-  @if (creando()) {
-    <app-alimento-form #formulario (guardado)="creando.set(false); creado.set(true)" />
-    <button nsButton type="submit" [attr.form]="formulario.idFormulario" [loading]="formulario.enviando()">
-      Guardar alimento
-    </button>
-  }
+    <p class="esc__nota">
+      <svg lucideIcon="database" [size]="14" aria-hidden="true"></svg>
+      Datos de tu catálogo y de Open Food Facts. Revisa los valores antes de añadirlo a una comida.
+    </p>
+  </aside>
 </div>

@@ -1,3 +1,4 @@
+import { FILTROS_PANEL_VACIOS, contarFiltrosPanel } from './filtros-recetas-sheet.component';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -119,6 +120,13 @@ async function abrirPagina(ruta: string, respuesta: BusquedaRecetasResponse | nu
   return req;
 }
 
+describe('contarFiltrosPanel', () => {
+  it('cuenta la categoría y cada filtro que no tiene su valor por defecto', () => {
+    expect(contarFiltrosPanel(FILTROS_PANEL_VACIOS)).toBe(0);
+    expect(contarFiltrosPanel({ ...FILTROS_PANEL_VACIOS, categoria: 'c1', origen: 'propia', minProteina: 30 })).toBe(3);
+  });
+});
+
 describe('lectura de la URL de recetas', () => {
   it('ignora valores no válidos', () => {
     expect([leerTexto('  pollo '), leerTexto('   '), leerTexto('x'.repeat(80))?.length]).toEqual(['pollo', null, 60]);
@@ -157,6 +165,21 @@ describe('RecetasComponent', () => {
     await esperar();
   });
 
+  it('el botón «Filtros» cuenta los filtros activos y cada chip quita el suyo', async () => {
+    await harness.navigateByUrl('/recetas?categoria=c1&franja=CENA&maxKcal=700');
+    http.expectOne(`${URL_RECETAS}/categorias`).flush(CATEGORIAS);
+    buscarReq().flush(busqueda([]));
+    await esperar();
+    expect(raiz().querySelector('.ns-rec__filtros .contador')?.textContent?.trim()).toBe('3');
+    const chips = [...raiz().querySelectorAll<HTMLButtonElement>('.ns-rec__activo')];
+    expect(chips.map((c) => c.textContent?.trim())).toEqual(['Pollo', 'Cena', '≤ 700 kcal']);
+    chips[1].click();
+    await esperar();
+    expect(url()).toBe('/recetas?categoria=c1&maxKcal=700');
+    buscarReq().flush(busqueda([]));
+    await esperar();
+  });
+
   it('muestra el catálogo, el bloque de TheMealDB, el aviso si no está disponible y la atribución', async () => {
     await abrirPagina('/recetas', busqueda([receta('a1')], [externa('52795')], false));
     expect(tarjetas()).toHaveLength(2);
@@ -178,12 +201,21 @@ describe('RecetasComponent', () => {
     await esperar();
   });
 
-  it('la categoría elegida pasa a la URL y vuelve a la primera página', async () => {
+  it('la categoría elegida en el panel pasa a la URL y vuelve a la primera página', async () => {
     await abrirPagina('/recetas?page=2');
-    const chip = [...raiz().querySelectorAll<HTMLButtonElement>('.ns-chip')].find(
-      (b) => b.textContent?.trim() === 'Pollo',
-    )!;
-    chip.click();
+    // La categoría se elige en el panel «Filtros»: al aplicarlo, una sola navegación con todo.
+    const componente = harness.routeDebugElement!.componentInstance as {
+      aplicarPanel(f: Record<string, unknown>): void;
+    };
+    componente.aplicarPanel({
+      categoria: 'c1',
+      ingrediente: null,
+      area: null,
+      origen: 'todas',
+      franja: null,
+      maxKcal: null,
+      minProteina: null,
+    });
     await esperar();
     expect(url()).toBe('/recetas?categoria=c1');
     const req = buscarReq();

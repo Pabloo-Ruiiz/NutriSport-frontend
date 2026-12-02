@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -9,11 +9,9 @@ import type { ListaCompraResponse, ListaCompraResumenResponse, Pagina } from '@c
 import { ListasCompraService } from '@core/services/listas-compra.service';
 import { aApiError } from '@core/util/api-error';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
-import { NS_CARD } from '@shared/ui/card/card.component';
 import { NsProgressBarComponent } from '@shared/ui/data/progress-bar.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
-import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsPaginatorComponent } from '@shared/ui/nav/paginator.component';
@@ -34,7 +32,6 @@ type Estado = 'cargando' | 'listo' | 'error';
 @Component({
   selector: 'app-listas-compra',
   imports: [
-    ...NS_CARD,
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
@@ -42,7 +39,6 @@ type Estado = 'cargando' | 'listo' | 'error';
     NsAlertComponent,
     NsBadgeComponent,
     NsButtonComponent,
-    NsEmptyStateComponent,
     NsPaginatorComponent,
     NsProgressBarComponent,
     NsSkeletonComponent,
@@ -68,7 +64,31 @@ export class ListasCompraComponent {
   protected readonly ocupada = signal<string | null>(null);
 
   protected readonly rango = etiquetaRango;
-  protected readonly esqueletos = [1, 2, 3];
+
+  /** En curso primero y completadas (o con todo comprado) después, cada grupo en el orden del servidor. */
+  protected readonly grupos = computed(() => {
+    const listas = this.pagina()?.content ?? [];
+    const hecha = (l: ListaCompraResumenResponse) =>
+      l.estado === 'COMPLETADA' || (l.total > 0 && l.comprados >= l.total);
+    return [
+      { clave: 'curso', titulo: 'En curso', icono: 'shopping-cart', listas: listas.filter((l) => !hecha(l)) },
+      { clave: 'hechas', titulo: 'Completadas', icono: 'circle-check', listas: listas.filter(hecha) },
+    ].filter((g) => g.listas.length > 0);
+  });
+
+  /** Cifras de la cabecera. Con varias páginas solo se sabe el total de listas. */
+  protected readonly resumen = computed(() => {
+    const p = this.pagina();
+    if (!p || p.totalElements === 0) return null;
+    const unaPagina = p.totalPages <= 1;
+    const enCurso = p.content.filter((l) => l.estado !== 'COMPLETADA' && !(l.total > 0 && l.comprados >= l.total));
+    return {
+      listas: p.totalElements,
+      enCurso: unaPagina ? enCurso.length : null,
+      pendientes: unaPagina ? enCurso.reduce((t, l) => t + (l.total - l.comprados), 0) : null,
+    };
+  });
+  protected readonly esqueletos = [1, 2, 3, 4, 5, 6];
 
   private peticion: Subscription | null = null;
 
@@ -100,6 +120,10 @@ export class ListasCompraComponent {
           this.estado.set('error');
         },
       });
+  }
+
+  protected porcentaje(lista: ListaCompraResumenResponse): number {
+    return lista.total > 0 ? Math.round((lista.comprados / lista.total) * 100) : 0;
   }
 
   protected irAPagina(page: number): void {

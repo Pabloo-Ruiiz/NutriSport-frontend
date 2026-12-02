@@ -1,37 +1,99 @@
-// Detalle de la lista de la compra (DESIGN.md §7.12): mobile-first, filas de 56 px. Solo tokens --ns-*.
+// Detalle de una lista de la compra (DESIGN.md «Lista de la compra»), pensado para usarse en el
+// supermercado: filas de 56 px, barra de acciones fija y botón «Añadir» flotante. Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-4);
-  max-width: 760px;
-}
+  padding-bottom: var(--ns-space-8);
 
-.volver {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--ns-space-1);
-  min-height: 44px;
-  color: var(--ns-text-secondary);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--ns-text);
+  @include bp.down(md) {
+    padding-bottom: 96px; // hueco para el botón flotante
   }
 }
 
-.cargando {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-4);
+.ns-lcd__volver {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 var(--ns-space-3) 0 var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    color: var(--ns-brand);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
 }
 
-.cabecera {
+/* ---------- Cabecera ---------- */
+
+.ns-lcd__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    padding: var(--ns-space-6);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.ns-lcd__hero--hecha {
+  border-color: var(--ns-brand);
+}
+
+.ns-lcd__marca-agua {
+  position: absolute;
+  z-index: -1;
+  right: -40px;
+  bottom: -70px;
+  width: 260px;
+  opacity: 0.07;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-lcd__hero-principal {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-3);
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-lcd__overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-1);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .cabecera__titulo {
@@ -39,80 +101,241 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ns-space-2);
+  min-width: 0;
 }
 
 .nombre {
+  min-width: 0;
   margin: 0;
+  font: 800 1.5rem/2rem var(--ns-font-display);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-.nombre-form {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: var(--ns-space-2);
-
-  input {
-    flex: 1;
-    min-width: 200px;
-  }
-}
-
-.origen {
-  display: flex;
-  align-items: center;
-  gap: var(--ns-space-1);
-  margin: 0;
-
-  a {
-    color: var(--ns-text-link);
-  }
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ns-space-2);
-}
-
-.ocultar {
-  min-height: 44px;
 
   @include bp.up(md) {
-    margin-inline-start: auto;
+    font-size: 1.75rem;
+    line-height: 2.25rem;
   }
 }
 
 .icono {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--ns-radius-md);
-  background: transparent;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, 0.6);
   color: var(--ns-text-secondary);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--ns-surface-muted);
-    color: var(--ns-text);
+    border-color: var(--ns-brand);
+    color: var(--ns-brand);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--ns-focus-ring);
-    outline-offset: 2px;
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }
 
-.secciones {
+.nombre-form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+
+  input {
+    flex: 1 1 220px;
+  }
+}
+
+.origen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  a {
+    color: var(--ns-text-link);
+    font-weight: 600;
+  }
+}
+
+.ns-lcd__separador {
+  color: var(--ns-text-tertiary);
+}
+
+.ns-lcd__progreso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: rgba(5, 13, 10, 0.5);
+}
+
+.ns-lcd__progreso-cifras {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ns-space-2);
+}
+
+.ns-lcd__pct {
+  font: 800 2rem/1 var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  small {
+    margin-left: 2px;
+    color: var(--ns-brand);
+    font-size: 1rem;
+  }
+}
+
+.ns-lcd__restan {
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1.125rem var(--ns-font-body);
+  text-align: right;
+}
+
+/* ---------- Compra completada ---------- */
+
+.ns-lcd__hecho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-brand);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(135deg, rgba(50, 213, 131, 0.18), rgba(50, 213, 131, 0.05)), var(--ns-carbon-raised);
+  animation: ns-lcd-aparecer var(--ns-duration-slow) var(--ns-ease-out);
+
+  p {
+    margin: 0;
+  }
+}
+
+.ns-lcd__hecho-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ns-brand);
+  color: var(--ns-brand-surface);
+}
+
+.ns-lcd__hecho-textos {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.ns-lcd__hecho-titulo {
+  color: var(--ns-brand);
+  font: 800 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-lcd__hecho-texto {
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ---------- Barra de acciones (fija al hacer scroll) ---------- */
+
+.ns-lcd__barra {
+  position: sticky;
+  top: calc(var(--ns-topbar-height) + var(--ns-space-2));
+  z-index: var(--ns-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: rgba(8, 18, 13, 0.88);
+  backdrop-filter: var(--ns-blur);
+
+  @include bp.down(md) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > [nsButton] {
+      min-height: 44px;
+    }
+  }
+}
+
+.ocultar {
+  margin-left: auto;
+  padding: 0 var(--ns-space-2);
+
+  @include bp.down(md) {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+}
+
+/* ---------- Secciones ---------- */
+
+// Dos columnas equilibradas en ordenador (sin cortar una sección entre columnas).
+.ns-lcd__secciones {
+  columns: 1;
+  column-gap: var(--ns-space-4);
+
+  @include bp.up(lg) {
+    columns: 2 380px;
+  }
+
+  > * {
+    break-inside: avoid;
+    margin-bottom: var(--ns-space-4);
+  }
+}
+
+/* ---------- Cargando ---------- */
+
+.ns-lcd__cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+.ns-lcd__esqueleto {
   display: flex;
   flex-direction: column;
   gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
 }
 
-// Botón "Añadir" flotante en móvil, por encima de la barra inferior (64 px + safe-area).
+.ns-lcd__esqueleto-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+}
+
+/* ---------- Añadir (móvil) ---------- */
+
 .fab {
   position: fixed;
   right: max(var(--ns-space-4), env(safe-area-inset-right));
@@ -121,12 +344,18 @@
   min-height: 56px;
   padding-inline: var(--ns-space-5);
   border-radius: var(--ns-radius-full);
-  box-shadow: var(--ns-shadow-lg);
+  border: 1px solid var(--ns-brand);
 }
 
-// Hueco para que el botón flotante no tape el último producto.
-@include bp.down(md) {
-  :host {
-    padding-bottom: calc(56px + var(--ns-space-4));
+@keyframes ns-lcd-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-lcd__hecho {
+    animation: none;
   }
 }

@@ -21,8 +21,21 @@ import { ICONOS_APP } from '@shared/design/iconos';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
-import { GenerarMenuDialogComponent, MENSAJE_SIN_RECETAS } from './dialogos/generar-menu-dialog.component';
-import { columnasSemana, comidasDeFranja, etiquetaSemana, fechaInicioSugerida, franjasVisibles } from './planificador';
+import {
+  GenerarMenuDialogComponent,
+  MENSAJE_SIN_RECETAS,
+  resumirConfiguracion,
+} from './dialogos/generar-menu-dialog.component';
+import {
+  analizarMenu,
+  columnasSemana,
+  comidasDeFranja,
+  etiquetaSemana,
+  fechaInicioSugerida,
+  franjasVisibles,
+  separarExplicacion,
+} from './planificador';
+import { gruposAccionesMenu } from './dialogos/acciones-menu-dialog.component';
 import { PlanificadorComponent } from './planificador.component';
 
 // ---- Datos
@@ -248,10 +261,16 @@ describe('PlanificadorComponent', () => {
 
     const slot = raiz.querySelector('app-meal-slot')!;
     expect(slot.querySelector('.ns-slot__nombre')?.textContent).toBe('Receta x');
-    expect(slot.querySelector('.ns-slot__cifras')?.textContent?.replace(/\s+/g, ' ')).toContain(
-      '500 kcal · P 30 g · 2 rac.',
+    const cifras = slot.querySelector('.ns-slot__cifras')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(cifras).toContain('500 kcal');
+    expect(cifras).toContain('P 30 g');
+    expect(cifras).toContain('2 rac.');
+    expect(textos(slot as HTMLElement, '.ns-slot__chip')).toEqual(['Consumida', 'Bloqueada']);
+    expect(slot.classList).toContain('ns-slot--consumida');
+    // El resto, pendientes.
+    expect(raiz.querySelectorAll('app-meal-slot')[1].querySelector('.ns-slot__chip')?.textContent).toContain(
+      'Pendiente',
     );
-    expect(textos(slot as HTMLElement, 'ns-badge')).toEqual(['Bloqueada', 'Consumida']);
     // Pre-entreno solo aparece porque hay una comida de ese tipo.
     expect(textos(raiz, 'app-week-planner th[scope="row"]')).toContain('Pre-entreno');
   });
@@ -281,7 +300,7 @@ describe('PlanificadorComponent', () => {
     servicio.listar.mockReturnValue(of(pagina([])));
     abrir.mockReturnValue({ closed: new Subject() });
     const raiz = await crear();
-    const vacio = raiz.querySelector('ns-empty-state')!;
+    const vacio = raiz.querySelector('.ns-plan__vacio')!;
     expect(vacio.textContent).toContain('No tienes menú para esta semana');
     (vacio.querySelector('button') as HTMLButtonElement).click();
     expect(abrir).toHaveBeenCalledWith(GenerarMenuDialogComponent, expect.objectContaining({ titulo: 'Generar menú' }));
@@ -292,15 +311,38 @@ describe('PlanificadorComponent', () => {
     const cerrado = new Subject<MenuResponse | undefined>();
     abrir.mockReturnValue({ closed: cerrado });
     const raiz = await crear();
-    (raiz.querySelector('ns-empty-state button') as HTMLButtonElement).click();
+    (raiz.querySelector('.ns-plan__vacio button') as HTMLButtonElement).click();
 
     const nuevo = menu({ id: 'nuevo', nombre: 'Nuevo' });
     servicio.listar.mockReturnValue(of(pagina([aResumen(nuevo)])));
     cerrado.next(nuevo);
     fixture.detectChanges();
-    expect(raiz.querySelector('ns-empty-state')).toBeNull();
+    expect(raiz.querySelector('.ns-plan__vacio')).toBeNull();
     expect(raiz.querySelector('#ns-plan-nombre')?.textContent).toBe('Nuevo');
     expect(toast.exito).toHaveBeenCalledWith('Menú generado', 'Nuevo');
+  });
+
+  it('al salir y volver, recupera la semana y el menú recién generado (aunque sea de la semana siguiente)', async () => {
+    servicio.listar.mockReturnValue(of(pagina([])));
+    const cerrado = new Subject<MenuResponse | undefined>();
+    abrir.mockReturnValue({ closed: cerrado });
+    let raiz = await crear();
+    (raiz.querySelector('.ns-plan__vacio button') as HTMLButtonElement).click();
+
+    const proximo = sumarDias(LUNES, 7);
+    const nuevo = menu({ id: 'nuevo', nombre: 'Siguiente', fechaInicio: proximo, fechaFin: sumarDias(proximo, 6) });
+    servicio.listar.mockReturnValue(of(pagina([aResumen(nuevo)])));
+    servicio.detalle.mockReturnValue(of(nuevo));
+    cerrado.next(nuevo);
+    fixture.detectChanges();
+    fixture.destroy();
+
+    // Vuelve a /planificador sin ?semana=.
+    servicio.detalle.mockClear();
+    raiz = await crear();
+    expect(servicio.listar).toHaveBeenLastCalledWith({ desde: sumarDias(proximo, -6), page: 0, size: 50 });
+    expect(servicio.detalle).toHaveBeenCalledWith('nuevo');
+    expect(raiz.querySelector('#ns-plan-nombre')?.textContent).toBe('Siguiente');
   });
 
   it('cambiar de semana vuelve a pedir los menús', async () => {
@@ -309,7 +351,7 @@ describe('PlanificadorComponent', () => {
     (raiz.querySelector('[aria-label="Semana siguiente"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(servicio.listar).toHaveBeenLastCalledWith({ desde: sumarDias(LUNES, 1), page: 0, size: 50 });
-    expect(raiz.querySelector('ns-empty-state')).not.toBeNull();
+    expect(raiz.querySelector('.ns-plan__vacio')).not.toBeNull();
     expect(raiz.textContent).toContain('Esta semana');
   });
 
@@ -339,7 +381,7 @@ describe('PlanificadorComponent', () => {
     fixture.detectChanges();
     expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ peligro: true, textoConfirmar: 'Eliminar menú' }));
     expect(servicio.eliminar).toHaveBeenCalledWith('m1');
-    expect(raiz.querySelector('ns-empty-state')).not.toBeNull();
+    expect(raiz.querySelector('.ns-plan__vacio')).not.toBeNull();
   });
 
   it('en móvil muestra la vista por día con la tira de fechas', async () => {
@@ -361,7 +403,7 @@ describe('PlanificadorComponent', () => {
     (alerta.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(raiz.querySelector('ns-alert')).toBeNull();
-    expect(raiz.querySelector('ns-empty-state')).not.toBeNull();
+    expect(raiz.querySelector('.ns-plan__vacio')).not.toBeNull();
   });
 });
 
@@ -435,5 +477,74 @@ describe('GenerarMenuDialogComponent', () => {
     await enviar();
     expect(cerrar).toHaveBeenCalledWith();
     expect(navegar).toHaveBeenCalledWith(['/bienvenida']);
+  });
+});
+
+describe('resumirConfiguracion', () => {
+  it('resume objetivo, energía, entreno, franjas, dieta y restricciones', () => {
+    const datos = resumirConfiguracion(
+      {
+        objetivo: 'GANAR_MUSCULO',
+        objetivoKcal: 2800,
+        objetivoProteinaG: 160,
+        objetivoCarbohidratosG: 350,
+        objetivoGrasaG: 80,
+        diasEntrenamientoSemana: 4,
+        deportePrincipal: 'Running',
+        tiposComida: ['DESAYUNO', 'COMIDA', 'CENA'],
+        comidasPorDia: 3,
+      } as never,
+      [
+        { tipo: 'ALERGIA', alergeno: 'GLUTEN', severidad: 'ESTRICTA' },
+        { tipo: 'DIETA', dieta: 'VEGETARIANA', severidad: 'ESTRICTA' },
+      ] as never,
+    );
+    const valores = Object.fromEntries(datos.map((d) => [d.etiqueta, d.valor]));
+    expect(valores['Energía diaria']).toBe('2.800 kcal · P 160 g · HC 350 g · G 80 g');
+    expect(valores['Entrenamiento']).toBe('4 días/semana · Running');
+    expect(valores['Comidas al día']).toBe('3: Desayuno, Comida y Cena');
+    expect(valores['Alergias e intolerancias']).toBe('Gluten');
+    expect(valores['Dieta']).not.toBe('Sin dieta específica');
+  });
+});
+
+describe('«Por qué este menú»', () => {
+  it('separarExplicacion quita el texto técnico, la fecha de los avisos y los repetidos', () => {
+    expect(separarExplicacion("[Respuesta simulada de la plantilla 'explicacion-menu' con {...}]")).toEqual({
+      texto: null,
+      avisos: [],
+    });
+    const viejo = separarExplicacion(
+      'Menú semanal.\n\nAvisos:\n- 30/11/2026: No hay recetas aptas para la comida\n- 01/12/2026: No hay recetas aptas para la comida',
+    );
+    expect(viejo).toEqual({ texto: 'Menú semanal.', avisos: ['No hay recetas aptas para la comida'] });
+  });
+
+  it('analizarMenu señala las franjas sin cubrir y los días fuera del ±10 % con su causa real', () => {
+    const m = menu();
+    // Sin comida en ninguna franja de COMIDA (fijas: desayuno, comida y cena) y el lunes al 80 %
+    m.dias[0] = { ...m.dias[0], porcentajeObjetivo: 80 };
+    const { bloques, desviaciones } = analizarMenu(m, ['DESAYUNO', 'COMIDA', 'CENA']);
+    const franjas = bloques.find((b) => b.clave === 'franjas')!;
+    expect(franjas.tono).toBe('aviso');
+    expect(franjas.texto).toContain('7 comidas se han quedado sin receta');
+    expect(desviaciones).toHaveLength(1);
+    expect(desviaciones[0].causa).toContain('Falta comida');
+    expect(bloques.find((b) => b.clave === 'entreno')!.titulo).toBe('1 día de entreno');
+  });
+
+  it('las acciones del menú van agrupadas y «Eliminar» es la única peligrosa', () => {
+    const grupos = gruposAccionesMenu(menu());
+    expect(grupos.map((g) => g.titulo)).toEqual(['Planificar', 'Organizar', 'Zona peligrosa']);
+    const todas = grupos.flatMap((g) => g.opciones);
+    expect(todas.map((o) => o.texto)).toEqual([
+      'Generar otro menú',
+      'Duplicar en otra semana',
+      'Guardar como favorito',
+      'Renombrar',
+      'Archivar',
+      'Eliminar',
+    ]);
+    expect(todas.filter((o) => o.peligro).map((o) => o.accion)).toEqual(['eliminar']);
   });
 });

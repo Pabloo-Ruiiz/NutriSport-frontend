@@ -1,8 +1,6 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Subject, catchError, combineLatest, debounceTime, filter, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -13,16 +11,19 @@ import { aApiError } from '@core/util/api-error';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsRecipeCardComponent } from '@shared/ui/data/recipe-card.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
 import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
-import { NsChipGroupComponent } from '@shared/ui/form/chip-group.component';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsInputDirective } from '@shared/ui/form/input.directive';
 import { NsPaginatorComponent } from '@shared/ui/nav/paginator.component';
 import { NS_TABS } from '@shared/ui/nav/tabs.component';
-import { NsDrawerComponent } from '@shared/ui/overlay/drawer.component';
-import { FiltrosRecetasComponent } from './filtros-recetas.component';
+import { ETIQUETAS_TIPO_COMIDA } from '@core/models/etiquetas';
+import { NsDialogService } from '@shared/ui/overlay/dialog.service';
+import {
+  type DatosFiltrosRecetas,
+  type FiltrosPanelRecetas,
+  FiltrosRecetasSheetComponent,
+  contarFiltrosPanel,
+} from './filtros-recetas-sheet.component';
 import {
   DEBOUNCE_RECETAS_MS,
   LIMITES_KCAL,
@@ -30,7 +31,6 @@ import {
   MAX_TEXTO_RECETAS,
   TAMANO_PAGINA_RECETAS,
   claveReceta,
-  contarFiltrosActivos,
   leerFranja,
   leerNumero,
   leerOrigen,
@@ -42,9 +42,6 @@ import {
 } from './recetas-url';
 
 type Estado = 'cargando' | 'listo' | 'error';
-
-/** Valor del chip "Todas" (sin categoría). */
-const TODAS = '';
 
 /**
  * Catálogo de recetas (/recetas, DESIGN.md §7.21): pestañas Explorar · Favoritas.
@@ -60,20 +57,14 @@ const TODAS = '';
 @Component({
   selector: 'app-recetas',
   imports: [
-    FormsModule,
     NgTemplateOutlet,
     LucideDynamicIcon,
     NS_TABS,
     NsAlertComponent,
     NsButtonComponent,
-    NsChipGroupComponent,
-    NsDrawerComponent,
-    NsEmptyStateComponent,
-    NsInputDirective,
     NsPaginatorComponent,
     NsRecipeCardComponent,
     NsSkeletonComponent,
-    FiltrosRecetasComponent,
   ],
   templateUrl: './recetas.component.html',
   styleUrl: './recetas.component.scss',
@@ -83,6 +74,7 @@ export class RecetasComponent {
   private readonly servicio = inject(RecetasService);
   private readonly router = inject(Router);
   private readonly toasts = inject(NsToastService);
+  private readonly dialogos = inject(NsDialogService);
 
   // ---- Query params
   readonly vista = input<string>();
@@ -112,18 +104,32 @@ export class RecetasComponent {
     page: leerPagina(this.page()),
     size: TAMANO_PAGINA_RECETAS,
   }));
-  protected readonly filtrosActivos = computed(() => contarFiltrosActivos(this.avanzados()));
+  /** Lo que se filtra desde el panel: categoría y filtros avanzados. */
+  protected readonly filtrosPanel = computed<FiltrosPanelRecetas>(() => ({
+    ...this.avanzados(),
+    categoria: this.consulta().categoria ?? null,
+  }));
+  protected readonly filtrosActivos = computed(() => contarFiltrosPanel(this.filtrosPanel()));
+  /** Chips de los filtros aplicados, cada uno se quita con un toque. */
+  protected readonly chipsActivos = computed(() => {
+    const f = this.filtrosPanel();
+    const chips: { clave: keyof FiltrosPanelRecetas; texto: string }[] = [];
+    if (f.categoria) {
+      const nombre = this.categorias().find((c) => c.id === f.categoria)?.nombre ?? 'Categoría';
+      chips.push({ clave: 'categoria', texto: nombre });
+    }
+    if (f.ingrediente) chips.push({ clave: 'ingrediente', texto: `Con ${f.ingrediente}` });
+    if (f.area) chips.push({ clave: 'area', texto: `Cocina ${f.area}` });
+    if (f.origen !== 'todas')
+      chips.push({ clave: 'origen', texto: f.origen === 'propia' ? 'NutriSport' : 'TheMealDB' });
+    if (f.franja) chips.push({ clave: 'franja', texto: ETIQUETAS_TIPO_COMIDA[f.franja] });
+    if (f.maxKcal !== null) chips.push({ clave: 'maxKcal', texto: `≤ ${f.maxKcal} kcal` });
+    if (f.minProteina !== null) chips.push({ clave: 'minProteina', texto: `≥ ${f.minProteina} g proteína` });
+    return chips;
+  });
   protected readonly hayFiltros = computed(
     () => this.filtrosActivos() > 0 || !!this.consulta().q || !!this.consulta().categoria,
   );
-
-  protected readonly movil = toSignal(
-    inject(BreakpointObserver)
-      .observe('(max-width: 767px)')
-      .pipe(map((e) => e.matches)),
-    { initialValue: false },
-  );
-  protected readonly filtrosAbiertos = signal(false);
 
   // ---- Buscador: el texto sigue a la URL (atrás/adelante) hasta que se escribe.
   protected readonly maxTexto = MAX_TEXTO_RECETAS;
@@ -134,11 +140,9 @@ export class RecetasComponent {
   private readonly categorias = toSignal(this.servicio.categorias().pipe(catchError(() => of([]))), {
     initialValue: [],
   });
-  protected readonly opcionesCategoria = computed<NsOpcion<string>[]>(() => [
-    { valor: TODAS, etiqueta: 'Todas' },
-    ...this.categorias().map((c) => ({ valor: c.id, etiqueta: c.nombre })),
-  ]);
-  protected readonly categoriaChip = computed(() => this.consulta().categoria ?? TODAS);
+  protected readonly opcionesCategoria = computed<NsOpcion<string>[]>(() =>
+    this.categorias().map((c) => ({ valor: c.id, etiqueta: c.nombre })),
+  );
 
   // ---- Explorar
   protected readonly busqueda = signal<BusquedaRecetasResponse | null>(null);
@@ -250,6 +254,36 @@ export class RecetasComponent {
 
   protected cambiarCategoria(categoria: string | null): void {
     this.navegar({ categoria: categoria || null, page: null });
+  }
+
+  protected borrarTexto(): void {
+    this.texto.set('');
+    this.escritura.next('');
+  }
+
+  /** Panel «Filtros» (diálogo en ordenador, bottom sheet en móvil); aplica lo elegido al cerrar. */
+  protected abrirFiltros(): void {
+    this.dialogos
+      .open<FiltrosRecetasSheetComponent, FiltrosPanelRecetas, DatosFiltrosRecetas>(FiltrosRecetasSheetComponent, {
+        titulo: 'Filtros',
+        size: 'lg',
+        data: { filtros: this.filtrosPanel(), categorias: this.opcionesCategoria() },
+      })
+      .closed.subscribe((filtros) => {
+        if (filtros) this.aplicarPanel(filtros);
+      });
+  }
+
+  /** Una sola navegación con todo el panel (la categoría y los avanzados) y vuelta a la página 1. */
+  protected aplicarPanel(filtros: FiltrosPanelRecetas): void {
+    const params: Record<string, string | number | null> = { page: null };
+    for (const [clave, valor] of Object.entries(filtros))
+      params[clave] = valor === 'todas' || valor === '' ? null : valor;
+    this.navegar(params);
+  }
+
+  protected quitarFiltro(clave: keyof FiltrosPanelRecetas): void {
+    this.navegar({ [clave]: null, page: null });
   }
 
   protected aplicarFiltros(cambios: Partial<FiltrosAvanzadosRecetas>): void {

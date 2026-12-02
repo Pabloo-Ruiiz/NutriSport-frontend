@@ -1,18 +1,22 @@
 @switch (estado()) {
   @case ('cargando') {
     <div class="ns-perfil__cargando" aria-busy="true" aria-label="Cargando tu perfil">
-      <ns-skeleton shape="circle" [width]="64" />
-      <ns-skeleton shape="rect" [height]="320" />
+      <ns-skeleton shape="rect" [height]="188" />
+      <ns-skeleton shape="rect" [height]="64" />
+      <div class="ns-perfil__cargando-cuerpo">
+        <ns-skeleton shape="rect" [height]="420" />
+        <ns-skeleton class="ns-perfil__cargando-lateral" shape="rect" [height]="420" />
+      </div>
     </div>
   }
 
   @case ('error') {
-    <ns-alert type="error" titulo="No hemos podido cargar tu perfil">
-      {{ errorCarga() }}
-      <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="cargar()">
-        Reintentar
-      </button>
-    </ns-alert>
+    <section class="ns-perfil__estado" role="alert">
+      <span class="ns-perfil__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="26"></svg></span>
+      <h2 class="ns-perfil__estado-titulo">No hemos podido cargar tu perfil</h2>
+      <p class="ns-perfil__estado-texto">{{ errorCarga() }}</p>
+      <button nsButton type="button" icon="refresh-cw" (click)="cargar()">Reintentar</button>
+    </section>
   }
 
   @case ('revocado') {
@@ -20,23 +24,47 @@
   }
 
   @case ('listo') {
-    <header class="ns-perfil__cabecera">
-      <span class="ns-perfil__avatar" aria-hidden="true">{{ avatar() }}</span>
-      <div class="ns-perfil__identidad">
-        <h2 class="ns-text-h2 ns-perfil__nombre">{{ nombre() }}</h2>
-        <p class="ns-perfil__resumen">
-          @if (deporte()) {
-            <span><span class="ns-sr-only">Deporte principal: </span>{{ deporte() }}</span>
-          }
-          @if (objetivo()) {
-            <span><span class="ns-sr-only">Objetivo: </span>{{ objetivo() }}</span>
-          }
-        </p>
-      </div>
-    </header>
+    <app-cabecera-perfil
+      [avatar]="avatar()"
+      [nombre]="nombre()"
+      [deporte]="deporte()"
+      [iconoDeporte]="iconoDeporte()"
+      [objetivo]="objetivo()"
+      [iconoObjetivo]="iconoObjetivo()"
+      [perfil]="perfil()"
+      [kcal]="objetivos()?.kcal ?? null"
+    />
 
     <div class="ns-perfil__cuerpo">
       <div class="ns-perfil__formulario">
+        <!-- Pestañas (activación manual: preguntan antes de dejar una con cambios sin guardar) -->
+        <div class="ns-perfil__pestanas" role="tablist" aria-label="Secciones del perfil">
+          @for (p of pestanas; track p.valor; let i = $index) {
+            <button
+              #botonPestana
+              type="button"
+              role="tab"
+              class="ns-perfil__pestana"
+              [class.ns-perfil__pestana--activa]="p.valor === pestana()"
+              [class.ns-perfil__pestana--sucia]="sucias().has(p.valor)"
+              [id]="'ns-perfil-tab-' + p.valor"
+              [attr.aria-selected]="p.valor === pestana()"
+              [attr.aria-controls]="'ns-perfil-panel-' + p.valor"
+              [attr.aria-describedby]="sucias().has(p.valor) ? 'ns-perfil-sin-guardar' : null"
+              [tabIndex]="p.valor === pestana() ? 0 : -1"
+              (click)="irAPestana(p.valor)"
+              (keydown)="alTeclearPestana($event, i)"
+            >
+              <span class="ns-perfil__pestana-icono" aria-hidden="true">
+                <svg [lucideIcon]="p.icono" [size]="18"></svg>
+              </span>
+              <span class="ns-perfil__pestana-texto">{{ p.etiqueta }}</span>
+              <span class="ns-perfil__pestana-punto" aria-hidden="true"></span>
+            </button>
+          }
+        </div>
+        <span class="ns-sr-only" id="ns-perfil-sin-guardar">Tiene cambios sin guardar</span>
+
         @if (recalculado()) {
           <ns-alert type="info" dismissible (cerrar)="recalculado.set(false)"
             >Tus objetivos se han recalculado.</ns-alert
@@ -46,65 +74,87 @@
           <ns-alert type="error">{{ error }}</ns-alert>
         }
 
-        <ns-tabs
-          class="ns-perfil__tabs"
-          [pestanas]="pestanas"
-          [(seleccionada)]="pestana"
-          etiqueta="Secciones del perfil"
-        >
+        @for (p of pestanas; track p.valor) {
           <form
-            nsTabPanel="sobreTi"
             class="ns-perfil__panel"
-            (submit)="$event.preventDefault(); guardar('sobreTi')"
+            role="tabpanel"
+            [id]="'ns-perfil-panel-' + p.valor"
+            [attr.aria-labelledby]="'ns-perfil-tab-' + p.valor"
+            [hidden]="p.valor !== pestana()"
+            [class.ns-perfil__panel--guardando]="guardando() === p.valor"
+            (submit)="$event.preventDefault(); guardar(p.valor)"
             novalidate
           >
-            <app-paso-sobre-ti [grupo]="form.controls.sobreTi" />
-            <div class="ns-perfil__acciones">
-              <button nsButton type="submit" [loading]="guardando() === 'sobreTi'" [disabled]="!!guardando()">
-                Guardar
-              </button>
+            <header class="ns-perfil__panel-cabecera">
+              <span class="ns-perfil__panel-icono" aria-hidden="true"
+                ><svg [lucideIcon]="p.icono" [size]="20"></svg
+              ></span>
+              <div>
+                <h3 class="ns-perfil__panel-titulo">{{ p.etiqueta }}</h3>
+                <p class="ns-perfil__panel-texto">{{ p.descripcion }}</p>
+              </div>
+            </header>
+
+            <div class="ns-perfil__panel-cuerpo">
+              @switch (p.valor) {
+                @case ('sobreTi') {
+                  <app-paso-sobre-ti [grupo]="form.controls.sobreTi" />
+                }
+                @case ('deporte') {
+                  <app-paso-deporte [grupo]="form.controls.deporte" />
+                }
+                @case ('objetivo') {
+                  <app-paso-objetivo [grupo]="form.controls.objetivo" />
+                }
+                @case ('alimentacion') {
+                  <app-paso-alimentacion [grupo]="form.controls.alimentacion" />
+                }
+              }
             </div>
+
+            <!-- Barra de guardado: fija abajo mientras se edita la pestaña -->
+            <footer class="ns-perfil__barra" [class.ns-perfil__barra--sucia]="sucias().has(p.valor)">
+              <p class="ns-perfil__barra-estado" aria-live="polite">
+                @if (guardando() === p.valor) {
+                  <span
+                    class="ns-perfil__barra-indicador ns-perfil__barra-indicador--guardando"
+                    aria-hidden="true"
+                  ></span>
+                  Guardando cambios…
+                } @else if (sucias().has(p.valor)) {
+                  <span class="ns-perfil__barra-indicador" aria-hidden="true"></span>
+                  Tienes cambios sin guardar
+                } @else {
+                  <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
+                  Todo guardado
+                }
+              </p>
+              <div class="ns-perfil__barra-acciones">
+                @if (sucias().has(p.valor)) {
+                  <button
+                    nsButton
+                    type="button"
+                    variant="secondary"
+                    [disabled]="guardando() === p.valor"
+                    (click)="descartar(p.valor)"
+                  >
+                    Descartar
+                  </button>
+                }
+                <button
+                  nsButton
+                  type="submit"
+                  icon="check"
+                  class="ns-perfil__guardar"
+                  [loading]="guardando() === p.valor"
+                  [disabled]="!!guardando() || !sucias().has(p.valor)"
+                >
+                  Guardar cambios
+                </button>
+              </div>
+            </footer>
           </form>
-          <form
-            nsTabPanel="deporte"
-            class="ns-perfil__panel"
-            (submit)="$event.preventDefault(); guardar('deporte')"
-            novalidate
-          >
-            <app-paso-deporte [grupo]="form.controls.deporte" />
-            <div class="ns-perfil__acciones">
-              <button nsButton type="submit" [loading]="guardando() === 'deporte'" [disabled]="!!guardando()">
-                Guardar
-              </button>
-            </div>
-          </form>
-          <form
-            nsTabPanel="objetivo"
-            class="ns-perfil__panel"
-            (submit)="$event.preventDefault(); guardar('objetivo')"
-            novalidate
-          >
-            <app-paso-objetivo [grupo]="form.controls.objetivo" />
-            <div class="ns-perfil__acciones">
-              <button nsButton type="submit" [loading]="guardando() === 'objetivo'" [disabled]="!!guardando()">
-                Guardar
-              </button>
-            </div>
-          </form>
-          <form
-            nsTabPanel="alimentacion"
-            class="ns-perfil__panel"
-            (submit)="$event.preventDefault(); guardar('alimentacion')"
-            novalidate
-          >
-            <app-paso-alimentacion [grupo]="form.controls.alimentacion" />
-            <div class="ns-perfil__acciones">
-              <button nsButton type="submit" [loading]="guardando() === 'alimentacion'" [disabled]="!!guardando()">
-                Guardar
-              </button>
-            </div>
-          </form>
-        </ns-tabs>
+        }
       </div>
 
       @if (objetivos(); as objetivos) {

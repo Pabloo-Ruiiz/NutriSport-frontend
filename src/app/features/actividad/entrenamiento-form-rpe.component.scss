@@ -1,0 +1,269 @@
+// Esfuerzo percibido (RPE): número grande en un aro con su nivel en palabras y un medidor de 10
+// barras crecientes por zonas (verde → lima → ámbar → coral). Las barras se pulsan; el
+// <input type="range"> queda oculto a la vista pero es el control accesible (teclado y lector), y
+// su foco se dibuja alrededor del medidor. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+.ns-ef__rpe {
+  --ns-rpe: var(--ns-brand);
+}
+
+.ns-ef__rpe[data-nivel='moderado'] {
+  --ns-rpe: color-mix(in srgb, var(--ns-brand) 45%, var(--ns-warning));
+}
+
+.ns-ef__rpe[data-nivel='duro'] {
+  --ns-rpe: var(--ns-warning);
+}
+
+.ns-ef__rpe[data-nivel='maximo'] {
+  --ns-rpe: var(--ns-error);
+}
+
+/* ---------- Resumen ---------- */
+
+.ns-ef__rpe-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ns-rpe) 10%, transparent), transparent 70%);
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-ef__rpe[data-nivel='vacio'] .ns-ef__rpe-resumen {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ns-ef__rpe-valor {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+}
+
+.ns-ef__rpe-numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--ns-rpe);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ns-rpe) 14%, transparent);
+  color: var(--ns-rpe);
+  font: 800 1.625rem/1 var(--ns-font-display);
+  box-shadow: 0 6px 20px -10px var(--ns-rpe);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-ef__rpe-numero--vacio {
+  border-width: 2px;
+  border-style: dashed;
+  border-color: var(--ns-border-tinted);
+  background: transparent;
+  color: var(--ns-text-tertiary);
+  box-shadow: none;
+}
+
+.ns-ef__rpe-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  strong {
+    color: var(--ns-text);
+    font: 700 0.9375rem/1.375rem var(--ns-font-body);
+  }
+}
+
+.ns-ef__quitar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: transparent;
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ns-error-border);
+    color: var(--ns-error);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+}
+
+/* ---------- Medidor de barras ---------- */
+
+.ns-ef__rpe-control {
+  position: relative;
+  border-radius: var(--ns-radius-lg);
+
+  &:has(.ns-ef__range:focus-visible) {
+    @include m.focus-ring;
+  }
+}
+
+// Control accesible: fuera de la vista, pero enfocable y operable con las flechas.
+.ns-ef__range {
+  @include m.sr-only;
+}
+
+.ns-ef__escala {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 92px;
+  padding: var(--ns-space-2) var(--ns-space-2) 0;
+
+  @include bp.down(md) {
+    gap: 3px;
+    height: 84px;
+    padding-inline: 0;
+  }
+}
+
+.ns-ef__escala-paso {
+  --ns-zona: var(--ns-brand);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ns-text-tertiary);
+  cursor: pointer;
+
+  &[data-zona='moderado'] {
+    --ns-zona: color-mix(in srgb, var(--ns-brand) 45%, var(--ns-warning));
+  }
+
+  &[data-zona='duro'] {
+    --ns-zona: var(--ns-warning);
+  }
+
+  &[data-zona='maximo'] {
+    --ns-zona: var(--ns-error);
+  }
+
+  &:hover .ns-ef__escala-barra {
+    border-color: var(--ns-zona);
+    background: color-mix(in srgb, var(--ns-zona) 30%, transparent);
+  }
+
+  &:hover .ns-ef__escala-num {
+    color: var(--ns-text);
+  }
+}
+
+.ns-ef__escala-barra {
+  display: block;
+  height: var(--ns-ef-alto, 50%);
+  min-height: 12px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 6px 6px 3px 3px;
+  background: rgba(9, 34, 23, 0.72);
+  transform-origin: bottom;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-ef__escala-num {
+  font: 700 0.75rem/1 var(--ns-font-body);
+  text-align: center;
+  transition: color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-ef__escala-paso--lleno .ns-ef__escala-barra {
+  border-color: var(--ns-zona);
+  background: var(--ns-zona);
+}
+
+.ns-ef__escala-paso--activo {
+  .ns-ef__escala-barra {
+    box-shadow:
+      0 0 0 2px var(--ns-surface),
+      0 0 0 4px var(--ns-zona);
+    transform: scaleY(1.04);
+  }
+
+  .ns-ef__escala-num {
+    color: var(--ns-zona);
+    font-weight: 800;
+  }
+}
+
+/* ---------- Leyenda de zonas ---------- */
+
+.ns-ef__zonas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--ns-space-3);
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    &::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ns-brand);
+      content: '';
+    }
+  }
+
+  [data-zona='moderado']::before {
+    background: color-mix(in srgb, var(--ns-brand) 45%, var(--ns-warning));
+  }
+
+  [data-zona='duro']::before {
+    background: var(--ns-warning);
+  }
+
+  [data-zona='maximo']::before {
+    background: var(--ns-error);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ef__rpe-numero,
+  .ns-ef__escala-barra,
+  .ns-ef__escala-num {
+    transition: none;
+  }
+}

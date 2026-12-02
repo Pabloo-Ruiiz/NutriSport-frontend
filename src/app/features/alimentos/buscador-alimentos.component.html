@@ -1,3 +1,18 @@
+<!-- Esqueletos con la forma de las filas de la lista. -->
+<ng-template #esqueletos>
+  <div class="ns-buscador__esqueletos">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="ns-buscador__esqueleto">
+        <ns-skeleton shape="circle" width="36px" height="36px" />
+        <div class="ns-buscador__esqueleto-textos">
+          <ns-skeleton width="60%" />
+          <ns-skeleton width="35%" />
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>
+
 <!-- Fila de un alimento: nombre (con la coincidencia resaltada), marca, kcal/100 g y fuente. -->
 <ng-template #fila let-a let-consulta="consulta">
   <span class="ns-alimento">
@@ -30,8 +45,9 @@
   <div class="ns-buscador">
     <label class="ns-buscador__etiqueta" [for]="idCampo">{{ etiqueta() }}</label>
     <div class="ns-buscador__caja">
-      <svg class="ns-buscador__lupa" lucideIcon="search" [size]="18" aria-hidden="true"></svg>
+      <span class="ns-buscador__lupa" aria-hidden="true"><svg lucideIcon="search" [size]="18"></svg></span>
       <input
+        #campo
         class="ns-buscador__input"
         type="search"
         autocomplete="off"
@@ -40,33 +56,73 @@
         [id]="idCampo"
         (input)="alEscribir($event)"
       />
+      @if (busqueda.texto()) {
+        <button type="button" class="ns-buscador__borrar" aria-label="Borrar búsqueda" (click)="limpiar(campo)">
+          <svg lucideIcon="x" [size]="16" aria-hidden="true"></svg>
+        </button>
+      }
     </div>
 
-    <ns-tabs [pestanas]="pestanas()" [(seleccionada)]="pestana" etiqueta="Listas de alimentos">
+    <ns-tabs
+      class="ns-buscador__tabs"
+      [pestanas]="pestanas()"
+      [(seleccionada)]="pestana"
+      etiqueta="Listas de alimentos"
+    >
       <section nsTabPanel="resultados" class="ns-buscador__panel">
         @switch (busqueda.estado()) {
           @case ('inactiva') {
-            <p class="ns-buscador__aviso">Escribe al menos {{ minCaracteres }} letras para buscar en el catálogo.</p>
+            <div class="ns-buscador__estado">
+              <span class="ns-buscador__estado-icono" aria-hidden="true"
+                ><svg lucideIcon="search" [size]="20"></svg
+              ></span>
+              <p class="ns-buscador__estado-titulo">Busca en el catálogo</p>
+              <p class="ns-buscador__aviso">
+                Escribe al menos {{ minCaracteres }} letras o mira tus
+                <button type="button" class="ns-buscador__reintentar" (click)="pestana.set('recientes')">
+                  alimentos recientes</button
+                >.
+              </p>
+            </div>
           }
           @case ('cargando') {
             <div aria-busy="true" aria-label="Buscando">
               <p class="ns-sr-only" role="status">Buscando…</p>
-              @for (i of [1, 2, 3]; track i) {
-                <ns-skeleton shape="rect" height="52px" />
-              }
+              <ng-container [ngTemplateOutlet]="esqueletos" />
             </div>
           }
           @case ('vacia') {
-            <p class="ns-buscador__aviso" role="status">
-              Sin resultados para «{{ busqueda.consulta() }}». Prueba con otra palabra o
-              <a routerLink="/mis-alimentos">crea un alimento propio</a>.
-            </p>
+            <div class="ns-buscador__estado" role="status">
+              <span class="ns-buscador__estado-icono" aria-hidden="true"
+                ><svg lucideIcon="search" [size]="20"></svg
+              ></span>
+              <p class="ns-buscador__estado-titulo">Sin resultados para «{{ busqueda.consulta() }}»</p>
+              <p class="ns-buscador__aviso">Prueba con otra palabra o con el nombre en singular.</p>
+              <div class="ns-buscador__alternativas">
+                @if (conProductos()) {
+                  <button type="button" class="ns-buscador__alternativa" (click)="pestana.set('productos')">
+                    <svg lucideIcon="scan-barcode" [size]="16" aria-hidden="true"></svg>
+                    Buscar en productos
+                  </button>
+                }
+                <a class="ns-buscador__alternativa" routerLink="/mis-alimentos">
+                  <svg lucideIcon="plus" [size]="16" aria-hidden="true"></svg>
+                  Crear alimento propio
+                </a>
+              </div>
+            </div>
           }
           @case ('error') {
-            <p class="ns-buscador__aviso ns-buscador__aviso--error" role="alert">
-              No hemos podido buscar.
-              <button type="button" class="ns-buscador__reintentar" (click)="busqueda.reintentar()">Reintentar</button>
-            </p>
+            <div class="ns-buscador__estado ns-buscador__estado--error" role="alert">
+              <span class="ns-buscador__estado-icono" aria-hidden="true"
+                ><svg lucideIcon="cloud-off" [size]="20"></svg
+              ></span>
+              <p class="ns-buscador__estado-titulo">No hemos podido buscar</p>
+              <p class="ns-buscador__aviso">Comprueba tu conexión y vuelve a intentarlo.</p>
+              <button type="button" class="ns-buscador__alternativa" (click)="busqueda.reintentar()">
+                Volver a intentar
+              </button>
+            </div>
           }
           @default {
             <p class="ns-sr-only" role="status">{{ busqueda.resultados().length }} resultados.</p>
@@ -74,11 +130,13 @@
               @for (a of busqueda.resultados(); track a.id) {
                 <li>
                   <button type="button" class="ns-buscador__opcion" (click)="elegido.emit(a)">
+                    <span class="ns-sr-only">Añadir: </span>
+                    <span class="ns-buscador__avatar" aria-hidden="true">{{ a.nombre.charAt(0) }}</span>
                     <ng-container
                       [ngTemplateOutlet]="fila"
                       [ngTemplateOutletContext]="{ $implicit: a, consulta: busqueda.consulta() }"
                     />
-                    <svg class="ns-buscador__mas" lucideIcon="plus" [size]="18" aria-hidden="true"></svg>
+                    <span class="ns-buscador__mas" aria-hidden="true"><svg lucideIcon="plus" [size]="18"></svg></span>
                   </button>
                 </li>
               }
@@ -94,9 +152,7 @@
           @switch (datos.estado) {
             @case ('cargando') {
               <div aria-busy="true" aria-label="Cargando">
-                @for (i of [1, 2, 3]; track i) {
-                  <ns-skeleton shape="rect" height="52px" />
-                }
+                <ng-container [ngTemplateOutlet]="esqueletos" />
               </div>
             }
             @case ('error') {
@@ -111,11 +167,15 @@
                   @for (a of datos.alimentos; track a.id) {
                     <li>
                       <button type="button" class="ns-buscador__opcion" (click)="elegido.emit(a)">
+                        <span class="ns-sr-only">Añadir: </span>
+                        <span class="ns-buscador__avatar" aria-hidden="true">{{ a.nombre.charAt(0) }}</span>
                         <ng-container
                           [ngTemplateOutlet]="fila"
                           [ngTemplateOutletContext]="{ $implicit: a, consulta: '' }"
                         />
-                        <svg class="ns-buscador__mas" lucideIcon="plus" [size]="18" aria-hidden="true"></svg>
+                        <span class="ns-buscador__mas" aria-hidden="true"
+                          ><svg lucideIcon="plus" [size]="18"></svg
+                        ></span>
                       </button>
                     </li>
                   }
@@ -137,30 +197,50 @@
 
       <section nsTabPanel="mis" class="ns-buscador__panel">
         @if (busqueda.estado() === 'inactiva') {
-          <p class="ns-buscador__aviso">
-            Escribe al menos {{ minCaracteres }} letras para buscar entre tus alimentos.
-            <a routerLink="/mis-alimentos">Gestionar mis alimentos</a>
-          </p>
+          <div class="ns-buscador__estado">
+            <span class="ns-buscador__estado-icono" aria-hidden="true"><svg lucideIcon="apple" [size]="20"></svg></span>
+            <p class="ns-buscador__estado-titulo">Tus alimentos</p>
+            <p class="ns-buscador__aviso">Escribe al menos {{ minCaracteres }} letras para buscar entre ellos.</p>
+            <div class="ns-buscador__alternativas">
+              <a class="ns-buscador__alternativa" routerLink="/mis-alimentos">
+                <svg lucideIcon="settings" [size]="16" aria-hidden="true"></svg>
+                Gestionar mis alimentos
+              </a>
+            </div>
+          </div>
         } @else if (busqueda.estado() === 'cargando') {
-          <p class="ns-buscador__aviso" role="status">Buscando…</p>
+          <div aria-busy="true" aria-label="Buscando">
+            <p class="ns-sr-only" role="status">Buscando…</p>
+            <ng-container [ngTemplateOutlet]="esqueletos" />
+          </div>
         } @else if (propios().length) {
           <ul class="ns-buscador__lista" role="list">
             @for (a of propios(); track a.id) {
               <li>
                 <button type="button" class="ns-buscador__opcion" (click)="elegido.emit(a)">
+                  <span class="ns-sr-only">Añadir: </span>
+                  <span class="ns-buscador__avatar" aria-hidden="true">{{ a.nombre.charAt(0) }}</span>
                   <ng-container
                     [ngTemplateOutlet]="fila"
                     [ngTemplateOutletContext]="{ $implicit: a, consulta: busqueda.consulta() }"
                   />
-                  <svg class="ns-buscador__mas" lucideIcon="plus" [size]="18" aria-hidden="true"></svg>
+                  <span class="ns-buscador__mas" aria-hidden="true"><svg lucideIcon="plus" [size]="18"></svg></span>
                 </button>
               </li>
             }
           </ul>
         } @else {
-          <p class="ns-buscador__aviso" role="status">
-            No tienes alimentos propios que coincidan. <a routerLink="/mis-alimentos">Crear un alimento</a>
-          </p>
+          <div class="ns-buscador__estado" role="status">
+            <span class="ns-buscador__estado-icono" aria-hidden="true"><svg lucideIcon="apple" [size]="20"></svg></span>
+            <p class="ns-buscador__estado-titulo">Ningún alimento propio coincide</p>
+            <p class="ns-buscador__aviso">Créalo con sus valores por 100 g y podrás usarlo siempre.</p>
+            <div class="ns-buscador__alternativas">
+              <a class="ns-buscador__alternativa" routerLink="/mis-alimentos">
+                <svg lucideIcon="plus" [size]="16" aria-hidden="true"></svg>
+                Crear un alimento
+              </a>
+            </div>
+          </div>
         }
       </section>
       @if (conProductos()) {

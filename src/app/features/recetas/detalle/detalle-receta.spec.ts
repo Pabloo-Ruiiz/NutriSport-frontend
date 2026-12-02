@@ -173,7 +173,7 @@ describe('DetalleRecetaComponent', () => {
     expect(raiz().querySelector('.cabecera__media img')?.getAttribute('alt')).toBe('Chicken Couscous');
 
     // Ingredientes
-    const filas = [...raiz().querySelectorAll('app-ingredientes-receta tbody tr')];
+    const filas = [...raiz().querySelectorAll('app-ingredientes-receta .ns-ing__fila')];
     expect(filas[0].textContent).toContain('≈ 13,5');
     expect(filas[0].textContent).toContain('Olive Oil');
     expect(filas[1].textContent).toContain('Harissa Spice · sin emparejar');
@@ -193,10 +193,21 @@ describe('DetalleRecetaComponent', () => {
 
   it('tacha un ingrediente con su casilla', async () => {
     await abrir();
-    const fila = raiz().querySelector('app-ingredientes-receta tbody tr')!;
+    const fila = raiz().querySelector('app-ingredientes-receta .ns-ing__fila')!;
     fila.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     await esperar();
     expect(fila.classList).toContain('tachado');
+  });
+
+  it('marca un paso como hecho y actualiza el contador', async () => {
+    await abrir();
+    const paso = raiz().querySelector<HTMLButtonElement>('.pasos__lista li button')!;
+    expect(paso.getAttribute('aria-pressed')).toBe('false');
+    paso.click();
+    await esperar();
+    expect(paso.getAttribute('aria-pressed')).toBe('true');
+    expect(paso.closest('li')!.classList).toContain('pasos__paso--hecho');
+    expect(raiz().querySelector('.pasos__contador')?.textContent).toContain('1/2');
   });
 
   it('cambiar las raciones recarga GET /recetas/{id}?raciones=', async () => {

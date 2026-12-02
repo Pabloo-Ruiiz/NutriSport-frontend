@@ -10,3 +10,7 @@
 @use 'utilities/layout';
 @use 'utilities/text';
 @use 'vendors/cdk-overlay';
+@use 'components/menu';
+
+// Menú contextual (⋯) de toda la aplicación: vive en el overlay del CDK, así que va global.
+@include menu.contextual;
