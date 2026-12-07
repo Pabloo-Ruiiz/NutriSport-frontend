@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap } from 'rxjs';
 
@@ -8,12 +9,18 @@ import type { CuentaResponse, LoginRequest, MensajeResponse, RegistroRequest, To
 import { estadoHttp } from '../util/api-error';
 import { PerfilService } from './perfil.service';
 
+/** Indicador de sesión en localStorage: solo '1', nunca el token ni la cuenta. */
+export const CLAVE_HAY_SESION = 'ns_hay_sesion';
+
 /**
  * Sesión del usuario (NutriSport_API.md §2).
  *
  * - El access token (15 min) y la cuenta viven SOLO en memoria, en signals. Nunca en localStorage
  *   ni sessionStorage: un XSS no puede leerlos de ahí y, al recargar, la sesión se recupera con
  *   la cookie HttpOnly ns_refresh (restaurarSesion(), en el arranque).
+ * - En localStorage solo queda un indicador sin datos (CLAVE_HAY_SESION = '1') de que en este
+ *   navegador hay una sesión abierta. Sin él, el arranque no llama a /auth/refresh: un visitante
+ *   nuevo no espera esa petición para ver la pantalla ni recibe un 401 en la consola.
  * - El refresh token rota en cada uso y reutilizar uno ya usado cierra todas las sesiones: por eso
  *   refrescar() comparte una única petición entre todos los que lo llamen a la vez.
  * - Los cuerpos se construyen campo a campo: el backend rechaza propiedades desconocidas (400) y
@@ -24,6 +31,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly perfil = inject(PerfilService);
+  private readonly enServidor = isPlatformServer(inject(PLATFORM_ID));
   private readonly url = `${environment.apiUrl}/auth`;
 
   private readonly token = signal<string | null>(null);
@@ -142,9 +150,12 @@ export class AuthService {
   /**
    * Arranque de la aplicación (provideAppInitializer): intenta recuperar la sesión con la cookie.
    * Sin sesión (401) no es un error. Tampoco bloquea el arranque si el backend no responde: la
-   * aplicación arranca sin sesión.
+   * aplicación arranca sin sesión. Si este navegador no ha iniciado sesión (sin CLAVE_HAY_SESION),
+   * ni siquiera lo intenta.
    */
   async restaurarSesion(): Promise<void> {
+    // Al prerenderizar en el build no hay cookies ni usuario: la página se genera siempre sin sesión.
+    if (this.enServidor || !hayIndicadorDeSesion()) return;
     try {
       await firstValueFrom(this.refrescar());
     } catch (error) {
@@ -199,12 +210,14 @@ export class AuthService {
     this.token.set(respuesta.accessToken);
     this.expiraEn.set(Date.now() + respuesta.expiraEn * 1000);
     this.cuentaActual.set(respuesta.cuenta);
+    guardarIndicadorDeSesion(true);
   }
 
   private limpiarEstado(): void {
     this.token.set(null);
     this.expiraEn.set(null);
     this.cuentaActual.set(null);
+    guardarIndicadorDeSesion(false);
     // Lo que se sabía del perfil es del usuario que se va.
     this.perfil.limpiar();
   }
@@ -217,4 +230,25 @@ export class AuthService {
 function esSinSesion(error: unknown): boolean {
   const estado = estadoHttp(error);
   return estado === 401 || estado === 403;
+}
+
+/**
+ * ¿Hay indicio de sesión en este navegador? Si localStorage no está disponible (modo privado
+ * estricto, cookies bloqueadas) se responde que sí: mejor una petición de más que perder la sesión.
+ */
+function hayIndicadorDeSesion(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_HAY_SESION) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function guardarIndicadorDeSesion(hay: boolean): void {
+  try {
+    if (hay) localStorage.setItem(CLAVE_HAY_SESION, '1');
+    else localStorage.removeItem(CLAVE_HAY_SESION);
+  } catch {
+    // Sin almacenamiento: restaurarSesion() lo intentará siempre (ver hayIndicadorDeSesion).
+  }
 }

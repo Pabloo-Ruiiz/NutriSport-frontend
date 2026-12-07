@@ -530,7 +530,7 @@ describe('«Por qué este menú»', () => {
     expect(franjas.texto).toContain('7 comidas se han quedado sin receta');
     expect(desviaciones).toHaveLength(1);
     expect(desviaciones[0].causa).toContain('Falta comida');
-    expect(bloques.find((b) => b.clave === 'entreno')!.titulo).toBe('1 día de entreno');
+    expect(bloques.find((b) => b.clave === 'entreno')!.dato).toBe('1 de 7 días');
   });
 
   it('las acciones del menú van agrupadas y «Eliminar» es la única peligrosa', () => {

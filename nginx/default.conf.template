@@ -1,5 +1,5 @@
 # Plantilla procesada por envsubst al arrancar el contenedor (imagen oficial
-# de nginx). Solo se sustituyen variables de entorno definidas (BACKEND_URL);
+# de nginx). Solo se sustituyen variables de entorno definidas (BACKEND_URL, FOTOS_URL);
 # las variables propias de nginx ($host, $uri...) se conservan intactas.
 
 # Cache-Control según el recurso. Se calcula aquí con un map para poder
@@ -13,7 +13,8 @@ map $uri $ns_cache_control {
     # (entre comillas porque contiene llaves)
     "~*/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico)$"
                                                                          "public, max-age=31536000, immutable";
-    # index.html y ficheros sin hash (favicon.ico, marca/*.svg): revalidar siempre
+    # HTML (index.csr.html y las páginas prerenderizadas) y ficheros sin hash (favicon.ico,
+    # marca/*.svg): revalidar siempre
     default                                                                   "no-cache";
 }
 
@@ -23,7 +24,7 @@ server {
     server_name _;
 
     root  /usr/share/nginx/html;
-    index index.html;
+    index index.csr.html;
 
     server_tokens off;
 
@@ -44,21 +45,30 @@ server {
     # Cámara solo para la propia app (escáner de códigos de barras); el resto denegado
     add_header Permissions-Policy      "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), fullscreen=(self)" always;
     # img-src:
-    #   http://localhost:9000            -> MinIO: fotos subidas por el usuario servidas
-    #                                       con URL prefirmada directamente desde MinIO
+    #   FOTOS_URL (variable del Dockerfile) -> almacenamiento S3 de las fotos subidas por el
+    #                                       usuario, servidas con URL prefirmada: MinIO en local
+    #                                       (http://localhost:9000) o Cloud Storage en Google
+    #                                       Cloud (https://storage.googleapis.com)
     #   https://www.themealdb.com        -> imágenes de las recetas (TheMealDB)
     #   https://images.openfoodfacts.org -> fotos de productos de Open Food Facts
     #   https://images.openfoodfacts.net -> CDN/entorno alternativo de imágenes de Open Food Facts
     #   data: blob:                      -> previsualizaciones locales (FileReader / URL.createObjectURL)
-    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: http://localhost:9000 https://www.themealdb.com https://images.openfoodfacts.org https://images.openfoodfacts.net; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: ${FOTOS_URL} https://www.themealdb.com https://images.openfoodfacts.org https://images.openfoodfacts.net; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'" always;
 
     # ---------- API → backend ----------
-    location /api/ {
+    # ^~: las location con expresión regular de abajo no se aplican a la API
+    location ^~ /api/ {
         # Sin URI tras el host: se reenvía la ruta original (/api/v1/...)
         proxy_pass ${BACKEND_URL};
 
         proxy_http_version 1.1;
-        proxy_set_header Host              $host;
+        # Host del backend (el de BACKEND_URL), no el del frontend: en Cloud Run cada servicio se
+        # enruta por su nombre de host y con el del frontend la petición nunca llegaría al backend.
+        # El host original viaja en X-Forwarded-Host (Spring lo usa al construir URLs absolutas).
+        proxy_set_header Host              $proxy_host;
+        proxy_set_header X-Forwarded-Host  $host;
+        # SNI en la conexión TLS cuando BACKEND_URL es https:// (obligatorio en Cloud Run)
+        proxy_ssl_server_name on;
         # SUSTITUYE la cabecera (no usa $proxy_add_x_forwarded_for): el backend
         # confía en ella para la IP del cliente y no debe aceptar valores del navegador
         proxy_set_header X-Forwarded-For   $remote_addr;
@@ -75,8 +85,21 @@ server {
         proxy_hide_header X-Content-Type-Options;
     }
 
+    # ---------- Ficheros que no existen: 404 de verdad ----------
+    # Sin esto, el fallback de la SPA responde 200 con index.html a /robots.txt, /.well-known/...
+    # o a un chunk de un despliegue anterior, y el navegador (o un rastreador) recibe HTML.
+    location ^~ /.well-known/ {
+        try_files $uri =404;
+    }
+    location ~ \.[A-Za-z0-9]+$ {
+        try_files $uri =404;
+    }
+
     # ---------- SPA ----------
+    # 1) fichero tal cual; 2) página prerenderizada en el build (/login → login/index.html, ver
+    #    src/app/app.routes.server.ts); 3) el resto de rutas se pintan en el navegador (index.csr.html).
+    # $uri/index.html en lugar de $uri/: evita la redirección 301 de /login a /login/.
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/index.html /index.csr.html;
     }
 }

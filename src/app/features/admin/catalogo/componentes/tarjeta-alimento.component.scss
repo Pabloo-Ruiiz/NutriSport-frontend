@@ -1,0 +1,200 @@
+// Tarjeta de alimento (administración, móvil y tableta). Píldoras en _panel-admin.scss.
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--ns-brand-border);
+  }
+}
+
+:host(.ns-tj--inactiva) {
+  .ns-tj__cabecera,
+  .ns-tj__cifras {
+    opacity: 0.65;
+  }
+}
+
+.ns-tj__cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+}
+
+.ns-tj__inicial {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 1rem/1 var(--ns-font-display);
+}
+
+.ns-tj__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-tj__nombre {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ns-text);
+  font: 700 1rem/1.375rem var(--ns-font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: var(--ns-radius-xs);
+  }
+}
+
+.ns-tj__sub {
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.ns-tj__estado {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--ns-text-tertiary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-tj__estado--activo {
+  color: var(--ns-brand);
+}
+
+// Cuatro cifras iguales, cada una con la franja de su color de dato.
+.ns-tj__cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-2);
+  margin: 0;
+}
+
+.ns-tj__cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--ns-space-2) var(--ns-space-2) var(--ns-space-2) var(--ns-space-3);
+  border-left: 3px solid var(--ns-brand);
+  border-radius: var(--ns-radius-sm);
+  background: var(--ns-surface-tile);
+
+  dt {
+    color: var(--ns-text-tertiary);
+    font: 600 0.6875rem/1rem var(--ns-font-body);
+  }
+
+  dd {
+    margin: 0;
+    font: 700 0.9375rem/1.25rem var(--ns-font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.ns-tj__cifra--p {
+  border-left-color: var(--ns-data-protein);
+}
+
+.ns-tj__cifra--c {
+  border-left-color: var(--ns-data-carbs);
+}
+
+.ns-tj__cifra--g {
+  border-left-color: var(--ns-data-fat);
+}
+
+.ns-tj__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+}
+
+.ns-tj__unidad {
+  margin-left: auto;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.ns-tj__acciones {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: var(--ns-space-2);
+  padding-top: var(--ns-space-3);
+  border-top: 1px solid var(--ns-border-tinted);
+}
+
+.ns-tj__accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+  font: 600 0.875rem/1 var(--ns-font-body);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-tj__accion--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+.ns-tj__accion--icono {
+  padding: 0;
+}
+
+.ns-tj__codigo {
+  font-variant-numeric: tabular-nums;
+}
+
+// El ⋯ ocupa su celda de 44 px.
+.ns-tj__acciones app-menu-alimento {
+  justify-self: end;
+}
+
+@include m.reduced-motion {
+  :host {
+    transition: none;
+  }
+}

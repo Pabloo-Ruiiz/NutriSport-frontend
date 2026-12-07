@@ -19,6 +19,7 @@ import { adminGuard } from './admin.guard';
 import { autenticadoGuard } from './autenticado.guard';
 import { invitadoGuard } from './invitado.guard';
 import { perfilGuard } from './perfil.guard';
+import { asistenteGuard, zonaDeportistaGuard } from './zona-deportista.guard';
 
 /** AuthService simulado: solo lo que leen los guards, con signals que cada prueba ajusta. */
 class AuthServiceFalso {
@@ -89,14 +90,14 @@ describe('invitadoGuard', () => {
     expect(url(await ejecutar(invitadoGuard))).toBe('/inicio');
   });
 
-  it('quien es deportista y admin va a /inicio', async () => {
+  it('quien es deportista y admin va a /admin/inicio', async () => {
     auth.conRoles('DEPORTISTA', 'ADMIN');
-    expect(url(await ejecutar(invitadoGuard))).toBe('/inicio');
+    expect(url(await ejecutar(invitadoGuard))).toBe('/admin/inicio');
   });
 
-  it('quien solo es admin va a /admin/usuarios', async () => {
+  it('quien solo es admin va a /admin/inicio', async () => {
     auth.conRoles('ADMIN');
-    expect(url(await ejecutar(invitadoGuard))).toBe('/admin/usuarios');
+    expect(url(await ejecutar(invitadoGuard))).toBe('/admin/inicio');
   });
 });
 
@@ -135,5 +136,35 @@ describe('perfilGuard', () => {
     const error = new ApiError({ status: 0, codigo: 'SIN_CONEXION', titulo: 'Sin conexión', detalle: '…' });
     perfil.existe.mockRejectedValue(error);
     await expect(ejecutar(perfilGuard)).rejects.toBe(error);
+  });
+});
+
+describe('zonaDeportistaGuard', () => {
+  it('el ADMIN va a /admin/inicio sin consultar su perfil', async () => {
+    auth.conRoles('DEPORTISTA', 'ADMIN');
+    expect(url(await ejecutar(zonaDeportistaGuard))).toBe('/admin/inicio');
+    expect(perfil.existe).not.toHaveBeenCalled();
+  });
+
+  it('un deportista pasa por perfilGuard', async () => {
+    auth.conRoles('DEPORTISTA');
+    perfil.existe.mockResolvedValue(false);
+    expect(url(await ejecutar(zonaDeportistaGuard))).toBe('/bienvenida');
+    perfil.existe.mockResolvedValue(true);
+    expect(await ejecutar(zonaDeportistaGuard)).toBe(true);
+  });
+});
+
+describe('asistenteGuard', () => {
+  it('el ADMIN entra sin perfil deportivo', async () => {
+    auth.conRoles('ADMIN');
+    expect(await ejecutar(asistenteGuard, '/asistente')).toBe(true);
+    expect(perfil.existe).not.toHaveBeenCalled();
+  });
+
+  it('un deportista sin perfil va a /bienvenida', async () => {
+    auth.conRoles('DEPORTISTA');
+    perfil.existe.mockResolvedValue(false);
+    expect(url(await ejecutar(asistenteGuard, '/asistente'))).toBe('/bienvenida');
   });
 });

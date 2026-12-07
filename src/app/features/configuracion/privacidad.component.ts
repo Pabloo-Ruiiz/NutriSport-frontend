@@ -431,8 +431,8 @@ export class PrivacidadComponent {
       // CuentaService.eliminar() envía { password, inmediata } y cierra la sesión local.
       const id = this.auth.cuenta()?.id;
       await firstValueFrom(this.cuentas.eliminar({ password, inmediata }));
-      // La foto de perfil vive en este navegador: se borra con la cuenta.
-      this.fotos.eliminar(id);
+      // El servidor borra la foto de perfil con la cuenta; aquí, la posible copia antigua del navegador.
+      this.fotos.olvidarLocal(id);
       this.auth.cerrarSesionLocal();
       this.toasts.exito(
         'Cuenta eliminada',

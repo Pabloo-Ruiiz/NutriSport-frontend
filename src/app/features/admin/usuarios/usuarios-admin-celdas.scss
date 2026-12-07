@@ -1,0 +1,352 @@
+// Usuarios: contenido de las filas (usuario, casillas, acciones), orden de las cabeceras y
+// esqueletos de carga. La rejilla de la tabla está en usuarios-admin.component.scss. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+/* ---------- Usuario ---------- */
+
+.ns-ut__usuario {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--ns-space-3);
+}
+
+// Tarjeta: hueco a la derecha para el menú ⋯.
+.ns-ut__fila > .ns-ut__usuario {
+  padding-right: 52px;
+}
+
+.ns-ut__avatar {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-secondary);
+  font: 700 0.875rem/1 var(--ns-font-display);
+
+  .ns-ut__fila--admin & {
+    border-color: transparent;
+    background: radial-gradient(circle at 30% 25%, var(--ns-leaf), var(--ns-action-primary) 70%);
+    color: var(--ns-text-inverse);
+  }
+}
+
+// Con foto (o el logotipo de administración): la imagen llena el círculo, recortada aparte para
+// que el escudo o el candado puedan sobresalir.
+.ns-ut__avatar--foto,
+.ns-ut__fila--admin .ns-ut__avatar--foto {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-surface-sunken);
+}
+
+.ns-ut__avatar-recorte {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+// Escudo (administrador) o candado (bloqueado) sobre el avatar.
+.ns-ut__avatar-marca {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ns-surface-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-action-primary);
+  color: #fff;
+}
+
+.ns-ut__avatar-marca--bloqueo {
+  background: var(--ns-error);
+}
+
+.ns-ut__textos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-ut__nombre {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ns-text);
+  font: 700 0.9375rem/1.25rem var(--ns-font-display);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ns-brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ut__email {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.ns-ut__tu {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+}
+
+/* ---------- Casillas ---------- */
+
+.ns-ut__celda {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 64px;
+  padding: var(--ns-space-2) var(--ns-space-3) !important;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+}
+
+.ns-ut__rotulo {
+  color: var(--ns-text-tertiary);
+  font: 700 0.625rem/0.875rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-ut__roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ns-ut__rol,
+.ns-ut__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.ns-ut__rol--admin {
+  border-color: transparent;
+  background: var(--ns-action-primary);
+  color: #fff;
+}
+
+.ns-ut__estado--activo {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-ut__estado--bloqueado {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+.ns-ut__estado--eliminado {
+  border-style: dashed;
+  color: var(--ns-text-tertiary);
+}
+
+.ns-ut__verificado,
+.ns-ut__alta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.ns-ut__verificado {
+  color: var(--ns-brand);
+}
+
+.ns-ut__verificado--no {
+  color: var(--ns-warning);
+}
+
+.ns-ut__acceso {
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.ns-ut__nunca {
+  color: var(--ns-text-tertiary);
+  font-weight: 500;
+}
+
+/* ---------- Acciones: menú ⋯ (arriba a la derecha en la tarjeta) ---------- */
+
+.ns-ut__acciones {
+  position: absolute;
+  top: var(--ns-space-4);
+  right: var(--ns-space-4);
+  display: flex;
+}
+
+.ns-ut__accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+
+.ns-ut__accion--mas {
+  width: 44px;
+  padding: 0;
+
+  &:hover:not(:disabled),
+  &[aria-expanded='true'] {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+}
+
+/* ---------- Orden desde la cabecera ---------- */
+
+.ns-ut__ordenes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ns-ut__barra {
+  color: var(--ns-border-strong);
+}
+
+.ns-ut__orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--ns-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ut__orden--activo {
+  color: var(--ns-brand);
+}
+
+/* ---------- Carga ---------- */
+
+.ns-ut__fila--esqueleto {
+  pointer-events: none;
+}
+
+.ns-ut__hueso {
+  display: block;
+  width: 96px;
+  height: 12px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-muted);
+  animation: ns-ut-pulso 1.4s ease-in-out infinite;
+
+  &.ns-ut__avatar {
+    width: 44px;
+    height: 44px;
+    border: 0;
+  }
+}
+
+.ns-ut__hueso--largo {
+  width: 200px;
+}
+
+@keyframes ns-ut-pulso {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ut,
+  .ns-ut__fila,
+  .ns-ut__accion {
+    transition: none;
+  }
+
+  .ns-ut__hueso {
+    animation: none;
+  }
+}

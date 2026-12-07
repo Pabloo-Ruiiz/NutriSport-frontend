@@ -1,0 +1,163 @@
+// Usuarios: estado vacío, privacidad, pie con paginación, panel «Filtros» y menú ⋯. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+/* ---------- Vacío y error ---------- */
+
+.ns-uadm__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-12) var(--ns-space-6);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  text-align: center;
+
+  button {
+    margin-top: var(--ns-space-3);
+  }
+}
+
+.ns-uadm__estado--error {
+  border-style: solid;
+  border-color: var(--ns-error-border);
+}
+
+.ns-uadm__estado-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-uadm__estado--error & {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-uadm__estado-titulo {
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-uadm__estado-texto {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ---------- Privacidad ---------- */
+
+.ns-uadm__privacidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 600 0.8125rem/1rem var(--ns-font-body);
+
+  @include bp.down(md) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- Pie y paneles ---------- */
+
+.ns-uadm__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+
+  @include bp.down(md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.ns-uadm__total {
+  margin: 0;
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-uadm__pagina {
+  color: var(--ns-text-tertiary);
+  font-weight: 400;
+}
+
+.ns-uadm__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+
+  ::ng-deep .ns-select__nativo {
+    height: 44px;
+  }
+}
+
+.ns-uadm__segmento {
+  display: flex;
+  width: 100%;
+
+  // Cuatro estados: rejilla 2×2 para que quepan iguales en cualquier ancho.
+  ::ng-deep .ns-segmented__grupo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: var(--ns-space-2);
+  }
+
+  ::ng-deep .ns-segmented__opcion {
+    height: 40px;
+  }
+
+  ::ng-deep .ns-segmented__opcion--activa {
+    border-color: transparent;
+    background: var(--ns-action-primary);
+    color: #fff;
+  }
+}
+
+.ns-uadm__pie-boton {
+  flex: 1 1 0;
+  height: 44px;
+}
+
+/* ---------- Menú ⋯ ---------- */
+
+// Desbloquear: acción de precaución en ámbar.
+::ng-deep .ns-menu__item.ns-uadm__menu-aviso,
+::ng-deep .ns-menu__item.ns-uadm__menu-aviso svg {
+  color: var(--ns-warning);
+}
+
+::ng-deep .ns-menu__item.ns-uadm__menu-aviso:hover,
+::ng-deep .ns-menu__item.ns-uadm__menu-aviso:focus {
+  background: var(--ns-warning-bg);
+}
+
+::ng-deep .ns-uadm__menu-nota {
+  margin: 0;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+}

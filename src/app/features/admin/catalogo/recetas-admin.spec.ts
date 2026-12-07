@@ -335,7 +335,12 @@ describe('PublicacionRecetaDialogComponent', () => {
 describe('RecetasAdminComponent', () => {
   let fixture: ComponentFixture<RecetasAdminComponent>;
   let raiz: HTMLElement;
-  let recetas: { buscar: ReturnType<typeof vi.fn>; abrir: ReturnType<typeof vi.fn>; detalle: ReturnType<typeof vi.fn> };
+  let recetas: {
+    buscar: ReturnType<typeof vi.fn>;
+    abrir: ReturnType<typeof vi.fn>;
+    detalle: ReturnType<typeof vi.fn>;
+    categorias: ReturnType<typeof vi.fn>;
+  };
   let admin: { eliminar: ReturnType<typeof vi.fn> };
   const abrir = vi.fn();
   const confirmar = vi.fn();
@@ -357,6 +362,7 @@ describe('RecetasAdminComponent', () => {
       ),
       abrir: vi.fn(() => of('r3')),
       detalle: vi.fn(() => of(receta())),
+      categorias: vi.fn(() => of([])),
     };
     admin = { eliminar: vi.fn(() => of(undefined)) };
     TestBed.configureTestingModule({
@@ -387,9 +393,26 @@ describe('RecetasAdminComponent', () => {
     expect(filas()[2].textContent).toContain('Sin importar');
   });
 
-  it('Editar y Eliminar solo en las propias', () => {
-    expect(botones(filas()[0])).toEqual(['Editar', 'Publicar', 'Eliminar']);
-    expect(botones(filas()[1])).toEqual(['Publicar']);
+  it('Editar y Eliminar solo en las propias; la publicación dice la acción concreta', () => {
+    // Salen en la búsqueda con id: están publicadas → «Despublicar».
+    expect(botones(filas()[0])).toEqual(['Editar', 'Despublicar', 'Eliminar']);
+    expect(botones(filas()[1])).toEqual(['Despublicar']);
+    expect(filas()[0].textContent).toContain('Publicada');
+    // De TheMealDB sin importar → «Importar».
+    expect(botones(filas()[2])).toEqual(['Importar']);
+  });
+
+  it('el panel Filtros aplica origen, categoría y franja a la búsqueda', () => {
+    const comp = fixture.componentInstance as unknown as {
+      cambiarBorrador(clave: string, valor: unknown): void;
+      aplicarFiltros(): void;
+    };
+    comp.cambiarBorrador('origen', 'themealdb');
+    comp.cambiarBorrador('franja', 'CENA');
+    comp.aplicarFiltros();
+    fixture.detectChanges();
+    expect(recetas.buscar).toHaveBeenLastCalledWith({ q: '', origen: 'themealdb', page: 0, size: 20, franja: 'CENA' });
+    expect(raiz.querySelector('.ns-radm__filtros')?.textContent).toContain('2');
   });
 
   it('publicar una de TheMealDB sin importar la importa antes y abre el diálogo', async () => {
@@ -399,7 +422,10 @@ describe('RecetasAdminComponent', () => {
     expect(recetas.abrir).toHaveBeenCalled();
     expect(abrir).toHaveBeenCalledWith(
       PublicacionRecetaDialogComponent,
-      expect.objectContaining({ data: { receta: { id: 'r3', nombre: 'Tacos' }, recienCreada: false } }),
+      expect.objectContaining({
+        titulo: 'Publicar receta',
+        data: { receta: { id: 'r3', nombre: 'Tacos' }, recienCreada: false, accion: 'publicar' },
+      }),
     );
   });
 

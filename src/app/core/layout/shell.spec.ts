@@ -33,7 +33,7 @@ class AuthServiceFalso {
 
 const layout = { esMovil: signal(false), esTablet: signal(false), esEscritorio: signal(true) };
 
-/** jsdom no calcula tamaños: sin esto la trampa de foco del drawer no encuentra nada enfocable. */
+/** jsdom no calcula tamaños: sin esto la trampa de foco de los diálogos no encuentra nada enfocable. */
 class InteractivityCheckerJsdom {
   isDisabled = (e: HTMLElement) => e.hasAttribute('disabled');
   isVisible = () => true;
@@ -141,10 +141,10 @@ describe('ShellComponent', () => {
     expect(textos('ns-topbar h1')).toEqual(['Mi actividad']);
   });
 
-  it('muestra Administración solo a un ADMIN', async () => {
-    auth.esAdmin.set(true);
+  it('quien no es ADMIN no ve Administración', async () => {
     await harness.navigateByUrl('/inicio');
-    expect(textos('ns-sidebar .ns-nav__titulo')).toContain('Administración');
+    expect(textos('ns-sidebar .ns-nav__titulo')).not.toContain('Administración');
+    expect(raiz().querySelector('.ns-shell__franja-admin')).toBeNull();
   });
 
   it('marca el enlace activo con clase y aria-current', async () => {
@@ -229,20 +229,66 @@ describe('ShellComponent', () => {
   });
 });
 
-describe('AdminLayoutComponent', () => {
-  it('añade la franja ai-600 y el badge "Admin", sin "Registrar comida"', async () => {
-    auth.esAdmin.set(true);
+describe('Navegación del administrador', () => {
+  beforeEach(() => auth.esAdmin.set(true));
+
+  it('barra lateral: Principal, Administración e Inteligencia, sin los apartados del deportista', async () => {
     await harness.navigateByUrl('/admin/usuarios');
-    expect(raiz().querySelector('.ns-shell__franja-admin')).not.toBeNull();
-    expect(textos('ns-topbar ns-badge')).toEqual(['Admin']);
-    expect(textos('ns-topbar h1')).toEqual(['Usuarios']);
-    expect(raiz().querySelector('ns-topbar a[href="/comidas/nueva"]')).toBeNull();
+    expect(textos('ns-sidebar .ns-nav__titulo')).toEqual(['Principal', 'Administración', 'Inteligencia']);
+    expect(textos('ns-sidebar .ns-nav__etiqueta')).toEqual(['Inicio', 'Usuarios', 'Catálogo', 'Asistente IA']);
+    expect(raiz().querySelector('ns-sidebar a[href="/comidas"]')).toBeNull();
+    expect(raiz().querySelector('ns-sidebar .ns-nav__enlace--activo')?.getAttribute('href')).toBe('/admin/usuarios');
+    expect(raiz().querySelector('ns-sidebar .ns-sidebar__marca')?.getAttribute('href')).toBe('/admin/inicio');
   });
 
-  it('en móvil no tiene barra inferior', async () => {
-    layout.esMovil.set(true);
+  it('franja verde y distintivo "Admin" en la cabecera', async () => {
     await harness.navigateByUrl('/admin/usuarios');
-    expect(raiz().querySelector('ns-bottom-nav')).toBeNull();
+    expect(raiz().querySelector('.ns-shell__franja-admin')).not.toBeNull();
+    expect(raiz().querySelector('.ns-topbar__admin')?.textContent?.trim()).toBe('Admin');
+    expect(textos('ns-topbar h1')).toEqual(['Usuarios']);
+  });
+
+  it('se aplica por el rol también fuera de /admin (p. ej. Asistente o Configuración)', async () => {
+    await harness.navigateByUrl('/inicio');
+    expect(textos('ns-sidebar .ns-nav__etiqueta')).toEqual(['Inicio', 'Usuarios', 'Catálogo', 'Asistente IA']);
+    expect(raiz().querySelector('.ns-shell__franja-admin')).not.toBeNull();
+  });
+
+  it('menú de perfil: Perfil (de la cuenta) y Configuración; Cerrar sesión solo en la barra lateral', async () => {
+    await harness.navigateByUrl('/admin/usuarios');
+    (raiz().querySelector('.ns-topbar__usuario') as HTMLButtonElement).click();
+    await harness.fixture.whenStable();
+    const menu = document.querySelector('.ns-menu') as HTMLElement;
+    expect(textos('.ns-menu__item .ns-menu__etiqueta', menu)).toEqual(['Perfil', 'Configuración']);
+    expect(menu.querySelector('a[href="/admin/perfil"]')).not.toBeNull();
+    expect(menu.querySelector('.ns-menu__item--salir')).toBeNull();
+    expect(raiz().querySelector('ns-sidebar .ns-sidebar__salir')).not.toBeNull();
+  });
+
+  describe('en móvil', () => {
+    beforeEach(() => layout.esMovil.set(true));
+
+    it('cabecera Asistente IA · logotipo · Configuración y barra inferior de cuatro accesos', async () => {
+      await harness.navigateByUrl('/admin/usuarios');
+      expect(raiz().querySelector('ns-sidebar')).toBeNull();
+      expect(raiz().querySelector('ns-topbar a[aria-label="Asistente IA"]')).not.toBeNull();
+      expect(raiz().querySelector('ns-topbar button[aria-label="Configuración"]')).not.toBeNull();
+      expect(raiz().querySelector('ns-topbar a[aria-label="Recetas"]')).toBeNull();
+      expect(raiz().querySelector('.ns-topbar__icono--mas')).toBeNull();
+      expect(raiz().querySelector('ns-topbar .ns-topbar__marca')?.getAttribute('href')).toBe('/admin/inicio');
+
+      expect(textos('ns-bottom-nav .ns-bottom-nav__enlace')).toEqual(['Inicio', 'Usuarios', 'Catálogo', 'Perfil']);
+      expect(raiz().querySelector('.ns-bottom-nav__registrar')).toBeNull();
+      expect(raiz().querySelector('ns-bottom-nav a[aria-current="page"]')?.textContent).toContain('Usuarios');
+    });
+
+    it('Configuración abre su menú con Cerrar sesión', async () => {
+      await harness.navigateByUrl('/admin/usuarios');
+      (raiz().querySelector('ns-topbar button[aria-label="Configuración"]') as HTMLButtonElement).click();
+      await harness.fixture.whenStable();
+      const menu = document.querySelector('.ns-menu') as HTMLElement;
+      expect(textos('.ns-menu__item', menu)).toEqual(['Configuración', 'Cerrar sesión']);
+    });
   });
 });
 

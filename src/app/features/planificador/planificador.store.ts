@@ -17,6 +17,13 @@ export function desdeParaSemana(lunes: string): string {
   return sumarDias(lunes, -6);
 }
 
+type Rango = Pick<MenuResumenResponse, 'fechaInicio' | 'fechaFin'>;
+
+/** Si dos menús comparten algún día. */
+function seSolapan(a: Rango, b: Rango): boolean {
+  return a.fechaInicio <= b.fechaFin && a.fechaFin >= b.fechaInicio;
+}
+
 const PRIORIDAD_ESTADO: Record<EstadoMenu, number> = { ACTIVO: 0, BORRADOR: 1, ARCHIVADO: 2 };
 
 /** Días del menú que caen en la semana que empieza en `lunes` (0 si no se solapan). */
@@ -43,6 +50,19 @@ export function menusDeLaSemana(menus: readonly MenuResumenResponse[], lunes: st
         b.m.fechaInicio.localeCompare(a.m.fechaInicio),
     )
     .map(({ m }) => m);
+}
+
+/**
+ * Lunes de la semana del próximo menú ACTIVO que empieza después de la semana de `lunes`, o null si la
+ * semana de `lunes` ya tiene un menú vigente (ACTIVO o BORRADOR) o no hay ninguno posterior.
+ */
+export function semanaDelProximoMenu(menus: readonly MenuResumenResponse[], lunes: string): string | null {
+  if (menusDeLaSemana(menus, lunes).some((m) => m.estado !== 'ARCHIVADO')) return null;
+  const domingo = sumarDias(lunes, 6);
+  const proximo = menus
+    .filter((m) => m.estado === 'ACTIVO' && m.fechaInicio > domingo)
+    .reduce<MenuResumenResponse | null>((a, m) => (!a || m.fechaInicio < a.fechaInicio ? m : a), null);
+  return proximo ? lunesDeLaSemana(proximo.fechaInicio) : null;
 }
 
 /**
@@ -91,9 +111,11 @@ export class PlanificadorStore {
 
   /**
    * Pide los menús de la semana visible y selecciona `preferido` (si está en la semana) o el
-   * preferido por `menusDeLaSemana`.
+   * preferido por `menusDeLaSemana`. Con `irAlProximo`, si la semana no tiene ningún menú vigente
+   * (ACTIVO o BORRADOR) se va a la del próximo menú ACTIVO ya generado (`semanaDelProximoMenu`):
+   * así, al entrar al planificador, se ve el menú que el usuario generó para una semana futura.
    */
-  cargar(preferido?: string): void {
+  cargar(preferido?: string, irAlProximo = false): void {
     this.cancelar();
     this.cargando.set(true);
     this.error.set(null);
@@ -101,6 +123,8 @@ export class PlanificadorStore {
     this.peticionLista = this.menusService.listar({ desde, page: 0, size: MENUS_POR_PAGINA }).subscribe({
       next: (pagina) => {
         this.menus.set(pagina.content);
+        const proxima = irAlProximo ? semanaDelProximoMenu(pagina.content, this.semana()) : null;
+        if (proxima) this.semana.set(proxima);
         this.seleccionarDeLaSemana(preferido);
       },
       error: (e: unknown) => this.fallo(e),
@@ -149,8 +173,14 @@ export class PlanificadorStore {
     this.menu.set(menu);
     this.menus.update((menus) => {
       const resumen = aResumen(menu);
-      const existe = menus.some((m) => m.id === menu.id);
-      const nuevos = existe ? menus.map((m) => (m.id === menu.id ? resumen : m)) : [...menus, resumen];
+      const previo = menus.find((m) => m.id === menu.id);
+      // Al crear un menú ACTIVO o reactivar uno, el servidor archiva los ACTIVO que se solapan con él.
+      const archivaOtros = menu.estado === 'ACTIVO' && previo?.estado !== 'ACTIVO';
+      const nuevos = (previo ? menus : [...menus, resumen]).map((m) => {
+        if (m.id === menu.id) return resumen;
+        if (archivaOtros && m.estado === 'ACTIVO' && seSolapan(m, menu)) return { ...m, estado: 'ARCHIVADO' as const };
+        return m;
+      });
       return nuevos.sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio));
     });
     if (diasEnSemana(menu, this.semana()) === 0) {

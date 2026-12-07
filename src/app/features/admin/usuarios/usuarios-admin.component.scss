@@ -1,108 +1,176 @@
-// Usuarios (administración, DESIGN.md §7.17). Solo tokens --ns-*.
-@use 'abstracts/breakpoints' as bp;
+// Tabla de usuarios (administración). Desde 900 px de ancho: columnas Usuario · Rol · Estado ·
+// Actividad · Acciones en una rejilla común a cabecera y filas, sin scroll horizontal. Por debajo:
+// cada fila es una tarjeta con tres casillas iguales y las acciones. Administradores: avatar verde
+// con escudo; bloqueados: filo rojo y candado; eliminados: atenuados. Solo tokens --ns-*.
 @use 'abstracts/mixins' as m;
 
-:host {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-6);
+.ns-ut {
+  container: ns-ut / inline-size;
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
 }
 
-.ns-usuarios__titulo {
-  margin: 0;
+.ns-ut--actualizando {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
-.ns-usuarios__ayuda {
-  margin: var(--ns-space-1) 0 0;
-  color: var(--ns-text-secondary);
-}
-
-.ns-usuarios__filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--ns-space-4);
-}
-
-.ns-usuarios__buscar {
-  flex: 1 1 320px;
-  max-width: 480px;
-}
-
-.ns-usuarios__estado {
-  flex: 0 1 200px;
-}
-
-// El nombre es el botón que abre el detalle (la fila entera es solo un atajo de ratón).
-.ns-usuarios__nombre {
-  min-height: 44px;
-  margin: -12px 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ns-text-link);
-  font: 600 0.875rem/1.25rem var(--ns-font-body);
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-
-  &:focus-visible {
-    @include m.focus-ring;
-  }
-}
-
-.ns-usuarios__email {
-  color: var(--ns-text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.ns-usuarios__badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--ns-space-1);
-}
-
-.ns-usuarios__verificado {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ns-space-1);
-  color: var(--ns-success);
-  white-space: nowrap;
-
-  &--no {
-    color: var(--ns-text-secondary);
-  }
-}
-
-.ns-usuarios__nunca {
-  color: var(--ns-text-tertiary);
-}
-
-.ns-usuarios__pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.ns-ut__tabla,
+.ns-ut__tabla tbody {
+  display: grid;
   gap: var(--ns-space-3);
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.ns-usuarios__total {
-  margin: 0;
-  color: var(--ns-text-secondary);
+.ns-ut__cabeza {
+  display: none;
 }
 
-.ns-usuarios__paginador {
-  flex: 1 1 auto;
-}
+/* ---------- Fila (tarjeta por debajo de 900 px) ---------- */
 
-@include bp.down(md) {
-  .ns-usuarios__pie {
-    flex-direction: column;
-    align-items: stretch;
+.ns-ut__fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-left: 3px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+  cursor: pointer;
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  > td {
+    min-width: 0;
+    padding: 0;
   }
 
-  .ns-usuarios__paginador {
-    width: 100%;
+  &:hover {
+    background: rgba(50, 213, 131, 0.035);
+  }
+}
+
+.ns-ut__fila--admin {
+  border-left-color: var(--ns-brand);
+}
+
+.ns-ut__fila--bloqueado {
+  border-left-color: var(--ns-error);
+}
+
+.ns-ut__fila--eliminado {
+  border-left-style: dashed;
+
+  .ns-ut__usuario,
+  .ns-ut__celda {
+    opacity: 0.6;
+  }
+}
+
+// Tarjetas en dos columnas cuando caben.
+@container ns-ut (min-width: 640px) and (max-width: 899.98px) {
+  .ns-ut__tabla tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Tabla desde 900 px ---------- */
+
+@container ns-ut (min-width: 900px) {
+  .ns-ut__tabla {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-xl);
+    background: var(--ns-surface-tinted);
+  }
+
+  .ns-ut__tabla tbody {
+    gap: 0;
+  }
+
+  .ns-ut__cabeza tr,
+  .ns-ut__fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 156px 148px 172px 64px;
+    align-items: center;
+    gap: var(--ns-space-4);
+    padding: 0 var(--ns-space-5);
+  }
+
+  .ns-ut__cabeza {
+    display: block;
+    border-bottom: 1px solid var(--ns-border-tinted);
+    background: var(--ns-va-hueco);
+
+    th {
+      padding: var(--ns-space-3) 0;
+      color: var(--ns-text-tertiary);
+      font: 700 0.6875rem/1rem var(--ns-font-body);
+      letter-spacing: 0.08em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+  }
+
+  .ns-ut__fin {
+    text-align: right !important;
+  }
+
+  .ns-ut__fila {
+    min-height: 76px;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding-left: calc(var(--ns-space-5) - 3px);
+
+    & + & {
+      border-top: 1px solid var(--ns-border-tinted);
+    }
+  }
+
+  .ns-ut__fila--admin {
+    border-left-color: var(--ns-brand);
+  }
+
+  .ns-ut__fila--bloqueado {
+    border-left-color: var(--ns-error);
+    background: linear-gradient(90deg, var(--ns-error-bg), transparent 40%);
+  }
+
+  .ns-ut__fila--eliminado {
+    border-left: 3px dashed var(--ns-border-strong);
+  }
+
+  .ns-ut__usuario,
+  .ns-ut__acciones {
+    grid-column: auto;
+  }
+
+  .ns-ut__celda {
+    min-height: 0;
+    padding: 0 !important;
+    border: 0;
+    background: none;
+  }
+
+  .ns-ut__rotulo {
+    @include m.sr-only;
+  }
+
+  .ns-ut__fila > .ns-ut__usuario {
+    padding-right: 0;
+  }
+
+  .ns-ut__acciones {
+    position: static;
+    justify-content: flex-end;
+  }
+
+  .ns-ut__accion {
+    width: 40px;
+    height: 40px;
   }
 }

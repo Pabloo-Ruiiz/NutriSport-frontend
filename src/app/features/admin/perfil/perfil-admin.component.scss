@@ -1,0 +1,218 @@
+// Perfil del administrador. Piezas comunes (.ns-pa-*) en styles/components/_panel-admin.scss.
+// Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-6);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+  }
+}
+
+.ns-pe-heroe {
+  align-items: center;
+  justify-content: flex-start;
+
+  @include bp.down(md) {
+    flex-direction: column;
+    text-align: center;
+
+    .ns-pa-heroe__textos {
+      flex-basis: auto;
+      align-items: center;
+    }
+  }
+}
+
+.ns-pe-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--ns-brand);
+  border-radius: var(--ns-radius-full);
+  background: radial-gradient(circle at 30% 25%, var(--ns-leaf), var(--ns-action-primary) 70%);
+  box-shadow: 0 0 0 6px var(--ns-brand-bg);
+  color: var(--ns-text-inverse);
+  font: 800 2rem/1 var(--ns-font-display);
+
+  @include bp.down(md) {
+    width: 80px;
+    height: 80px;
+    font-size: 1.625rem;
+  }
+}
+
+.ns-pe-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 400 1rem/1.5rem var(--ns-font-body);
+  overflow-wrap: anywhere;
+
+  @include bp.down(md) {
+    justify-content: center;
+  }
+}
+
+.ns-pe-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ns-brand);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ns-pe-estado--aviso {
+  color: var(--ns-warning);
+}
+
+.ns-pe-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
+  margin: var(--ns-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.down(md) {
+    justify-content: center;
+  }
+}
+
+.ns-pe-rol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+}
+
+.ns-pe-rol--admin {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+// ---- Bloques
+
+.ns-pe-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-4);
+
+  @include bp.down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ns-pe-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+  padding: var(--ns-space-5);
+
+  @include bp.down(md) {
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-pe-bloque__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+}
+
+.ns-pe-bloque__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-pe-bloque__titulo {
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-pe-bloque__ayuda {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-pe-bloque__pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: var(--ns-space-4);
+  border-top: 1px solid var(--ns-border-tinted);
+
+  @include bp.down(md) {
+    .ns-pa-boton {
+      width: 100%;
+    }
+  }
+}
+
+.ns-pe-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+
+  @include bp.down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ns-pe-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+
+  dt {
+    color: var(--ns-text-tertiary);
+    font: 700 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    @include m.truncate;
+    margin: 0;
+    font: 600 0.9375rem/1.375rem var(--ns-font-body);
+  }
+}
+
+.ns-pe-dato--activo {
+  color: var(--ns-brand);
+}
+
+.ns-pe-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

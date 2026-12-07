@@ -106,6 +106,8 @@ describe('Flujo de sesión', () => {
   });
 
   afterEach(() => {
+    // La foto de perfil (FotoPerfilService) se pide al haber sesión; aquí no se comprueba.
+    http.match((r) => r.url.endsWith('/cuenta/foto'));
     http.verify();
     vi.unstubAllGlobals();
   });

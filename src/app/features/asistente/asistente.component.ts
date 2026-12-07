@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { LayoutService } from '@core/layout/layout.service';
 import type { ConversacionResponse, ConversacionResumenResponse } from '@core/models';
 import { AsistenteService } from '@core/services/asistente.service';
+import { AuthService } from '@core/services/auth.service';
 import { aApiError } from '@core/util/api-error';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
@@ -61,13 +62,16 @@ import {
       [(borrador)]="borrador"
       [nueva]="!id()"
       [botonLista]="!layout.esEscritorio()"
-      [botonContexto]="!layout.esXl()"
+      [botonContexto]="!layout.esXl() && !esAdmin()"
       (abrirLista)="listaAbierta.set(true)"
       (abrirContexto)="contextoAbierto.set(true)"
       (nuevaConversacion)="nueva()"
     />
 
-    @if (layout.esXl()) {
+    <!-- Contexto de hoy (comidas y entrenos del deportista): no aplica al asistente del panel. -->
+    @if (esAdmin()) {
+      <!-- (sin panel) -->
+    } @else if (layout.esXl()) {
       <aside class="ns-asis__contexto" aria-label="Contexto de hoy">
         <app-panel-contexto />
       </aside>
@@ -89,6 +93,7 @@ import {
     }
   `,
   styleUrl: './asistente.component.scss',
+  host: { '[class.ns-asis--admin]': 'esAdmin()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AsistenteComponent {
@@ -97,6 +102,7 @@ export class AsistenteComponent {
 
   protected readonly store = inject(AsistenteStore);
   protected readonly layout = inject(LayoutService);
+  protected readonly esAdmin = inject(AuthService).esAdmin;
   private readonly asistente = inject(AsistenteService);
   private readonly router = inject(Router);
   private readonly dialogos = inject(NsDialogService);

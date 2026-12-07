@@ -1,0 +1,11 @@
+# NutriSport AI
+
+> Aplicación web de nutrición deportiva: los deportistas planifican, registran y analizan su alimentación según su perfil, sus objetivos y su actividad física, con ayuda de IA (registro de comidas por foto, planificador semanal y asistente). Proyecto académico.
+
+Casi toda la aplicación necesita una cuenta. Las páginas públicas son:
+
+- [Iniciar sesión](/login): acceso con email y contraseña.
+- [Crear cuenta](/registro): alta con mayoría de edad y consentimiento de datos de salud.
+- [Política de privacidad](/legal/POLITICA_DE_PRIVACIDAD.md): qué datos se tratan, para qué y cómo ejercer los derechos (Markdown).
+
+La información nutricional de la aplicación es orientativa y no sustituye el consejo de un profesional sanitario.

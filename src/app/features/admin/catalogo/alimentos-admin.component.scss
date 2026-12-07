@@ -1,72 +1,449 @@
-// Alimentos del catálogo (administración, DESIGN.md §7.17). Solo tokens --ns-*.
+// Alimentos del catálogo (administración). Tabla (desde 1280 px) y tarjetas en ./componentes; píldoras y piezas
+// comunes en styles/components/_panel-admin.scss. Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-5);
+  gap: var(--ns-space-4);
 }
 
-.ns-alim__barra {
+// ---- Cabecera
+
+.ns-al__cabecera {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ns-space-4);
+  overflow: hidden;
+  padding: var(--ns-space-5) var(--ns-space-6);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.down(md) {
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-al__marca-agua {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 2%;
+  width: 180px;
+  opacity: 0.06;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-al__icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(145deg, var(--ns-leaf), var(--ns-action-primary));
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--ns-brand) 70%, transparent);
+  color: var(--ns-text-on-accent);
+}
+
+.ns-al__textos {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-al__titulo {
+  margin: 0;
+  font: 800 1.375rem/1.75rem var(--ns-font-display);
+  letter-spacing: -0.01em;
+}
+
+.ns-al__resumen {
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 400 0.875rem/1.25rem var(--ns-font-body);
+
+  strong {
+    color: var(--ns-brand);
+    font-weight: 700;
+  }
+}
+
+.ns-al__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-2);
+
+  @include bp.down(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+
+    .ns-al__pendientes {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// Conmutador de la cola de pendientes: ámbar en reposo (es un aviso), verde al estar activo.
+.ns-al__pendientes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-height: 44px;
+  padding: 0 var(--ns-space-4);
+  border: 1px solid var(--ns-warning-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+  font: 600 0.875rem/1 var(--ns-font-body);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-al__pendientes--activo {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+  box-shadow: inset 0 0 0 1px var(--ns-brand);
+  color: var(--ns-brand);
+}
+
+// ---- Buscador y Filtros
+
+.ns-al__barra {
+  display: flex;
   gap: var(--ns-space-3);
 }
 
-.ns-alim__filtros {
-  display: grid;
-  grid-template-columns: minmax(240px, 2fr) repeat(4, minmax(150px, 1fr));
-  align-items: end;
-  gap: var(--ns-space-4);
+.ns-al__buscador {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
 
-  @include bp.down(lg) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  input {
+    width: 100%;
+    height: 48px;
+    padding: 0 44px 0 46px;
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-surface-tinted);
+    color: var(--ns-text);
+    font: 400 1rem/1 var(--ns-font-body);
+    transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+    &::placeholder {
+      color: var(--ns-text-tertiary);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--ns-brand-border);
+    }
+
+    &:focus {
+      border-color: var(--ns-brand);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ns-brand-bg);
+    }
   }
 }
 
-.ns-alim__buscar {
-  @include bp.down(lg) {
-    grid-column: 1 / -1;
-  }
+.ns-al__lupa {
+  position: absolute;
+  left: 16px;
+  color: var(--ns-brand);
+  pointer-events: none;
 }
 
-.ns-alim__nombre {
-  font-weight: 600;
-}
-
-.ns-alim__revision {
+.ns-al__borrar {
+  position: absolute;
+  right: 6px;
   display: inline-flex;
   align-items: center;
-  gap: var(--ns-space-1);
-  color: var(--ns-success);
-  white-space: nowrap;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--ns-radius-full);
+  background: transparent;
+  color: var(--ns-text-tertiary);
+  cursor: pointer;
 
-  &--pendiente {
-    color: var(--ns-warning);
+  &:hover {
+    background: var(--ns-surface-sunken);
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
   }
 }
 
-.ns-alim__acciones {
+.ns-al__filtros {
   display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ns-space-1);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ns-space-2);
+  height: 48px;
+  padding: 0 var(--ns-space-5);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tinted);
+  color: var(--ns-text);
+  font: 600 0.9375rem/1 var(--ns-font-body);
+  cursor: pointer;
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include bp.down(md) {
+    padding: 0 var(--ns-space-4);
+  }
 }
 
-.ns-alim__pie {
+.ns-al__filtros--activos {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-al__contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-action-primary);
+  color: var(--ns-text-on-accent);
+  font: 700 0.75rem/1 var(--ns-font-body);
+}
+
+// ---- Chips de filtros aplicados
+
+.ns-al__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-al__chip,
+.ns-al__limpiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 var(--ns-space-3);
+  border-radius: var(--ns-radius-full);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-al__chip {
+  border: 1px solid var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  &:hover {
+    border-color: var(--ns-brand);
+  }
+}
+
+.ns-al__limpiar {
+  border: 0;
+  background: transparent;
+  color: var(--ns-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--ns-text);
+  }
+}
+
+// ---- Tarjetas (móvil y tableta)
+
+.ns-al__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+
+  @include bp.down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-al__tarjetas--actualizando {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ns-al__esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+}
+
+// ---- Error y sin resultados
+
+.ns-al__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-2);
+  padding: var(--ns-space-12) var(--ns-space-6);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+  text-align: center;
+
+  button {
+    margin-top: var(--ns-space-3);
+  }
+}
+
+.ns-al__estado--error {
+  border-style: solid;
+  border-color: var(--ns-error-border);
+}
+
+.ns-al__estado-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  .ns-al__estado--error & {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-al__estado-titulo {
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-al__estado-texto {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 400 0.875rem/1.25rem var(--ns-font-body);
+}
+
+// ---- Pie: total y paginación
+
+.ns-al__pie {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--ns-space-3);
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+
+  @include bp.down(md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
-.ns-alim__total {
+.ns-al__total {
   margin: 0;
-  color: var(--ns-text-secondary);
+  color: var(--ns-text);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
 }
 
-.ns-alim__paginador {
+.ns-al__pagina {
+  color: var(--ns-text-tertiary);
+  font-weight: 400;
+}
+
+.ns-al__paginador {
   flex: 1 1 auto;
+}
+
+// ---- Pie de los paneles (Filtros y Editar): secundaria a la izquierda, principal verde a la derecha
+
+.ns-al__pie-boton {
+  min-width: 152px;
+}
+
+.ns-al__pie-cta {
+  min-width: 208px;
+}
+
+@include bp.down(sm) {
+  .ns-al__pie-boton,
+  .ns-al__pie-cta {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-al__buscador input,
+  .ns-al__tarjetas {
+    transition: none;
+  }
+}
+
+// Cabecera de identidad del alimento en el drawer de edición (la misma que en la ficha y la revisión).
+.ns-al__identidad {
+  margin-bottom: var(--ns-space-4);
 }

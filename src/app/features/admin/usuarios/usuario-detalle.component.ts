@@ -12,21 +12,22 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { catchError, firstValueFrom, of, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 
 import type { ActualizarUsuarioAdminRequest, Rol, UsuarioAdminResponse } from '@core/models';
 import { AdminUsuariosService } from '@core/services/admin/admin-usuarios.service';
+import { iniciales } from '@core/layout/navegacion';
+import { fotoDeAvatar } from '@core/util/avatar';
 import { AuthService } from '@core/services/auth.service';
 import { aApiError } from '@core/util/api-error';
 import { EtiquetaPipe } from '@shared/pipes/etiqueta.pipe';
 import { FechaCortaPipe } from '@shared/pipes/fecha-corta.pipe';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import { NsCheckboxComponent } from '@shared/ui/form/checkbox.component';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
-import { VARIANTE_ESTADO, VARIANTE_ROL, rolesOrdenados } from './usuarios-admin';
+import { confirmacionBloqueo, rolesOrdenados } from './usuarios-admin';
 
 /** Al menos un rol marcado. */
 function alMenosUnRol(grupo: AbstractControl): ValidationErrors | null {
@@ -36,7 +37,8 @@ function alMenosUnRol(grupo: AbstractControl): ValidationErrors | null {
 
 /**
  * Detalle de un usuario en el drawer de /admin/usuarios: datos de la cuenta (nunca datos de
- * salud), bloquear/desbloquear y roles. Una cuenta ELIMINADA se muestra en solo lectura.
+ * salud), roles y, al final y separado, bloquear/desbloquear (con la misma confirmación que el menú
+ * ⋯ de la fila). Una cuenta ELIMINADA se muestra en solo lectura.
  *
  *   <app-usuario-detalle [usuario]="u" (actualizado)="alActualizar($event)" />
  *
@@ -52,7 +54,6 @@ function alMenosUnRol(grupo: AbstractControl): ValidationErrors | null {
     EtiquetaPipe,
     FechaCortaPipe,
     NsAlertComponent,
-    NsBadgeComponent,
     NsButtonComponent,
     NsCheckboxComponent,
   ],
@@ -75,6 +76,22 @@ export class UsuarioDetalleComponent {
   protected readonly bloqueado = computed(() => this.actual().estado === 'BLOQUEADO');
   protected readonly esUnoMismo = computed(() => this.auth.cuenta()?.id === this.actual().id);
   protected readonly roles = computed(() => rolesOrdenados(this.actual().roles));
+  protected readonly iniciales = computed(() => iniciales(this.actual().nombre));
+  /** Foto de perfil del usuario (GET /admin/usuarios/{id}/foto); null sin foto, mientras carga o si falla. */
+  protected readonly foto = toSignal(
+    toObservable(computed(() => this.usuario().id)).pipe(
+      switchMap((id) =>
+        this.servicio.foto(id).pipe(
+          catchError(() => of(null)),
+          startWith(null),
+        ),
+      ),
+      map((foto) => foto ?? null),
+    ),
+    { initialValue: null },
+  );
+  /** Lo que se pinta: el logotipo si es una cuenta de administración; si no, su foto. */
+  protected readonly avatar = computed(() => fotoDeAvatar(this.actual().roles, this.foto()));
 
   protected readonly guardando = signal<'estado' | 'roles' | null>(null);
   /** detail del último error del PATCH. */
@@ -94,9 +111,6 @@ export class UsuarioDetalleComponent {
     const marcados = this.rolesMarcados();
     return marcados.length !== actuales.length || marcados.some((rol) => !actuales.includes(rol));
   });
-
-  protected readonly varianteEstado = VARIANTE_ESTADO;
-  protected readonly varianteRol = VARIANTE_ROL;
 
   constructor() {
     // Datos frescos de la cuenta; si falla, se queda con los de la fila.
@@ -125,21 +139,7 @@ export class UsuarioDetalleComponent {
   protected async cambiarBloqueo(): Promise<void> {
     const u = this.actual();
     const bloquear = u.estado === 'ACTIVO';
-    const confirmado = await this.confirmacion.confirmar(
-      bloquear
-        ? {
-            titulo: `¿Bloquear a ${u.nombre}?`,
-            mensaje:
-              'No podrá iniciar sesión hasta que lo desbloquees y se cerrarán todas sus sesiones abiertas, en cualquier dispositivo. Sus datos no se borran.',
-            textoConfirmar: 'Bloquear',
-            peligro: true,
-          }
-        : {
-            titulo: `¿Desbloquear a ${u.nombre}?`,
-            mensaje: 'Podrá volver a iniciar sesión con su email y contraseña.',
-            textoConfirmar: 'Desbloquear',
-          },
-    );
+    const confirmado = await this.confirmacion.confirmar(confirmacionBloqueo(u.nombre, bloquear));
     if (!confirmado) return;
     const hecho = await this.guardar('estado', { estado: bloquear ? 'BLOQUEADO' : 'ACTIVO' });
     if (hecho) this.toasts.exito(bloquear ? 'Usuario bloqueado' : 'Usuario desbloqueado', u.nombre);

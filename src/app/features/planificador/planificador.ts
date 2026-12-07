@@ -122,10 +122,15 @@ export function separarExplicacion(explicacion: string | null): ExplicacionMenu 
 
 export type TonoBloque = 'ok' | 'aviso' | 'info';
 
+/**
+ * Un bloque de «Por qué este menú». Todos tienen la misma forma: título corto, la cifra clave
+ * (`dato`), una frase que la explica y, opcionalmente, una barra de 0 a 100.
+ */
 export interface BloqueExplicacion {
   clave: string;
   icono: string;
   titulo: string;
+  dato: string;
   texto: string;
   tono: TonoBloque;
   /** 0–100 para la barra del bloque (opcional). */
@@ -154,6 +159,9 @@ export function analizarMenu(
   const conObjetivo = menu.dias.filter((d) => d.objetivo);
   const bloques: BloqueExplicacion[] = [];
 
+  const numeroDias = menu.dias.length;
+  const dias = (v: number) => `${v} ${v === 1 ? 'día' : 'días'}`;
+
   // Energía
   const objetivoKcal = media(conObjetivo.map((d) => d.objetivo!.total.kcal));
   const ajuste = menu.resumen.ajustePorcentaje;
@@ -161,95 +169,96 @@ export function analizarMenu(
   bloques.push({
     clave: 'energia',
     icono: 'goal',
-    titulo: 'Energía ajustada a tu objetivo',
+    titulo: 'Energía',
+    dato: objetivoKcal ? `${n(ajuste)} % del objetivo` : `${n(menu.resumen.mediaKcal)} kcal/día`,
     texto: objetivoKcal
-      ? `De media ${n(menu.resumen.mediaKcal)} kcal al día frente a ${n(objetivoKcal)} kcal de objetivo (${n(ajuste)} %).` +
-        (enRango ? ' Dentro del margen de ±10 %.' : ' Fuera del margen de ±10 %: mira los días señalados abajo.')
-      : `De media ${n(menu.resumen.mediaKcal)} kcal al día.`,
+      ? `${n(menu.resumen.mediaKcal)} kcal diarias de media frente a ${n(objetivoKcal)} kcal de objetivo` +
+        (enRango ? ', dentro del margen de ±10 %.' : ', fuera del margen de ±10 %.')
+      : `${n(menu.resumen.mediaKcal)} kcal diarias de media; completa tu perfil para compararlas con un objetivo.`,
     tono: !objetivoKcal || enRango ? 'ok' : 'aviso',
     valor: Math.min(100, ajuste),
   });
 
   // Proteína
   const objetivoProteina = media(conObjetivo.map((d) => d.objetivo!.total.proteina));
-  if (objetivoProteina) {
-    const pct = Math.round((menu.resumen.proteinaMedia / objetivoProteina) * 100);
-    bloques.push({
-      clave: 'proteina',
-      icono: 'dumbbell',
-      titulo: 'Proteína para tu rendimiento',
-      texto: `${n(menu.resumen.proteinaMedia)} g al día de media para un objetivo de ${n(objetivoProteina)} g (${pct} %).`,
-      tono: pct >= 85 && pct <= 115 ? 'ok' : 'aviso',
-      valor: Math.min(100, pct),
-    });
-  }
+  const pctProteina = objetivoProteina ? Math.round((menu.resumen.proteinaMedia / objetivoProteina) * 100) : null;
+  const proteinaEnRango = pctProteina === null || (pctProteina >= 85 && pctProteina <= 115);
+  bloques.push({
+    clave: 'proteina',
+    icono: 'dumbbell',
+    titulo: 'Proteína',
+    dato: pctProteina === null ? `${n(menu.resumen.proteinaMedia)} g/día` : `${pctProteina} % del objetivo`,
+    texto:
+      pctProteina === null
+        ? `${n(menu.resumen.proteinaMedia)} g diarios de media.`
+        : `${n(menu.resumen.proteinaMedia)} g diarios de media frente a ${n(objetivoProteina)} g de objetivo` +
+          (proteinaEnRango ? ', dentro del margen de ±15 %.' : ', fuera del margen de ±15 %.'),
+    tono: proteinaEnRango ? 'ok' : 'aviso',
+    ...(pctProteina === null ? {} : { valor: Math.min(100, pctProteina) }),
+  });
 
-  // Entrenos
+  // Entrenamiento
   const entreno = menu.dias.filter((d) => d.diaEntreno);
   const descanso = menu.dias.filter((d) => !d.diaEntreno);
+  let textoEntreno: string;
   if (entreno.length && descanso.length) {
     const kcalE = media(entreno.map((d) => d.planificado.kcal));
     const kcalD = media(descanso.map((d) => d.planificado.kcal));
-    const hcE = media(entreno.map((d) => d.planificado.carbohidratos));
-    const hcD = media(descanso.map((d) => d.planificado.carbohidratos));
-    bloques.push({
-      clave: 'entreno',
-      icono: 'activity',
-      titulo: `${entreno.length} ${entreno.length === 1 ? 'día' : 'días'} de entreno`,
-      texto:
-        `Esos días el objetivo suma el gasto del ejercicio: ${n(kcalE)} kcal y ${n(hcE)} g de hidratos de media, ` +
-        `frente a ${n(kcalD)} kcal y ${n(hcD)} g los días de descanso.`,
-      tono: 'info',
-    });
+    textoEntreno =
+      `Los días de entreno suman el gasto del ejercicio: ${n(kcalE)} kcal de media, ` +
+      `frente a ${n(kcalD)} kcal los días de descanso.`;
+  } else if (entreno.length) {
+    textoEntreno = 'Todos los días tienen entrenamiento, con su gasto sumado al objetivo.';
   } else {
-    bloques.push({
-      clave: 'entreno',
-      icono: 'activity',
-      titulo: entreno.length ? 'Todos los días con entreno' : 'Sin entrenos planificados',
-      texto: entreno.length
-        ? 'Todos los días tienen entrenamiento, con su gasto sumado al objetivo.'
-        : 'Todos los días tienen el mismo objetivo. Si planificas entrenamientos, el menú subirá la energía esos días.',
-      tono: 'info',
-    });
+    textoEntreno = 'Sin entrenos planificados, el objetivo es el mismo todos los días.';
   }
+  bloques.push({
+    clave: 'entreno',
+    icono: 'activity',
+    titulo: 'Entrenamiento',
+    dato: `${entreno.length} de ${dias(numeroDias)}`,
+    texto: textoEntreno,
+    tono: 'info',
+  });
 
   // Variedad
   const comidas = menu.dias.flatMap((d) => d.comidas);
-  if (comidas.length) {
-    const usos = new Map<string, { nombre: string; veces: number }>();
-    for (const c of comidas) {
-      const clave = c.receta.id ?? c.receta.nombre;
-      const actual = usos.get(clave);
-      usos.set(clave, { nombre: c.receta.nombre, veces: (actual?.veces ?? 0) + 1 });
-    }
-    const masUsada = [...usos.values()].sort((a, b) => b.veces - a.veces)[0];
-    bloques.push({
-      clave: 'variedad',
-      icono: 'chef-hat',
-      titulo: `${usos.size} recetas distintas`,
-      texto:
-        `${comidas.length} comidas en total.` +
-        (masUsada.veces > 1
-          ? ` La que más se repite es «${masUsada.nombre}» (${masUsada.veces} veces).`
-          : ' Ninguna se repite.'),
-      tono: masUsada.veces > Math.max(3, Math.ceil(menu.dias.length / 2)) ? 'aviso' : 'ok',
-    });
+  const usos = new Map<string, { nombre: string; veces: number }>();
+  for (const c of comidas) {
+    const clave = c.receta.id ?? c.receta.nombre;
+    const actual = usos.get(clave);
+    usos.set(clave, { nombre: c.receta.nombre, veces: (actual?.veces ?? 0) + 1 });
   }
+  const masUsada = [...usos.values()].sort((a, b) => b.veces - a.veces)[0];
+  bloques.push({
+    clave: 'variedad',
+    icono: 'chef-hat',
+    titulo: 'Variedad',
+    dato: `${usos.size} ${usos.size === 1 ? 'receta distinta' : 'recetas distintas'}`,
+    texto: !masUsada
+      ? 'El menú aún no tiene comidas.'
+      : masUsada.veces > 1
+        ? `${comidas.length} comidas en total; la más repetida es «${masUsada.nombre}» (${masUsada.veces} veces).`
+        : `${comidas.length} comidas en total, sin ninguna receta repetida.`,
+    tono: masUsada && masUsada.veces > Math.max(3, Math.ceil(numeroDias / 2)) ? 'aviso' : 'ok',
+  });
 
   // Franjas cubiertas
   const huecos = menu.dias.flatMap((d) =>
     fijas.filter((f) => !d.comidas.some((c) => franjaDe(c) === f)).map((f) => ({ fecha: d.fecha, franja: f })),
   );
+  const totalFranjas = fijas.length * numeroDias;
   bloques.push({
     clave: 'franjas',
     icono: 'utensils',
-    titulo: huecos.length ? 'Comidas sin cubrir' : 'Todas tus comidas cubiertas',
+    titulo: 'Comidas cubiertas',
+    dato: `${totalFranjas - huecos.length} de ${totalFranjas}`,
     texto: huecos.length
       ? `${huecos.length} ${huecos.length === 1 ? 'comida se ha quedado' : 'comidas se han quedado'} sin receta ` +
-        'compatible. Añade una receta en la franja vacía o revisa tus preferencias.'
-      : `${fijas.length} comidas al día durante ${menu.dias.length} ${menu.dias.length === 1 ? 'día' : 'días'}, ` +
-        'como tienes en tu perfil.',
+        'compatible: añade una receta en la franja vacía o revisa tus preferencias.'
+      : `${fijas.length} comidas al día durante ${dias(numeroDias)}, como indica tu perfil.`,
     tono: huecos.length ? 'aviso' : 'ok',
+    ...(totalFranjas ? { valor: Math.round(((totalFranjas - huecos.length) / totalFranjas) * 100) } : {}),
   });
 
   // Desviaciones reales por día (fuera de ±10 %), con su causa si se conoce

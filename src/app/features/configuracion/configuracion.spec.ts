@@ -68,6 +68,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  // La foto de perfil (FotoPerfilService) se pide al haber sesión; aquí no se comprueba.
+  http.match((r) => r.url.endsWith('/cuenta/foto'));
   http.verify();
   document.querySelector('.cdk-overlay-container')?.replaceChildren();
 });

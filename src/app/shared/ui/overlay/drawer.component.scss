@@ -23,9 +23,34 @@
   border-bottom: 1px solid var(--ns-border);
 }
 
-.ns-drawer__titulo {
+.ns-drawer__textos {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.ns-drawer__titulo {
+  margin: 0;
+}
+
+.ns-drawer__subtitulo {
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 400 0.8125rem/1.25rem var(--ns-font-body);
+}
+
+.ns-drawer__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(145deg, rgba(50, 213, 131, 0.2), rgba(11, 154, 93, 0.08));
+  color: var(--ns-brand);
 }
 
 .ns-drawer__cerrar {
@@ -109,6 +134,61 @@
       @include m.focus-ring($sobre-oscuro: true);
     }
   }
+}
+
+// Panel de marca (filtros y formularios de administración): superficie verdosa, isotipo de marca de
+// agua, líneas verdosas y pie simétrico (la acción secundaria a la izquierda, la principal a la derecha).
+.ns-drawer--marca {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-left-color: var(--ns-brand-border);
+  background:
+    radial-gradient(80% 40% at 100% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, var(--ns-leaf-ink-raised), var(--ns-carbon-raised));
+  box-shadow: -24px 0 60px -30px rgba(11, 154, 93, 0.45);
+
+  .ns-drawer__cabecera {
+    padding-block: var(--ns-space-5) var(--ns-space-4);
+    border-bottom-color: var(--ns-border-tinted);
+  }
+
+  .ns-drawer__cuerpo {
+    scrollbar-color: var(--ns-brand-border) transparent;
+    scrollbar-width: thin;
+  }
+
+  .ns-drawer__pie {
+    justify-content: space-between;
+    border-top-color: var(--ns-border-tinted);
+    background: color-mix(in srgb, var(--ns-carbon-raised) 82%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .ns-drawer__cerrar {
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-full);
+    margin-right: -4px;
+
+    &:hover {
+      border-color: var(--ns-brand-border);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
+    }
+  }
+}
+
+.ns-drawer__marca-agua {
+  position: absolute;
+  z-index: -1;
+  right: -90px;
+  bottom: 90px;
+  width: 380px;
+  height: auto;
+  opacity: 0.045;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
 }
 
 @keyframes ns-drawer-entrada-izquierda {

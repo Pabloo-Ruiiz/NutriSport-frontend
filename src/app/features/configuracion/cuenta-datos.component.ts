@@ -83,11 +83,13 @@ import { FotoPerfilDialogComponent } from '../perfil/componentes/foto-perfil-dia
           </span>
           <span class="ns-dato__textos">
             Foto de perfil
-            <strong>{{ foto() ? 'Personalizada' : 'Tus iniciales' }}</strong>
+            <strong>{{ esLogo() ? 'Logotipo de NutriSport' : foto() ? 'Personalizada' : 'Tus iniciales' }}</strong>
           </span>
-          <button nsButton type="button" variant="secondary" size="sm" icon="camera" (click)="cambiarFoto()">
-            Cambiar foto
-          </button>
+          @if (!esLogo()) {
+            <button nsButton type="button" variant="secondary" size="sm" icon="camera" (click)="cambiarFoto()">
+              Cambiar foto
+            </button>
+          }
         </div>
 
         <div class="ns-dato">
@@ -188,7 +190,10 @@ export class CuentaDatosComponent {
   private readonly toasts = inject(NsToastService);
 
   protected readonly email = () => this.auth.cuenta()?.email ?? '';
-  protected readonly foto = inject(FotoPerfilService).foto;
+  private readonly fotos = inject(FotoPerfilService);
+  protected readonly foto = this.fotos.foto;
+  /** Las cuentas de administración llevan el logotipo, que no se cambia. */
+  protected readonly esLogo = this.fotos.esLogo;
   protected readonly iniciales = computed(() => iniciales(this.auth.cuenta()?.nombre));
   private readonly dialogos = inject(NsDialogService);
   protected readonly unidades: NsOpcion<Unidades>[] = [{ valor: 'METRICO', etiqueta: 'Métrico' }];

@@ -1,0 +1,61 @@
+<header class="ns-pa-bloque__cabecera">
+  <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="badge-check" [size]="20"></svg></span>
+  <span class="ns-pa-bloque__textos">
+    <h3 class="ns-pa-bloque__titulo" id="ns-ia-cuentas-titulo">Estado de las cuentas</h3>
+    <span class="ns-pa-bloque__ayuda">
+      {{ parcial() ? 'Las ' + numero(resumen()?.cuentas) + ' cuentas más recientes' : 'Todas las cuentas' }}
+    </span>
+  </span>
+</header>
+
+@if (resumen(); as r) {
+  <div class="ns-ia-cuentas__cuerpo">
+    <figure class="ns-ia-anillo">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="ns-ia-anillo__pista" cx="60" cy="60" r="52" />
+        <circle
+          class="ns-ia-anillo__valor"
+          cx="60"
+          cy="60"
+          r="52"
+          [attr.stroke-dasharray]="circunferencia"
+          [attr.stroke-dashoffset]="circunferencia * (1 - (pctVerificadas() ?? 0) / 100)"
+        />
+      </svg>
+      <figcaption class="ns-ia-anillo__texto">
+        <span class="ns-ia-anillo__cifra">{{ pctVerificadas() }} %</span>
+        <span class="ns-ia-anillo__etiqueta">verificadas</span>
+      </figcaption>
+    </figure>
+    <dl class="ns-ia-cuentas__datos">
+      <div>
+        <dt><span class="ns-ia-marca" aria-hidden="true"></span>Email verificado</dt>
+        <dd>
+          {{ numero(r.verificadas) }} <span>de {{ numero(r.cuentas) }}</span>
+        </dd>
+      </div>
+      <div>
+        <dt><svg lucideIcon="activity" [size]="14" aria-hidden="true"></svg>Activas en {{ diasActividad }} días</dt>
+        <dd>{{ numero(r.activas) }}</dd>
+      </div>
+      <div>
+        <dt><svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>Administradores</dt>
+        <dd>{{ numero(r.administradores) }}</dd>
+      </div>
+    </dl>
+  </div>
+} @else if (cargando()) {
+  <div class="ns-ia-cuentas__cuerpo" aria-hidden="true">
+    <ns-skeleton shape="circle" [width]="120" [height]="120" />
+    <div class="ns-ia-cuentas__datos">
+      <ns-skeleton [width]="'90%'" />
+      <ns-skeleton [width]="'70%'" />
+      <ns-skeleton [width]="'80%'" />
+    </div>
+  </div>
+} @else {
+  <div class="ns-pa-vacio">
+    <svg lucideIcon="cloud-off" [size]="24" aria-hidden="true"></svg>
+    No se ha podido cargar el estado de las cuentas.
+  </div>
+}

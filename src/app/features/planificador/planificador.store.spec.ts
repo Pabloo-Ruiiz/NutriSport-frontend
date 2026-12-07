@@ -4,7 +4,13 @@ import { Subject, of, throwError } from 'rxjs';
 
 import type { MenuResponse, MenuResumenResponse, Pagina } from '@core/models';
 import { MenusService } from '@core/services/menus.service';
-import { PlanificadorStore, desdeParaSemana, diasEnSemana, menusDeLaSemana } from './planificador.store';
+import {
+  PlanificadorStore,
+  desdeParaSemana,
+  diasEnSemana,
+  menusDeLaSemana,
+  semanaDelProximoMenu,
+} from './planificador.store';
 
 const resumen = (cambios: Partial<MenuResumenResponse>): MenuResumenResponse => ({
   id: 'm',
@@ -60,6 +66,20 @@ describe('selección del menú de la semana', () => {
     expect(diasEnSemana(CRUZADO, '2026-11-30')).toBe(3);
     expect(diasEnSemana(SIGUIENTE, LUNES)).toBe(0);
     expect(diasEnSemana(resumen({ fechaInicio: '2026-11-16', fechaFin: '2026-11-22' }), LUNES)).toBe(0);
+  });
+
+  it('semanaDelProximoMenu: la del próximo menú ACTIVO solo si la semana no tiene uno vigente', () => {
+    const lejano = resumen({ id: 'lejano', fechaInicio: '2026-12-14', fechaFin: '2026-12-20' });
+    const pasado = resumen({ id: 'pasado', fechaInicio: '2026-11-16', fechaFin: '2026-11-22' });
+    expect(semanaDelProximoMenu([lejano, SIGUIENTE, pasado], LUNES)).toBe('2026-11-30');
+    expect(semanaDelProximoMenu([lejano, SEMANAL], LUNES)).toBeNull();
+    expect(semanaDelProximoMenu([lejano, ARCHIVADO], LUNES)).toBe('2026-12-14');
+    expect(
+      semanaDelProximoMenu(
+        [pasado, resumen({ id: 'b', estado: 'BORRADOR', fechaInicio: '2026-12-07', fechaFin: '2026-12-13' })],
+        LUNES,
+      ),
+    ).toBeNull();
   });
 
   it('descarta los menús de otras semanas', () => {
@@ -126,6 +146,19 @@ describe('PlanificadorStore', () => {
     expect(store.menu()?.id).toBe('cruzado');
     expect(store.cargando()).toBe(false);
     expect(store.error()).toBeNull();
+  });
+
+  it('cargar con irAlProximo va a la semana del menú generado si la visible está vacía', () => {
+    servicio.listar.mockReturnValue(of(pagina([SIGUIENTE])));
+    store.cargar(undefined, true);
+    expect(store.semana()).toBe('2026-11-30');
+    expect(store.menu()?.id).toBe('siguiente');
+
+    // Sin irAlProximo se queda en la semana pedida
+    store.semana.set(LUNES);
+    store.cargar();
+    expect(store.semana()).toBe(LUNES);
+    expect(store.menu()).toBeNull();
   });
 
   it('sin menús en la semana, no hay menú seleccionado', () => {
@@ -227,6 +260,29 @@ describe('PlanificadorStore', () => {
     expect(store.menu()).toBe(generado);
     expect(servicio.detalle).not.toHaveBeenCalled();
     expect(store.menusSemana().map((m) => m.id)).toEqual(['otro', 'nuevo']);
+  });
+
+  it('reemplazarMenu con un menú ACTIVO nuevo archiva los ACTIVO que se solapan, como el servidor', () => {
+    store.cargar();
+    const nuevo = resumen({ id: 'nuevo', fechaInicio: '2026-11-23', fechaFin: '2026-11-29' });
+    store.reemplazarMenu(detalle(nuevo));
+
+    const estados = Object.fromEntries(store.menus().map((m) => [m.id, m.estado]));
+    expect(estados).toEqual({
+      nuevo: 'ACTIVO',
+      cruzado: 'ARCHIVADO',
+      diario: 'ARCHIVADO',
+      borrador: 'BORRADOR',
+      siguiente: 'ACTIVO',
+    });
+    expect(store.menusSemana()[0].id).toBe('nuevo');
+  });
+
+  it('reemplazarMenu al editar un menú que ya era ACTIVO no archiva los demás', () => {
+    const otro = resumen({ id: 'otro' });
+    store.menus.set([SEMANAL, otro]);
+    store.reemplazarMenu(detalle(SEMANAL, { nombre: 'Editado' }));
+    expect(store.menus().map((m) => m.estado)).toEqual(['ACTIVO', 'ACTIVO']);
   });
 
   it('quitarMenu quita el menú y, si era el seleccionado, selecciona el siguiente de la semana', () => {

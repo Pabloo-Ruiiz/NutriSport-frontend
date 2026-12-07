@@ -1,0 +1,487 @@
+// Tabla de alimentos (administración, ordenador). Píldoras en styles/components/_panel-admin.scss.
+// Sin scroll horizontal: table-layout fixed con anchos por columna y container queries sobre el
+// marco (no sobre la ventana), así se adapta igual con la barra lateral abierta o colapsada.
+// Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: block;
+}
+
+// Marco: tarjeta tintada con un halo verde arriba.
+.ns-ta {
+  container: ns-ta / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background:
+    radial-gradient(60% 120px at 0% 0%, rgba(50, 213, 131, 0.07), rgba(50, 213, 131, 0) 100%), var(--ns-surface-tinted);
+  box-shadow: 0 18px 40px -32px rgba(11, 154, 93, 0.55);
+  transition: opacity var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ta--actualizando {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ns-ta__tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+// ---- Anchos de columna (Alimento se queda con el resto)
+
+.ns-ta__c-codigo {
+  width: 124px;
+}
+
+.ns-ta__c-nutricion {
+  width: 150px;
+}
+
+.ns-ta__c-origen {
+  width: 144px;
+}
+
+.ns-ta__c-alergenos {
+  width: 128px;
+}
+
+.ns-ta__c-estado {
+  width: 120px;
+}
+
+// Estrecha: Editar (icono, verde) y ⋯.
+.ns-ta__c-acciones {
+  width: 120px;
+}
+
+// Ancha: Ver ficha · Alérgenos · Editar con texto · ⋯.
+@container ns-ta (min-width: 1180px) {
+  .ns-ta__c-acciones {
+    width: 268px;
+  }
+}
+
+// ---- Cabecera
+
+th {
+  height: 52px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border-bottom: 1px solid var(--ns-brand-border);
+  background: linear-gradient(180deg, rgba(50, 213, 131, 0.075), rgba(50, 213, 131, 0.03));
+  color: var(--ns-text-secondary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+
+  &:first-child {
+    padding-left: var(--ns-space-5);
+  }
+
+  &:last-child {
+    padding-right: var(--ns-space-5);
+  }
+}
+
+.ns-ta__th-acciones {
+  text-align: right;
+}
+
+.ns-ta__orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 calc(-1 * var(--ns-space-2));
+  padding: var(--ns-space-1) var(--ns-space-2);
+  border: 0;
+  border-radius: var(--ns-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  svg {
+    color: var(--ns-brand);
+  }
+
+  &:hover {
+    color: var(--ns-text);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+th[aria-sort='ascending'],
+th[aria-sort='descending'] {
+  color: var(--ns-brand);
+}
+
+// ---- Filas
+
+td {
+  height: 76px;
+  padding: var(--ns-space-3);
+  border-bottom: 1px solid var(--ns-border-tinted);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+
+  &:first-child {
+    padding-left: var(--ns-space-5);
+  }
+
+  &:last-child {
+    padding-right: var(--ns-space-5);
+  }
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:not(.ns-ta__esqueleto) {
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: color-mix(in srgb, var(--ns-brand) 5%, transparent);
+  }
+
+  // Indicador verde a la izquierda de la fila con el ratón o el foco.
+  td:first-child {
+    box-shadow: inset 3px 0 0 transparent;
+    transition: box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+  }
+
+  &:hover td:first-child,
+  &:focus-within td:first-child {
+    box-shadow: inset 3px 0 0 var(--ns-brand);
+  }
+}
+
+.ns-ta__fila--inactiva .ns-ta__alimento,
+.ns-ta__fila--inactiva .ns-ta__nutri,
+.ns-ta__fila--inactiva .ns-ta__codigo {
+  opacity: 0.6;
+}
+
+// ---- Alimento
+
+.ns-ta__alimento {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+}
+
+.ns-ta__inicial {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-md);
+  background: linear-gradient(145deg, rgba(50, 213, 131, 0.18), rgba(11, 154, 93, 0.08));
+  color: var(--ns-brand);
+  font: 800 0.9375rem/1 var(--ns-font-display);
+}
+
+.ns-ta__textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-ta__nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ns-text);
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+
+  &:hover {
+    color: var(--ns-brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: var(--ns-radius-xs);
+  }
+}
+
+.ns-ta__sub {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.ns-ta__marca {
+  color: var(--ns-text-secondary);
+  font-weight: 600;
+}
+
+.ns-ta__vacio {
+  color: var(--ns-text-tertiary);
+}
+
+// ---- Código de barras
+
+.ns-ta__codigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--ns-text-secondary);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+
+  // Sin sitio para el icono, el número va solo (nunca se corta).
+  @container ns-ta (max-width: 1079.98px) {
+    svg {
+      display: none;
+    }
+  }
+}
+
+.ns-ta__codigo-valor {
+  font: 600 0.75rem/1rem var(--ns-font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+// ---- Nutrición
+
+.ns-ta__nutri {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.ns-ta__kcal {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+
+  strong {
+    color: var(--ns-text);
+    font: 700 0.9375rem/1 var(--ns-font-display);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ns-ta__unidad {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.ns-ta__macros {
+  display: flex;
+  gap: 4px;
+}
+
+.ns-ta__macro {
+  padding: 1px 5px;
+  border-radius: var(--ns-radius-xs);
+  font: 600 0.6875rem/1rem var(--ns-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.ns-ta__macro--p {
+  background: var(--ns-data-protein-bg);
+  color: var(--ns-data-protein-text);
+}
+
+.ns-ta__macro--c {
+  background: var(--ns-data-carbs-bg);
+  color: var(--ns-data-carbs-text);
+}
+
+.ns-ta__macro--g {
+  background: var(--ns-data-fat-bg);
+  color: var(--ns-data-fat-text);
+}
+
+// ---- Origen, alérgenos y estado
+
+.ns-ta__pila {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ns-ta__visibilidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ns-ta__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  height: 26px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-text-tertiary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+  white-space: nowrap;
+}
+
+.ns-ta__estado--activo {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+// ---- Acciones
+
+.ns-ta__td-acciones {
+  text-align: right;
+}
+
+.ns-ta__acciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ns-ta__accion {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  border-radius: var(--ns-radius-full);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ta__accion {
+  width: 40px;
+  padding: 0;
+  border: 1px solid var(--ns-border-tinted);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+}
+
+.ns-ta__accion--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+
+  &:hover {
+    border-color: var(--ns-warning);
+    background: var(--ns-warning-bg);
+    color: var(--ns-warning);
+  }
+}
+
+// Tabla estrecha: Ver y Alérgenos solo en el ⋯.
+.ns-ta__accion--secundaria {
+  display: none;
+}
+
+@container ns-ta (min-width: 1180px) {
+  .ns-ta__accion--secundaria {
+    display: inline-flex;
+  }
+}
+
+// ---- Esqueleto
+
+.ns-ta__hueso {
+  display: inline-block;
+  width: 72px;
+  max-width: 100%;
+  height: 12px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+  animation: ns-ta-pulso 1.4s ease-in-out infinite;
+}
+
+.ns-ta__hueso--largo {
+  width: 140px;
+}
+
+.ns-ta__hueso--corto {
+  width: 48px;
+}
+
+.ns-ta__hueso--acciones {
+  float: right;
+  width: 86px;
+  height: 40px;
+}
+
+.ns-ta__inicial.ns-ta__hueso {
+  border: 0;
+  border-radius: var(--ns-radius-md);
+}
+
+@keyframes ns-ta-pulso {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ta,
+  tbody tr,
+  tbody td,
+  .ns-ta__accion {
+    transition: none;
+  }
+
+  .ns-ta__hueso {
+    animation: none;
+  }
+}

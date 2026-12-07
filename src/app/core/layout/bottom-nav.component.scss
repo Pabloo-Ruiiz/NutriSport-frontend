@@ -113,3 +113,37 @@
     transition: none;
   }
 }
+
+// Administrador: cuatro accesos equidistantes; el activo, con el icono en una píldora verde.
+.ns-bottom-nav__lista--cuatro {
+  grid-template-columns: repeat(4, 1fr);
+
+  .ns-bottom-nav__enlace {
+    gap: 4px;
+  }
+
+  .ns-bottom-nav__enlace--activo::before {
+    display: none;
+  }
+}
+
+.ns-bottom-nav__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 28px;
+  border-radius: var(--ns-radius-full);
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  .ns-bottom-nav__enlace--activo & {
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand-border);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-bottom-nav__icono {
+    transition: none;
+  }
+}

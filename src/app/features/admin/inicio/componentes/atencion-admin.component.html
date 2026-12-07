@@ -1,0 +1,83 @@
+<header class="ns-pa-bloque__cabecera">
+  <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="list-checks" [size]="20"></svg></span>
+  <span class="ns-pa-bloque__textos">
+    <h3 class="ns-pa-bloque__titulo" id="ns-ia-atencion-titulo">Requiere atención</h3>
+    <span class="ns-pa-bloque__ayuda">Revisiones y cuentas</span>
+  </span>
+  @if (pendientes() !== null) {
+    <span class="ns-ia-estado" [class.ns-ia-estado--aviso]="pendientes()! > 0">
+      <svg
+        [lucideIcon]="pendientes()! > 0 ? 'triangle-exclamation-point' : 'circle-check'"
+        [size]="14"
+        aria-hidden="true"
+      ></svg>
+      {{ pendientes()! > 0 ? numero(pendientes()) + ' pendientes' : 'Al día' }}
+    </span>
+  }
+</header>
+
+@if (datos(); as d) {
+  <ul class="ns-ia-tareas" role="list">
+    <li>
+      <a
+        class="ns-ia-tarea"
+        [class.ns-ia-tarea--aviso]="(d.alergenosPendientes ?? 0) > 0"
+        routerLink="/admin/catalogo/alimentos"
+        [queryParams]="{ revisados: 'false' }"
+      >
+        <span class="ns-pa-icono ns-pa-icono--pequeno" aria-hidden="true"
+          ><svg lucideIcon="shield-alert" [size]="18"></svg
+        ></span>
+        <span class="ns-ia-tarea__textos">
+          <span class="ns-ia-tarea__etiqueta">Alérgenos por revisar</span>
+          <span class="ns-ia-tarea__ayuda">Alimentos sin revisión de alérgenos</span>
+        </span>
+        <span class="ns-ia-tarea__cifra">{{ numero(d.alergenosPendientes) }}</span>
+      </a>
+    </li>
+    <li>
+      <a
+        class="ns-ia-tarea"
+        [class.ns-ia-tarea--aviso]="(d.ingredientesPendientes ?? 0) > 0"
+        routerLink="/admin/ingredientes"
+      >
+        <span class="ns-pa-icono ns-pa-icono--pequeno" aria-hidden="true"
+          ><svg lucideIcon="list" [size]="18"></svg
+        ></span>
+        <span class="ns-ia-tarea__textos">
+          <span class="ns-ia-tarea__etiqueta">Ingredientes sin emparejar</span>
+          @if (emparejados() !== null) {
+            <span class="ns-ia-tarea__progreso">
+              <span class="ns-pa-barra" aria-hidden="true"><span [style.width.%]="emparejados()"></span></span>
+              {{ emparejados() }} % emparejados
+            </span>
+          } @else {
+            <span class="ns-ia-tarea__ayuda">Recetas con nutrientes por completar</span>
+          }
+        </span>
+        <span class="ns-ia-tarea__cifra">{{ numero(d.ingredientesPendientes) }}</span>
+      </a>
+    </li>
+    <li>
+      <a class="ns-ia-tarea" routerLink="/admin/usuarios" [queryParams]="{ estado: 'BLOQUEADO' }">
+        <span class="ns-pa-icono ns-pa-icono--pequeno" aria-hidden="true"
+          ><svg lucideIcon="user-x" [size]="18"></svg
+        ></span>
+        <span class="ns-ia-tarea__textos">
+          <span class="ns-ia-tarea__etiqueta">Cuentas bloqueadas</span>
+          <span class="ns-ia-tarea__ayuda">Sin acceso a la aplicación</span>
+        </span>
+        <span class="ns-ia-tarea__cifra ns-ia-tarea__cifra--neutra">{{ numero(d.bloqueados) }}</span>
+      </a>
+    </li>
+  </ul>
+} @else {
+  <div class="ns-ia-tareas" aria-hidden="true">
+    @for (n of [1, 2, 3]; track n) {
+      <div class="ns-ia-tarea">
+        <ns-skeleton shape="rect" [width]="36" [height]="36" />
+        <ns-skeleton [width]="'60%'" />
+      </div>
+    }
+  </div>
+}

@@ -96,6 +96,7 @@ Solo para administradores: catálogo de alimentos (alta, edición, revisión de 
 | PATCH | `/admin/recetas/{id}/publicacion` | Publicar o despublicar una receta pública | — | `PublicarRecetaRequest` | `200` `RecetaResponse` | 400, 401, 403, 404 |
 | GET | `/admin/usuarios` | Buscar usuarios | `q?` (string), `estado?` (EstadoUsuario), `page?=0` (integer), `size?=20` (integer), `sort?` (string[]) | — | `200` `Pagina<UsuarioAdminResponse>` | 400, 401, 403 |
 | GET | `/admin/usuarios/{id}` | Datos de cuenta de un usuario | — | — | `200` `UsuarioAdminResponse` | 401, 403, 404 |
+| GET | `/admin/usuarios/{id}/foto` | Foto de perfil de un usuario | — | — | `200` `{ foto: string \| null }` (data URL) | 401, 403, 404 |
 | PATCH | `/admin/usuarios/{id}` | Bloquear o desbloquear y cambiar roles | — | `ActualizarUsuarioAdminRequest` | `200` `UsuarioAdminResponse` | 400, 401, 403, 404, 422 |
 
 **Reglas de cada endpoint** (resumen de la descripción del OpenAPI):
@@ -117,6 +118,7 @@ Solo para administradores: catálogo de alimentos (alta, edición, revisión de 
 - `PATCH /admin/recetas/{id}/publicacion`: Para recetas propias y de TheMealDB. Los campos nulos no cambian. Al fijar las raciones dejan de ser supuestas y se recalculan los nutrientes por ración. Solo las publicadas entran en el planificador.
 - `GET /admin/usuarios`: Los más recientes primero. Máximo 100 por página.
 - `GET /admin/usuarios/{id}`: Nombre, email, roles, estado, verificación del email, último acceso y alta.
+- `GET /admin/usuarios/{id}/foto`: La foto de perfil como data URL, o `foto = null` si no tiene. No es un dato de salud. Va aparte para que el listado no cargue imágenes.
 - `PATCH /admin/usuarios/{id}`: Los campos nulos no cambian. El estado solo puede ser ACTIVO o BLOQUEADO; bloquear cierra todas sus sesiones. Una cuenta eliminada no se puede modificar, y un administrador no puede bloquearse ni quitarse el rol ADMIN (422).
 
 ## §7 · Flujos

@@ -1199,6 +1199,9 @@ Datos de la cuenta del usuario autenticado: nombre y unidades, contraseña, emai
 | DELETE | `/cuenta/consentimiento-salud` | Revocar el consentimiento de datos de salud | — | — | `204` sin cuerpo | 401, 403 |
 | PUT | `/cuenta/email` | Cambiar el email | — | `CambiarEmailRequest` | `202` `MensajeResponse` | 400, 401 |
 | GET | `/cuenta/exportacion` | Exportar todos mis datos | — | — | `200` `ExportacionDatos` | 401, 403 |
+| GET | `/cuenta/foto` | Mi foto de perfil | — | — | `200` `{ foto: string \| null }` (data URL) | 401 |
+| PUT | `/cuenta/foto` | Cambiar mi foto de perfil | — | `{ foto }` (data URL JPEG/PNG/WebP, ≤ 512 KB) | `200` `{ foto }` | 400, 401 |
+| DELETE | `/cuenta/foto` | Eliminar mi foto de perfil | — | — | `204` | 401 |
 | PUT | `/cuenta/password` | Cambiar la contraseña | — | `CambiarPasswordRequest` | `204` sin cuerpo | 400, 401 |
 
 **Reglas de cada endpoint** (resumen de la descripción del OpenAPI):

@@ -13,37 +13,16 @@
   </p>
 
   <div class="ns-af__rejilla">
-    @if (conOrigen()) {
-      <fieldset class="ns-af__bloque ns-af__bloque--ancho" [formGroup]="origen">
-        <legend class="ns-af__leyenda">Origen</legend>
-        <p class="ns-af__ayuda">Se crea público y validado, con los alérgenos pendientes de revisar.</p>
-        <div class="ns-af__fila ns-af__fila--2">
-          <ns-form-field label="Fuente" obligatorio>
-            <ns-select formControlName="fuente" [opciones]="fuentes" />
-          </ns-form-field>
-          <ns-form-field label="Referencia externa" hint="Opcional: código BEDCA, FDC ID de USDA, código de barras…">
-            <input
-              nsInput
-              type="text"
-              formControlName="referenciaExterna"
-              [maxlength]="maxReferencia"
-              autocomplete="off"
-            />
-          </ns-form-field>
-        </div>
-      </fieldset>
-    }
-
     <!-- 1 · Información general -->
     <fieldset class="ns-af__bloque ns-af__bloque--ancho">
       <legend class="ns-af__cabecera">
-        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="tag" [size]="18"></svg></span>
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="apple" [size]="18"></svg></span>
         <span class="ns-af__titulo">Información general</span>
       </legend>
       <p class="ns-af__ayuda">Cómo se llama y cómo lo encontrarás al registrar tus comidas.</p>
 
-      <div class="ns-af__fila ns-af__fila--general">
-        <ns-form-field class="ns-af__nombre" label="Nombre" obligatorio>
+      <div class="ns-af__fila ns-af__fila--2">
+        <ns-form-field label="Nombre" obligatorio>
           <input
             nsInput
             type="text"
@@ -63,6 +42,18 @@
             placeholder="Sin marca"
           />
         </ns-form-field>
+      </div>
+    </fieldset>
+
+    <!-- 2 · Categoría e identificación -->
+    <fieldset class="ns-af__bloque ns-af__bloque--ancho">
+      <legend class="ns-af__cabecera">
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="tag" [size]="18"></svg></span>
+        <span class="ns-af__titulo">Categoría e identificación</span>
+      </legend>
+      <p class="ns-af__ayuda">Dónde se clasifica y en qué unidad se miden sus valores.</p>
+
+      <div class="ns-af__fila ns-af__fila--2">
         <ns-form-field label="Categoría" obligatorio>
           <ns-select
             formControlName="categoriaId"
@@ -73,13 +64,34 @@
         <ns-form-field label="Preparación" hint="Opcional.">
           <ns-select formControlName="preparacion" [opciones]="preparaciones" placeholder="Sin indicar" />
         </ns-form-field>
-        <ns-form-field class="ns-af__unidad" label="Se mide en" obligatorio>
+        <ns-form-field class="ns-af__unidad ns-af__ancho" label="Se mide en" obligatorio>
           <ns-segmented formControlName="unidadBase" [opciones]="unidades" />
         </ns-form-field>
       </div>
+
+      @if (conOrigen()) {
+        <div class="ns-af__fila ns-af__fila--2" [formGroup]="origen">
+          <ns-form-field label="Fuente" obligatorio>
+            <ns-select formControlName="fuente" [opciones]="fuentes" />
+          </ns-form-field>
+          <ns-form-field label="Referencia externa" hint="Opcional: código de barras, código BEDCA, FDC ID de USDA…">
+            <input
+              nsInput
+              type="text"
+              formControlName="referenciaExterna"
+              [maxlength]="maxReferencia"
+              autocomplete="off"
+            />
+          </ns-form-field>
+        </div>
+        <p class="ns-af__nota">
+          <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+          Se crea público y validado, con los alérgenos pendientes de revisar.
+        </p>
+      }
     </fieldset>
 
-    <!-- 2 · Valores nutricionales -->
+    <!-- 3 · Valores nutricionales -->
     <fieldset class="ns-af__bloque ns-af__bloque--ancho">
       <legend class="ns-af__cabecera">
         <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="flame" [size]="18"></svg></span>
@@ -168,11 +180,11 @@
       }
     </fieldset>
 
-    <!-- 3 · Alérgenos: «Contiene» y «Trazas» en pestañas, con un resumen siempre visible -->
-    <fieldset class="ns-af__bloque">
+    <!-- 4 · Alérgenos e intolerancias: «Contiene» y «Trazas» en pestañas, con un resumen siempre visible -->
+    <fieldset class="ns-af__bloque ns-af__bloque--ancho">
       <legend class="ns-af__cabecera">
         <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="shield-check" [size]="18"></svg></span>
-        <span class="ns-af__titulo">Alérgenos</span>
+        <span class="ns-af__titulo">Alérgenos e intolerancias</span>
       </legend>
       <p class="ns-af__ayuda">Marca solo los que declara la etiqueta. Si no tiene ninguno, déjalo vacío.</p>
 
@@ -244,16 +256,68 @@
           </p>
         }
       </div>
+
+      <p class="ns-af__grupo-titulo">Intolerancias</p>
+      <div class="ns-af__opciones">
+        <ns-checkbox class="ns-af__opcion ns-af__opcion--aviso" formControlName="contieneLactosa">
+          <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="milk" [size]="18"></svg></span>
+          <span class="ns-af__opcion-textos">
+            <span class="ns-af__opcion-titulo">Contiene lactosa</span>
+            <span class="ns-af__opcion-detalle">Lleva leche o derivados con lactosa</span>
+          </span>
+        </ns-checkbox>
+      </div>
+      @if (estado()) {
+        <p class="ns-af__nota">
+          <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+          Si cambias los alérgenos o la lactosa, quedarán pendientes de revisar.
+        </p>
+      }
     </fieldset>
 
-    <!-- 4 · Información adicional -->
-    <div class="ns-af__columna">
-      <fieldset class="ns-af__bloque" formArrayName="porciones">
-        <legend class="ns-af__cabecera">
-          <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="scale" [size]="18"></svg></span>
-          <span class="ns-af__titulo">Porciones caseras</span>
-        </legend>
-        <p class="ns-af__ayuda">Medidas que usas en casa, p. ej. «1 cucharada = 10 g». Hasta {{ maxPorciones }}.</p>
+    <!-- 5 · Información alimentaria adicional: dietas y porciones caseras -->
+    <fieldset class="ns-af__bloque ns-af__bloque--ancho">
+      <legend class="ns-af__cabecera">
+        <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="leaf" [size]="18"></svg></span>
+        <span class="ns-af__titulo">Información adicional</span>
+      </legend>
+      <p class="ns-af__ayuda">Dietas compatibles y medidas caseras para registrarlo más rápido.</p>
+
+      <p class="ns-af__grupo-titulo">Dietas compatibles</p>
+      <div class="ns-af__opciones">
+        <ns-checkbox class="ns-af__opcion" formControlName="aptoVegano">
+          <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="vegan" [size]="18"></svg></span>
+          <span class="ns-af__opcion-textos">
+            <span class="ns-af__opcion-titulo">Apto para veganos</span>
+            <span class="ns-af__opcion-detalle">Sin nada de origen animal</span>
+          </span>
+        </ns-checkbox>
+        <ns-checkbox class="ns-af__opcion" formControlName="aptoVegetariano">
+          <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="salad" [size]="18"></svg></span>
+          <span class="ns-af__opcion-textos">
+            <span class="ns-af__opcion-titulo">Apto para vegetarianos</span>
+            <span class="ns-af__opcion-detalle">Sin carne ni pescado</span>
+          </span>
+        </ns-checkbox>
+        <ns-checkbox class="ns-af__opcion" formControlName="aptoPescetariano">
+          <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="fish" [size]="18"></svg></span>
+          <span class="ns-af__opcion-textos">
+            <span class="ns-af__opcion-titulo">Apto para pescetarianos</span>
+            <span class="ns-af__opcion-detalle">Sin carne; puede llevar pescado</span>
+          </span>
+        </ns-checkbox>
+      </div>
+      <p class="ns-af__nota">
+        <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+        «Apto para veganos» marca también vegetariano y pescetariano.
+      </p>
+
+      <div class="ns-af__subtitulo">
+        <span>Porciones caseras</span>
+        <span class="ns-af__etiqueta">Hasta {{ maxPorciones }}</span>
+      </div>
+      <p class="ns-af__ayuda">Medidas que usas en casa, p. ej. «1 cucharada = 10 g».</p>
+      <div class="ns-af__porciones" formArrayName="porciones">
         @for (porcion of form.controls.porciones.controls; track porcion; let i = $index) {
           <div class="ns-af__porcion" [formGroupName]="i">
             <ns-form-field label="Nombre de la porción" obligatorio>
@@ -285,54 +349,64 @@
             Añadir porción
           </button>
         }
-      </fieldset>
+      </div>
+    </fieldset>
 
-      <fieldset class="ns-af__bloque">
-        <legend class="ns-af__cabecera">
-          <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="leaf" [size]="18"></svg></span>
-          <span class="ns-af__titulo">Lactosa y dietas</span>
-        </legend>
-
-        <p class="ns-af__grupo-titulo">Intolerancias</p>
-        <div class="ns-af__opciones">
-          <ns-checkbox class="ns-af__opcion ns-af__opcion--aviso" formControlName="contieneLactosa">
-            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="milk" [size]="18"></svg></span>
-            <span class="ns-af__opcion-textos">
-              <span class="ns-af__opcion-titulo">Contiene lactosa</span>
-              <span class="ns-af__opcion-detalle">Lleva leche o derivados con lactosa</span>
-            </span>
-          </ns-checkbox>
-        </div>
-
-        <p class="ns-af__grupo-titulo">Dietas compatibles</p>
-        <div class="ns-af__opciones">
-          <ns-checkbox class="ns-af__opcion" formControlName="aptoVegano">
-            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="vegan" [size]="18"></svg></span>
-            <span class="ns-af__opcion-textos">
-              <span class="ns-af__opcion-titulo">Apto para veganos</span>
-              <span class="ns-af__opcion-detalle">Sin nada de origen animal</span>
-            </span>
-          </ns-checkbox>
-          <ns-checkbox class="ns-af__opcion" formControlName="aptoVegetariano">
-            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="salad" [size]="18"></svg></span>
-            <span class="ns-af__opcion-textos">
-              <span class="ns-af__opcion-titulo">Apto para vegetarianos</span>
-              <span class="ns-af__opcion-detalle">Sin carne ni pescado</span>
-            </span>
-          </ns-checkbox>
-          <ns-checkbox class="ns-af__opcion" formControlName="aptoPescetariano">
-            <span class="ns-af__opcion-icono" aria-hidden="true"><svg lucideIcon="fish" [size]="18"></svg></span>
-            <span class="ns-af__opcion-textos">
-              <span class="ns-af__opcion-titulo">Apto para pescetarianos</span>
-              <span class="ns-af__opcion-detalle">Sin carne; puede llevar pescado</span>
-            </span>
-          </ns-checkbox>
-        </div>
-        <p class="ns-af__nota">
-          <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
-          «Apto para veganos» marca también vegetariano y pescetariano.
-        </p>
-      </fieldset>
-    </div>
+    <!-- 6 · Estado y verificación (solo administración, al editar): lo gestiona el sistema -->
+    @if (estado(); as e) {
+      <section class="ns-af__bloque ns-af__bloque--ancho" [attr.aria-labelledby]="idEstado">
+        <header class="ns-af__cabecera">
+          <span class="ns-af__icono" aria-hidden="true"><svg lucideIcon="badge-check" [size]="18"></svg></span>
+          <h3 class="ns-af__titulo" [id]="idEstado">Estado y verificación</h3>
+        </header>
+        <p class="ns-af__ayuda">Lo gestiona el sistema: no se edita aquí.</p>
+        <dl class="ns-af__estado">
+          <div class="ns-af__dato">
+            <dt>Fuente de los datos</dt>
+            <dd><ns-source-badge [fuente]="e.fuente" /></dd>
+          </div>
+          <div class="ns-af__dato">
+            <dt>Referencia externa</dt>
+            <dd class="ns-tnum">{{ e.referenciaExterna || 'Sin referencia' }}</dd>
+          </div>
+          <div class="ns-af__dato">
+            <dt>Visibilidad</dt>
+            <dd>
+              <svg [lucideIcon]="e.visibilidad === 'PRIVADO' ? 'lock' : 'users'" [size]="14" aria-hidden="true"></svg>
+              {{ e.visibilidad === 'PRIVADO' ? 'Privado de un usuario' : 'Público' }}
+            </dd>
+          </div>
+          <div class="ns-af__dato" [class.ns-af__dato--ok]="e.validado">
+            <dt>Datos nutricionales</dt>
+            <dd>
+              <svg [lucideIcon]="e.validado ? 'badge-check' : 'circle-dot'" [size]="14" aria-hidden="true"></svg>
+              {{ e.validado ? 'Validados' : 'Sin validar' }}
+            </dd>
+          </div>
+          <div
+            class="ns-af__dato"
+            [class.ns-af__dato--ok]="e.alergenosRevisados"
+            [class.ns-af__dato--aviso]="!e.alergenosRevisados"
+          >
+            <dt>Alérgenos</dt>
+            <dd>
+              <svg
+                [lucideIcon]="e.alergenosRevisados ? 'circle-check' : 'triangle-exclamation-point'"
+                [size]="14"
+                aria-hidden="true"
+              ></svg>
+              {{ e.alergenosRevisados ? 'Revisados' : 'Pendientes de revisar' }}
+            </dd>
+          </div>
+          <div class="ns-af__dato" [class.ns-af__dato--ok]="e.activo">
+            <dt>Estado</dt>
+            <dd>
+              <span class="ns-af__punto-estado" aria-hidden="true"></span>
+              {{ e.activo ? 'Activo' : 'Desactivado' }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+    }
   </div>
 </form>

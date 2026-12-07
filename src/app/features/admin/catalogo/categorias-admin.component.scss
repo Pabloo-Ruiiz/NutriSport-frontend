@@ -1,24 +1,24 @@
-// Categorías del catálogo (administración). Solo tokens --ns-*.
+// Categorías del catálogo (administración). Superficies verdes de .ns-ventana-alimento
+// (styles/components/_ventana-alimento.scss), como /admin/catalogo/alimentos. Desde 900 px de
+// ancho, columnas alineadas; por debajo, tarjetas con tres casillas iguales y tres acciones.
+// Solo tokens --ns-*.
 @use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-5);
+  gap: var(--ns-space-4);
 }
 
-.ns-cat__barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ns-space-3);
-}
+/* ---------- Lista ---------- */
 
-.ns-cat__carga {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-2);
+.ns-cat__lista {
+  container: ns-cat / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
 }
 
 .ns-cat__arbol,
@@ -28,63 +28,364 @@
   list-style: none;
 }
 
-.ns-cat__arbol {
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-lg);
-  background: var(--ns-surface);
+.ns-cat__arbol:focus-visible {
+  @include m.focus-ring;
+  outline-offset: -2px;
 }
 
-.ns-cat__arbol > .ns-cat__nodo + .ns-cat__nodo,
-.ns-cat__subarbol {
-  border-top: 1px solid var(--ns-border);
-}
-
-.ns-cat__subarbol .ns-cat__nodo + .ns-cat__nodo {
-  border-top: 1px solid var(--ns-border);
-}
-
-// Sangría por nivel.
+// Columnas de escritorio: Categoría · Sección · Orden · Subcategorías · Acciones.
+.ns-cat__columnas,
 .ns-cat__fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ns-space-2) var(--ns-space-4);
-  min-height: 52px;
-  padding: var(--ns-space-2) var(--ns-space-4);
-  padding-inline-start: calc(var(--ns-space-4) + var(--nivel, 0) * var(--ns-space-6));
+  --ns-cat-columnas: minmax(0, 1fr) 200px 72px 148px 300px;
+}
 
-  @include bp.down(md) {
-    padding-inline-start: calc(var(--ns-space-4) + var(--nivel, 0) * var(--ns-space-4));
+.ns-cat__lista--receta {
+  .ns-cat__columnas,
+  .ns-cat__fila {
+    --ns-cat-columnas: minmax(0, 1fr) 72px 148px 300px;
   }
 }
 
-.ns-cat__datos {
+.ns-cat__columnas {
+  display: none;
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-3) var(--ns-space-5);
+  border-bottom: 1px solid var(--ns-border-tinted);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-tertiary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  @container ns-cat (min-width: 900px) {
+    display: grid;
+    grid-template-columns: var(--ns-cat-columnas);
+  }
+}
+
+.ns-cat__col-centro {
+  text-align: center;
+}
+
+.ns-cat__col-fin {
+  text-align: right;
+}
+
+// Separadores: entre principales, línea completa; entre subcategorías, línea fina.
+.ns-cat__nodo--raiz + .ns-cat__nodo--raiz {
+  border-top: 1px solid var(--ns-border-tinted);
+}
+
+.ns-cat__subarbol > .ns-cat__nodo {
+  border-top: 1px dashed var(--ns-border-tinted);
+}
+
+/* ---------- Fila (tarjeta en móvil) ---------- */
+
+.ns-cat__fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'principal principal principal'
+    'celdas celdas celdas'
+    'acciones acciones acciones';
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-4);
+  padding-left: calc(var(--ns-space-4) + var(--nivel, 0) * var(--ns-space-4));
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: rgba(50, 213, 131, 0.035);
+  }
+
+  @container ns-cat (min-width: 900px) {
+    grid-template-columns: var(--ns-cat-columnas);
+    grid-template-areas: none;
+    align-items: center;
+    gap: var(--ns-space-4);
+    min-height: 72px;
+    padding: var(--ns-space-3) var(--ns-space-5);
+  }
+}
+
+.ns-cat__fila--sub {
+  background: rgba(6, 18, 12, 0.35);
+}
+
+// Casillas de datos: en móvil, una fila de casillas iguales (3, o 2 en recetas).
+.ns-cat__fila > .ns-cat__celda {
+  grid-area: auto;
+}
+
+.ns-cat__principal {
+  display: flex;
+  grid-area: principal;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+
+  @container ns-cat (min-width: 900px) {
+    grid-area: auto;
+    // Sangría por nivel solo dentro de la primera columna: las demás quedan alineadas.
+    padding-left: calc(var(--nivel, 0) * var(--ns-space-6));
+  }
+}
+
+.ns-cat__rama {
+  flex-shrink: 0;
+  color: var(--ns-brand-border);
+}
+
+.ns-cat__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(145deg, var(--ns-leaf), var(--ns-action-primary));
+  color: var(--ns-text-on-accent);
+
+  .ns-cat__fila--sub & {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--ns-brand-border);
+    border-radius: var(--ns-radius-md);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+  }
+}
+
+.ns-cat__textos {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-1);
+  gap: 2px;
   min-width: 0;
 }
 
 .ns-cat__nombre {
-  font-weight: 600;
+  font: 700 1rem/1.375rem var(--ns-font-display);
   overflow-wrap: anywhere;
+
+  .ns-cat__fila--sub & {
+    font: 600 0.9375rem/1.25rem var(--ns-font-body);
+  }
 }
 
-.ns-cat__meta {
+.ns-cat__jerarquia {
+  overflow: hidden;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Celdas ---------- */
+
+// Móvil: casilla con rótulo encima. Escritorio: solo el valor, bajo la cabecera de columnas.
+.ns-cat__celda {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+
+  @container ns-cat (min-width: 900px) {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+.ns-cat__celda--orden {
+  @container ns-cat (min-width: 900px) {
+    align-items: center;
+  }
+}
+
+// En recetas no hay sección: las dos casillas ocupan la fila (1,5 columnas cada una).
+.ns-cat__lista--receta .ns-cat__fila > .ns-cat__celda {
+  grid-column: span 1;
+}
+
+.ns-cat__lista--receta .ns-cat__fila {
+  @container ns-cat (max-width: 899.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'principal principal'
+      'celdas celdas'
+      'acciones acciones';
+  }
+}
+
+.ns-cat__rotulo {
+  color: var(--ns-text-tertiary);
+  font: 700 0.625rem/0.875rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  @container ns-cat (min-width: 900px) {
+    @include m.sr-only;
+  }
+}
+
+.ns-cat__seccion {
+  display: inline-flex;
   align-items: center;
-  gap: var(--ns-space-2);
+  align-self: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ns-text);
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
+}
+
+.ns-cat__orden {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 36px;
+  height: 26px;
+  padding: 0 var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.8125rem/1 var(--ns-font-body);
+
+  @container ns-cat (min-width: 900px) {
+    align-self: center;
+  }
 }
 
 .ns-cat__hijos {
-  color: var(--ns-text-tertiary);
-  font-size: 0.8125rem;
+  color: var(--ns-text);
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
 }
 
+.ns-cat__sin-dato {
+  color: var(--ns-text-tertiary);
+  font: 500 0.8125rem/1.25rem var(--ns-font-body);
+}
+
+/* ---------- Acciones ---------- */
+
 .ns-cat__acciones {
+  display: grid;
+  grid-area: acciones;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  gap: var(--ns-space-2);
+
+  @container ns-cat (min-width: 900px) {
+    grid-area: auto;
+    grid-template-columns: 104px 148px 40px;
+    justify-content: end;
+  }
+}
+
+.ns-cat__accion {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--ns-space-1);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-secondary);
+  font: 600 0.8125rem/1 var(--ns-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  @container ns-cat (min-width: 900px) {
+    height: 40px;
+  }
+}
+
+// Principal: verde relleno.
+.ns-cat__accion--editar {
+  border-color: transparent;
+  background: var(--ns-action-primary);
+  color: #fff;
+
+  &:hover {
+    background: var(--ns-action-primary-hover);
+  }
+
+  &:active {
+    background: var(--ns-action-primary-active);
+  }
+}
+
+// Secundaria: contorno verde.
+.ns-cat__accion--sub {
+  border-color: var(--ns-brand-border);
+  color: var(--ns-brand);
+
+  &:hover {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+  }
+}
+
+// Destructiva: rojo, solo icono (con texto para lectores de pantalla).
+.ns-cat__accion--eliminar {
+  padding: 0;
+  border-color: var(--ns-error-border);
+  color: var(--ns-error);
+
+  &:hover:not(:disabled) {
+    border-color: var(--ns-error);
+    background: var(--ns-error-bg);
+  }
+}
+
+@keyframes ns-cat-pulso {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@include m.reduced-motion {
+  .ns-cat__fila,
+  .ns-cat__accion {
+    transition: none;
+  }
+
+  .ns-cat__hueso {
+    animation: none;
+  }
 }

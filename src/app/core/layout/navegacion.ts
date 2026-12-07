@@ -46,11 +46,35 @@ export const CREAR_ALIMENTO: ElementoNav = {
   icono: 'plus',
   query: { crear: '1' },
 };
-export const ADMINISTRACION: ElementoNav = {
-  etiqueta: 'Administración',
-  ruta: '/admin/usuarios',
-  icono: 'shield-check',
+/** Página de inicio de quien tiene el rol ADMIN. */
+export const RUTA_INICIO_ADMIN = '/admin/inicio';
+
+// ---- Administración (rol ADMIN): navegación propia, sin los apartados de nutrición y deporte
+
+export const INICIO_ADMIN: ElementoNav = { etiqueta: 'Inicio', ruta: RUTA_INICIO_ADMIN, icono: 'layout-dashboard' };
+export const USUARIOS_ADMIN: ElementoNav = { etiqueta: 'Usuarios', ruta: '/admin/usuarios', icono: 'users' };
+export const CATALOGO_ADMIN: ElementoNav = { etiqueta: 'Catálogo', ruta: '/admin/catalogo', icono: 'library' };
+export const INGREDIENTES_ADMIN: ElementoNav = {
+  etiqueta: 'Ingredientes',
+  ruta: '/admin/ingredientes',
+  icono: 'list',
 };
+export const PERFIL_ADMIN: ElementoNav = { etiqueta: 'Perfil', ruta: '/admin/perfil', icono: 'user' };
+
+/** Barra lateral del administrador (ordenador y tableta). */
+export const NAVEGACION_ADMIN: readonly GrupoNav[] = [
+  { titulo: 'Principal', elementos: [INICIO_ADMIN] },
+  { titulo: 'Administración', soloAdmin: true, elementos: [USUARIOS_ADMIN, CATALOGO_ADMIN] },
+  { titulo: 'Inteligencia', elementos: [ASISTENTE] },
+];
+
+/** Móvil (administrador): barra inferior con cuatro accesos iguales. */
+export const BARRA_INFERIOR_ADMIN: readonly ElementoNav[] = [
+  INICIO_ADMIN,
+  USUARIOS_ADMIN,
+  CATALOGO_ADMIN,
+  PERFIL_ADMIN,
+];
 
 /** Grupos de la barra lateral (ordenador y tableta), en orden. */
 export const NAVEGACION: readonly GrupoNav[] = [
@@ -59,20 +83,15 @@ export const NAVEGACION: readonly GrupoNav[] = [
   // En la barra lateral se llama «Actividad»; en la hoja de «Actividad» del móvil, «Entrenamientos».
   { titulo: 'Rendimiento', elementos: [{ ...ACTIVIDAD, etiqueta: 'Actividad' }] },
   { titulo: 'Inteligencia', elementos: [ASISTENTE] },
-  {
-    titulo: 'Administración',
-    soloAdmin: true,
-    elementos: [
-      { etiqueta: 'Usuarios', ruta: '/admin/usuarios', icono: 'users' },
-      { etiqueta: 'Catálogo', ruta: '/admin/catalogo', icono: 'library' },
-      { etiqueta: 'Ingredientes', ruta: '/admin/ingredientes', icono: 'list' },
-    ],
-  },
 ];
 
-/** Grupos que ve el usuario: los de administración solo si es ADMIN. */
+/**
+ * Grupos de la barra lateral. Quien tiene el rol ADMIN ve solo la navegación de administración
+ * (NAVEGACION_ADMIN); el resto, la del deportista sin los grupos `soloAdmin`.
+ */
 export function gruposVisibles(esAdmin: boolean, grupos: readonly GrupoNav[] = NAVEGACION): GrupoNav[] {
-  return grupos.filter((grupo) => !grupo.soloAdmin || esAdmin);
+  if (esAdmin) return [...NAVEGACION_ADMIN];
+  return grupos.filter((grupo) => !grupo.soloAdmin);
 }
 
 export interface AccionRegistro extends ElementoNav {

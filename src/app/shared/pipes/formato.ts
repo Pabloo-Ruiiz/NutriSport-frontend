@@ -58,11 +58,28 @@ export type FormatoFecha = 'corta' | 'larga' | 'diaMes' | 'diaMesAnio' | 'hora';
 const PATRON_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const PATRON_HORA = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/;
 
-const formatoCorta = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
-const formatoLarga = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
-const formatoDiaMes = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
-const formatoDiaMesAnio = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
-const formatoHora = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const OPCIONES_FECHA: Record<FormatoFecha, Intl.DateTimeFormatOptions> = {
+  corta: { weekday: 'short', day: 'numeric', month: 'short' },
+  larga: { weekday: 'long', day: 'numeric', month: 'long' },
+  diaMes: { day: 'numeric', month: 'short' },
+  diaMesAnio: { day: 'numeric', month: 'short', year: 'numeric' },
+  hora: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+};
+const formatosFecha = new Map<FormatoFecha, Intl.DateTimeFormat>();
+
+/**
+ * Formateador de fechas creado la primera vez que se usa, no al cargar el módulo: crear un
+ * Intl.DateTimeFormat carga los datos del idioma (~30 ms cada uno en un móvil) y este módulo lo
+ * importan pantallas, como el login, que no formatean ninguna fecha.
+ */
+function formatoFecha(formato: FormatoFecha): Intl.DateTimeFormat {
+  let formateador = formatosFecha.get(formato);
+  if (!formateador) {
+    formateador = new Intl.DateTimeFormat(LOCALE, OPCIONES_FECHA[formato]);
+    formatosFecha.set(formato, formateador);
+  }
+  return formateador;
+}
 
 /** "AAAA-MM-DD" → fecha local (mediodía); ISO con hora → instante. Inválida → null. */
 function aDate(valor: string): Date | null {
@@ -76,7 +93,7 @@ function aDate(valor: string): Date | null {
 
 /** "sáb. 21 nov": Intl da "sáb, 21 nov", así que se compone a partir de las partes. */
 function fechaCorta(fecha: Date): string {
-  const partes = formatoCorta.formatToParts(fecha);
+  const partes = formatoFecha('corta').formatToParts(fecha);
   const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? '';
   return `${parte('weekday').replace(/\.$/, '')}. ${parte('day')} ${parte('month').replace(/\.$/, '')}`;
 }
@@ -106,12 +123,12 @@ export function formatearFecha(valor: string | null | undefined, formato: Format
     case 'corta':
       return fechaCorta(fecha);
     case 'larga':
-      return formatoLarga.format(fecha);
+      return formatoFecha('larga').format(fecha);
     case 'diaMes':
-      return formatoDiaMes.format(fecha).replace('.', '');
+      return formatoFecha('diaMes').format(fecha).replace('.', '');
     case 'diaMesAnio':
-      return formatoDiaMesAnio.format(fecha).replace('.', '');
+      return formatoFecha('diaMesAnio').format(fecha).replace('.', '');
     case 'hora':
-      return formatoHora.format(fecha);
+      return formatoFecha('hora').format(fecha);
   }
 }

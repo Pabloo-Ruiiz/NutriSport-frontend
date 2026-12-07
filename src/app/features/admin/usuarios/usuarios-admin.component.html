@@ -1,23 +1,72 @@
-<header class="ns-usuarios__cabecera">
-  <h2 class="ns-text-h3 ns-usuarios__titulo">Usuarios</h2>
-  <p class="ns-usuarios__ayuda">Busca cuentas, bloquéalas o cambia sus roles. Aquí nunca se ven datos de salud.</p>
+<!-- Cabecera: qué es, cuántos hay y la garantía de privacidad -->
+<header class="ns-uadm__cabecera">
+  <img class="ns-uadm__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <span class="ns-uadm__cabecera-icono" aria-hidden="true"><svg lucideIcon="users" [size]="24"></svg></span>
+  <div class="ns-uadm__cabecera-textos">
+    <h2 class="ns-uadm__titulo">Usuarios</h2>
+    <p class="ns-uadm__resumen">
+      @if (pagina()) {
+        <strong class="ns-tnum">{{ total() }}</strong>
+        <span aria-hidden="true">·</span>
+      }
+      Consulta cuentas, cambia sus roles o bloquea el acceso.
+    </p>
+  </div>
+  <p class="ns-uadm__privacidad">
+    <svg lucideIcon="shield-check" [size]="16" aria-hidden="true"></svg>
+    Aquí nunca se ven datos de salud
+  </p>
 </header>
 
-<div class="ns-usuarios__filtros" role="search">
-  <ns-form-field class="ns-usuarios__buscar" label="Buscar por nombre o email">
+<!-- Buscador y Filtros -->
+<div class="ns-uadm__barra" role="search">
+  <label class="ns-uadm__buscador">
+    <svg class="ns-uadm__lupa" lucideIcon="search" [size]="18" aria-hidden="true"></svg>
+    <span class="ns-sr-only">Buscar por nombre o email</span>
     <input
-      nsInput
       type="search"
       autocomplete="off"
-      placeholder="Ana, ana@correo.com…"
+      placeholder="Buscar por nombre o email…"
       [value]="texto()"
       (input)="alEscribir($event)"
     />
-  </ns-form-field>
-  <ns-form-field class="ns-usuarios__estado" label="Estado">
-    <ns-select [formControl]="estadoControl" [opciones]="opcionesEstado" />
-  </ns-form-field>
+    @if (texto()) {
+      <button type="button" class="ns-uadm__borrar" aria-label="Borrar la búsqueda" (click)="borrarBusqueda()">
+        <svg lucideIcon="x" [size]="16" aria-hidden="true"></svg>
+      </button>
+    }
+  </label>
+  <button
+    type="button"
+    class="ns-uadm__filtros"
+    [class.ns-uadm__filtros--activos]="numeroFiltros() > 0"
+    aria-haspopup="dialog"
+    (click)="abrirFiltros()"
+  >
+    <svg lucideIcon="sliders-horizontal" [size]="18" aria-hidden="true"></svg>
+    Filtros
+    @if (numeroFiltros() > 0) {
+      <span class="ns-uadm__contador">{{ numeroFiltros() }}<span class="ns-sr-only"> activos</span></span>
+    }
+  </button>
 </div>
+
+@if (chips().length) {
+  <ul class="ns-uadm__chips" role="list" aria-label="Filtros aplicados">
+    @for (c of chips(); track c.clave) {
+      <li>
+        <button type="button" class="ns-uadm__chip" (click)="quitarFiltro(c.clave)">
+          {{ c.etiqueta }}
+          <svg lucideIcon="x" [size]="14" aria-hidden="true"></svg>
+          <span class="ns-sr-only">: quitar filtro</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button type="button" class="ns-uadm__limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </li>
+  </ul>
+}
 
 @if (error(); as mensaje) {
   <ns-alert type="error" titulo="No hemos podido cargar los usuarios">
@@ -26,72 +75,197 @@
       Reintentar
     </button>
   </ns-alert>
-} @else {
-  <ns-table
-    etiqueta="Usuarios"
-    filasPulsables
-    [columns]="columnas"
-    [data]="filas()"
-    [sort]="orden()"
-    (sortChange)="ordenar($event)"
-    [cargando]="cargando() && !pagina()"
-    [actualizando]="cargando() && !!pagina()"
-    [filasCarga]="filtro().size > 10 ? 10 : filtro().size"
-    [textoVacio]="hayFiltros() ? 'Ningún usuario coincide con la búsqueda' : 'Aún no hay usuarios'"
-    [descripcionVacio]="hayFiltros() ? 'Prueba con otro nombre o email, o cambia el estado.' : undefined"
-    (filaPulsada)="abrir($event)"
-  >
-    <ng-template nsCelda="nombre" [nsCeldaDe]="filas()" let-u>
-      <button type="button" class="ns-usuarios__nombre" aria-haspopup="dialog" (click)="abrir(u)">
-        {{ u.nombre }}<span class="ns-sr-only">: ver detalle</span>
-      </button>
-    </ng-template>
-    <ng-template nsCelda="email" [nsCeldaDe]="filas()" let-u>
-      <span class="ns-usuarios__email">{{ u.email }}</span>
-    </ng-template>
-    <ng-template nsCelda="roles" [nsCeldaDe]="filas()" let-u>
-      <span class="ns-usuarios__badges">
-        @for (rol of rolesOrdenados(u.roles); track rol) {
-          <ns-badge [variant]="varianteRol[rol]">{{ rol | etiqueta: 'rol' }}</ns-badge>
-        }
-      </span>
-    </ng-template>
-    <ng-template nsCelda="estado" [nsCeldaDe]="filas()" let-u>
-      <ns-badge [variant]="varianteEstado[u.estado]">{{ u.estado | etiqueta: 'estadoUsuario' }}</ns-badge>
-    </ng-template>
-    <ng-template nsCelda="emailVerificado" [nsCeldaDe]="filas()" let-u>
-      <span class="ns-usuarios__verificado" [class.ns-usuarios__verificado--no]="!u.emailVerificado">
-        <svg
-          [lucideIcon]="u.emailVerificado ? 'circle-check' : 'circle-exclamation-point'"
-          [size]="16"
-          aria-hidden="true"
-        ></svg>
-        {{ u.emailVerificado ? 'Verificado' : 'Sin verificar' }}
-      </span>
-    </ng-template>
-    <ng-template nsCelda="ultimoAcceso" [nsCeldaDe]="filas()" let-u>
-      @if (u.ultimoAcceso) {
-        <time [attr.datetime]="u.ultimoAcceso">{{ u.ultimoAcceso | fechaCorta: 'diaMesAnio' }}</time>
-      } @else {
-        <span class="ns-usuarios__nunca">Nunca</span>
-      }
-    </ng-template>
-    <ng-template nsCelda="creadoEn" [nsCeldaDe]="filas()" let-u>
-      <time [attr.datetime]="u.creadoEn">{{ u.creadoEn | fechaCorta: 'diaMesAnio' }}</time>
-    </ng-template>
-
+} @else if (sinResultados()) {
+  <section class="ns-uadm__estado" role="status">
+    <span class="ns-uadm__estado-icono" aria-hidden="true">
+      <svg [lucideIcon]="hayFiltros() ? 'search' : 'users'" [size]="24"></svg>
+    </span>
+    <h3 class="ns-uadm__estado-titulo">
+      {{ hayFiltros() ? 'Ningún usuario coincide con la búsqueda' : 'Aún no hay usuarios' }}
+    </h3>
+    <p class="ns-uadm__estado-texto">
+      {{
+        hayFiltros()
+          ? 'Prueba con otro nombre o email, o cambia el estado en «Filtros».'
+          : 'Las cuentas aparecerán aquí en cuanto alguien se registre.'
+      }}
+    </p>
     @if (hayFiltros()) {
-      <button nsTablaVacia nsButton type="button" variant="secondary" (click)="limpiarFiltros()">
-        Limpiar filtros
-      </button>
+      <button nsButton type="button" variant="secondary" icon="x" (click)="limpiarFiltros()">Limpiar filtros</button>
     }
-  </ns-table>
+  </section>
+} @else {
+  <!--
+    Tabla de usuarios: desde 900 px de ancho, columnas Usuario · Rol · Estado · Actividad ·
+    Acciones; por debajo, cada fila es una tarjeta. La fila entera abre el detalle con el ratón; con
+    teclado, el botón del nombre o el menú ⋯.
+  -->
+  <div class="ns-ut" [class.ns-ut--actualizando]="cargando() && !!pagina()">
+    <table class="ns-ut__tabla" role="table" aria-label="Usuarios" [attr.aria-busy]="cargando() || null">
+      <thead class="ns-ut__cabeza" role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col" [attr.aria-sort]="ariaSort('nombre', 'email')">
+            <span class="ns-ut__ordenes">
+              <ng-container *ngTemplateOutlet="botonOrden; context: { campo: 'nombre', texto: 'Nombre' }" />
+              <span class="ns-ut__barra" aria-hidden="true">/</span>
+              <ng-container *ngTemplateOutlet="botonOrden; context: { campo: 'email', texto: 'Email' }" />
+            </span>
+          </th>
+          <th role="columnheader" scope="col">Rol</th>
+          <th role="columnheader" scope="col">Estado</th>
+          <th role="columnheader" scope="col" [attr.aria-sort]="ariaSort('ultimoAcceso', 'creadoEn')">
+            <span class="ns-ut__ordenes">
+              <ng-container
+                *ngTemplateOutlet="botonOrden; context: { campo: 'ultimoAcceso', texto: 'Último acceso' }"
+              />
+              <span class="ns-ut__barra" aria-hidden="true">/</span>
+              <ng-container *ngTemplateOutlet="botonOrden; context: { campo: 'creadoEn', texto: 'Alta' }" />
+            </span>
+          </th>
+          <th role="columnheader" scope="col" class="ns-ut__fin">Acciones</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @if (cargaInicial()) {
+          @for (n of esqueletos; track n) {
+            <tr class="ns-ut__fila ns-ut__fila--esqueleto" role="row" aria-hidden="true">
+              <td class="ns-ut__usuario" role="cell">
+                <span class="ns-ut__avatar ns-ut__hueso"></span>
+                <span class="ns-ut__textos">
+                  <span class="ns-ut__hueso ns-ut__hueso--largo"></span>
+                  <span class="ns-ut__hueso"></span>
+                </span>
+              </td>
+            </tr>
+          }
+        } @else {
+          @for (u of filas(); track u.id) {
+            @let admin = esAdmin(u);
+            @let yo = u.id === miId();
+            <tr
+              class="ns-ut__fila"
+              role="row"
+              [class.ns-ut__fila--admin]="admin"
+              [class.ns-ut__fila--bloqueado]="u.estado === 'BLOQUEADO'"
+              [class.ns-ut__fila--eliminado]="u.estado === 'ELIMINADO'"
+              (click)="alPulsarFila($event, u)"
+            >
+              <!-- Usuario: avatar, nombre (abre el detalle) y email -->
+              <td class="ns-ut__usuario" role="cell">
+                @let foto = avatar(u);
+                <span class="ns-ut__avatar" [class.ns-ut__avatar--foto]="foto" aria-hidden="true">
+                  @if (foto) {
+                    <span class="ns-ut__avatar-recorte"><img class="ns-avatar-foto" [src]="foto" alt="" /></span>
+                  } @else {
+                    {{ iniciales(u.nombre) }}
+                  }
+                  @if (u.estado === 'BLOQUEADO') {
+                    <span class="ns-ut__avatar-marca ns-ut__avatar-marca--bloqueo"
+                      ><svg lucideIcon="lock" [size]="10"></svg
+                    ></span>
+                  } @else if (admin) {
+                    <span class="ns-ut__avatar-marca"><svg lucideIcon="shield-check" [size]="10"></svg></span>
+                  }
+                </span>
+                <span class="ns-ut__textos">
+                  <button
+                    type="button"
+                    class="ns-usuarios__nombre ns-ut__nombre"
+                    aria-haspopup="dialog"
+                    (click)="abrir(u)"
+                  >
+                    {{ u.nombre }}<span class="ns-sr-only">: ver detalle</span>
+                  </button>
+                  <span class="ns-ut__email">
+                    {{ u.email }}
+                    @if (yo) {
+                      <span class="ns-ut__tu">Tú</span>
+                    }
+                  </span>
+                </span>
+              </td>
+
+              <!-- Rol -->
+              <td class="ns-ut__celda" role="cell">
+                <span class="ns-ut__rotulo">Rol </span>
+                <span class="ns-ut__roles">
+                  @for (rol of rolesOrdenados(u.roles); track rol) {
+                    <span class="ns-ut__rol" [class.ns-ut__rol--admin]="rol === 'ADMIN'">
+                      <svg
+                        [lucideIcon]="rol === 'ADMIN' ? 'shield-check' : 'user'"
+                        [size]="13"
+                        aria-hidden="true"
+                      ></svg>
+                      {{ rol | etiqueta: 'rol' }}
+                    </span>
+                  }
+                </span>
+              </td>
+
+              <!-- Estado de la cuenta y del email -->
+              <td class="ns-ut__celda" role="cell">
+                <span class="ns-ut__rotulo">Estado </span>
+                <span class="ns-ut__estado" [class]="'ns-ut__estado--' + u.estado.toLowerCase()">
+                  <svg
+                    [lucideIcon]="u.estado === 'ACTIVO' ? 'circle-check' : u.estado === 'BLOQUEADO' ? 'lock' : 'user-x'"
+                    [size]="13"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ u.estado | etiqueta: 'estadoUsuario' }}
+                </span>
+                <span class="ns-ut__verificado" [class.ns-ut__verificado--no]="!u.emailVerificado">
+                  <svg [lucideIcon]="u.emailVerificado ? 'mail-check' : 'mail'" [size]="13" aria-hidden="true"></svg>
+                  {{ u.emailVerificado ? 'Verificado' : 'Sin verificar' }}
+                </span>
+              </td>
+
+              <!-- Actividad -->
+              <td class="ns-ut__celda" role="cell">
+                <span class="ns-ut__rotulo">Actividad </span>
+                <span class="ns-ut__acceso">
+                  @if (u.ultimoAcceso) {
+                    <time [attr.datetime]="u.ultimoAcceso">{{ u.ultimoAcceso | fechaCorta: 'diaMesAnio' }}</time>
+                  } @else {
+                    <span class="ns-ut__nunca">Nunca ha entrado</span>
+                  }
+                </span>
+                <span class="ns-ut__alta">
+                  Alta: <time [attr.datetime]="u.creadoEn">{{ u.creadoEn | fechaCorta: 'diaMesAnio' }}</time>
+                </span>
+              </td>
+
+              <!-- Acciones: el menú ⋯ (ver detalle, roles y, al final, bloqueo) -->
+              <td class="ns-ut__acciones" role="cell">
+                <button
+                  type="button"
+                  class="ns-ut__accion ns-ut__accion--mas"
+                  [cdkMenuTriggerFor]="menu"
+                  [cdkMenuTriggerData]="{ $implicit: u, yo: yo }"
+                  [cdkMenuPosition]="posicionMenu"
+                  [disabled]="ocupado() === u.id"
+                  [attr.aria-busy]="ocupado() === u.id || null"
+                  [attr.aria-label]="'Más acciones de ' + u.nombre"
+                >
+                  <svg lucideIcon="ellipsis" [size]="18" aria-hidden="true"></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
 
   @if (pagina(); as p) {
-    <footer class="ns-usuarios__pie">
-      <p class="ns-usuarios__total ns-tnum" role="status">{{ total() }}</p>
+    <footer class="ns-uadm__pie">
+      <p class="ns-uadm__total" role="status">
+        <span class="ns-tnum">{{ total() }}</span>
+        @if (p.totalPages > 1) {
+          <span class="ns-uadm__pagina">· página {{ p.page + 1 }} de {{ p.totalPages }}</span>
+        }
+      </p>
       <ns-paginator
-        class="ns-usuarios__paginador"
+        class="ns-uadm__paginador"
         etiqueta="Páginas de usuarios"
         etiquetaTamano="Usuarios por página"
         [page]="p.page"
@@ -105,9 +279,147 @@
   }
 }
 
-<ns-drawer [(abierto)]="drawerAbierto" titulo="Usuario" [ancho]="560">
+<!-- Botón de orden de una cabecera: asc → desc → sin ordenar -->
+<ng-template #botonOrden let-campo="campo" let-texto="texto">
+  <button
+    type="button"
+    class="ns-ut__orden"
+    [class.ns-ut__orden--activo]="ordenDe(campo)"
+    (click)="alternarOrden(campo)"
+  >
+    {{ texto }}
+    <svg
+      [lucideIcon]="
+        ordenDe(campo) === 'asc' ? 'chevron-up' : ordenDe(campo) === 'desc' ? 'chevron-down' : 'chevrons-up-down'
+      "
+      [size]="14"
+      aria-hidden="true"
+    ></svg>
+    <span class="ns-sr-only">{{
+      ordenDe(campo) === 'asc' ? ': orden ascendente' : ordenDe(campo) === 'desc' ? ': orden descendente' : ': ordenar'
+    }}</span>
+  </button>
+</ng-template>
+
+<!-- Menú ⋯ de una fila: consulta primero, lo restrictivo al final -->
+<ng-template #menu let-u let-yo="yo">
+  <div class="ns-menu" cdkMenu>
+    <span class="ns-menu__titulo">{{ u.nombre }}</span>
+    <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="abrir(u)">
+      <svg lucideIcon="eye" [size]="18" aria-hidden="true"></svg>
+      <span class="ns-menu__texto">
+        Ver detalle
+        <span class="ns-menu__detalle">Datos de la cuenta y actividad</span>
+      </span>
+    </button>
+    @if (u.estado !== 'ELIMINADO') {
+      <button type="button" class="ns-menu__item" cdkMenuItem (cdkMenuItemTriggered)="abrir(u)">
+        <svg lucideIcon="user-cog" [size]="18" aria-hidden="true"></svg>
+        <span class="ns-menu__texto">
+          Gestionar roles
+          <span class="ns-menu__detalle">Deportista o administrador</span>
+        </span>
+      </button>
+      <hr class="ns-menu__separador" />
+      @if (u.estado === 'ACTIVO') {
+        <button
+          type="button"
+          class="ns-menu__item ns-menu__item--peligro"
+          cdkMenuItem
+          [cdkMenuItemDisabled]="yo"
+          (cdkMenuItemTriggered)="cambiarBloqueo(u)"
+        >
+          <svg lucideIcon="lock" [size]="18" aria-hidden="true"></svg>
+          <span class="ns-menu__texto">
+            Bloquear cuenta
+            <span class="ns-menu__detalle">{{
+              yo ? 'No puedes bloquear tu propia cuenta' : 'Cierra sus sesiones; no borra datos'
+            }}</span>
+          </span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="ns-menu__item ns-uadm__menu-aviso"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="cambiarBloqueo(u)"
+        >
+          <svg lucideIcon="lock-open" [size]="18" aria-hidden="true"></svg>
+          <span class="ns-menu__texto">
+            Desbloquear cuenta
+            <span class="ns-menu__detalle">Podrá volver a iniciar sesión</span>
+          </span>
+        </button>
+      }
+    } @else {
+      <p class="ns-uadm__menu-nota">Cuenta eliminada: solo lectura.</p>
+    }
+  </div>
+</ng-template>
+
+<!-- Panel «Filtros» -->
+<ns-drawer
+  [(abierto)]="panelFiltros"
+  titulo="Filtros"
+  subtitulo="Acota la lista; se aplican al pulsar «Aplicar filtros»"
+  icono="sliders-horizontal"
+  variante="marca"
+  clase="ns-ventana-alimento"
+  [ancho]="480"
+  etiquetaCerrar="Cerrar sin aplicar"
+>
+  @if (panelFiltros()) {
+    <div class="ns-uadm__panel">
+      <ns-form-field label="Estado de la cuenta">
+        <ns-segmented
+          class="ns-uadm__segmento"
+          etiqueta="Estado de la cuenta"
+          [opciones]="opcionesEstado"
+          [ngModel]="borradorEstado()"
+          (ngModelChange)="borradorEstado.set($event)"
+        />
+      </ns-form-field>
+      <ns-form-field label="Ordenar por">
+        <ns-select [opciones]="opcionesOrden" [ngModel]="borradorOrden()" (ngModelChange)="borradorOrden.set($event)" />
+      </ns-form-field>
+    </div>
+  }
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    class="ns-uadm__pie-boton"
+    (click)="limpiarPanel()"
+  >
+    Limpiar filtros
+  </button>
+  <button nsDrawerAcciones nsButton type="button" icon="check" class="ns-uadm__pie-boton" (click)="aplicarFiltros()">
+    Aplicar filtros{{ numeroBorrador() > 0 ? ' (' + numeroBorrador() + ')' : '' }}
+  </button>
+</ns-drawer>
+
+<!-- Detalle del usuario -->
+<ns-drawer
+  [(abierto)]="drawerAbierto"
+  titulo="Usuario"
+  [subtitulo]="seleccionado()?.email ?? ''"
+  icono="user-cog"
+  variante="marca"
+  clase="ns-ventana-alimento"
+  [ancho]="600"
+>
   @if (drawerAbierto() && seleccionado(); as usuario) {
     <app-usuario-detalle [usuario]="usuario" (actualizado)="alActualizar($event)" />
   }
-  <button nsDrawerAcciones nsButton type="button" variant="secondary" (click)="drawerAbierto.set(false)">Cerrar</button>
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    class="ns-uadm__pie-boton"
+    (click)="drawerAbierto.set(false)"
+  >
+    Cerrar
+  </button>
 </ns-drawer>

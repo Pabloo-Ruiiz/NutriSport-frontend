@@ -170,7 +170,11 @@
 }
 
 .ns-legal__documento {
+  // Siempre en la última columna y con la altura de la pantalla mientras carga: al llegar el texto,
+  // el índice aparece a su izquierda y el documento crece sin mover nada visible (CLS 0).
+  grid-column: -2;
   min-width: 0;
+  min-height: 100dvh;
   padding: var(--ns-space-12) var(--ns-space-16);
   border: 1px solid var(--ns-border);
   border-radius: var(--ns-radius-lg);
@@ -191,6 +195,7 @@
 }
 
 /* Tipografía del documento */
+
 .ns-legal__documento {
   color: var(--ns-text-secondary);
   font: 400 0.9375rem/1.625rem var(--ns-font-body);

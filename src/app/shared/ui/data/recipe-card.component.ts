@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { LucideDynamicIcon } from '@lucide/angular';
 
 import type { RecetaResumenResponse } from '@core/models';
-import { NsBadgeComponent } from '../feedback/badge.component';
 import { NsSpinnerComponent } from '../feedback/spinner.component';
 import { NsCalcStatusComponent, estadoCalculo } from './calc-status.component';
 import { NsSourceBadgeComponent } from './source-badge.component';
@@ -27,7 +26,6 @@ import { NsRecipeImageComponent } from './recipe-image.component';
   selector: 'ns-recipe-card',
   imports: [
     LucideDynamicIcon,
-    NsBadgeComponent,
     NsCalcStatusComponent,
     NsRecipeImageComponent,
     NsSourceBadgeComponent,

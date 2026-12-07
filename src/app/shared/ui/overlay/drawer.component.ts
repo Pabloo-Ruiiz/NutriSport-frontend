@@ -51,13 +51,26 @@ import { idUnico } from '../form/control-campo';
         [class.ns-drawer--inferior]="inferior()"
         [class.ns-drawer--izquierda]="lado() === 'izquierda'"
         [class.ns-drawer--oscuro]="variante() === 'oscuro'"
+        [class.ns-drawer--marca]="variante() === 'marca'"
+        [class]="clase()"
         role="dialog"
         aria-modal="true"
         [attr.aria-labelledby]="idTitulo"
         [style.width]="anchoCss()"
       >
+        @if (variante() === 'marca') {
+          <img class="ns-drawer__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+        }
         <header class="ns-drawer__cabecera">
-          <h2 class="ns-drawer__titulo ns-text-h4" [id]="idTitulo">{{ titulo() }}</h2>
+          @if (icono(); as icono) {
+            <span class="ns-drawer__icono" aria-hidden="true"><svg [lucideIcon]="icono" [size]="22"></svg></span>
+          }
+          <div class="ns-drawer__textos">
+            <h2 class="ns-drawer__titulo ns-text-h4" [id]="idTitulo">{{ titulo() }}</h2>
+            @if (subtitulo(); as subtitulo) {
+              <p class="ns-drawer__subtitulo">{{ subtitulo }}</p>
+            }
+          </div>
           <button type="button" class="ns-drawer__cerrar" [attr.aria-label]="etiquetaCerrar()" (click)="cerrar()">
             <svg lucideIcon="x" [size]="20" aria-hidden="true"></svg>
           </button>
@@ -80,8 +93,17 @@ export class NsDrawerComponent {
   readonly etiquetaCerrar = input('Cerrar panel');
   /** Borde de la pantalla desde el que entra. */
   readonly lado = input<'derecha' | 'izquierda'>('derecha');
-  /** `oscuro`: fondo ink-950, como la sidebar. */
-  readonly variante = input<'claro' | 'oscuro'>('claro');
+  /**
+   * `oscuro`: fondo ink-950, como la sidebar. `marca`: superficie verdosa con el isotipo de marca
+   * de agua y pie simétrico (secundaria a la izquierda, principal a la derecha).
+   */
+  readonly variante = input<'claro' | 'oscuro' | 'marca'>('claro');
+  /** Icono de Lucide de la cabecera (en un cuadro verde). */
+  readonly icono = input<string | null>(null);
+  /** Línea bajo el título. */
+  readonly subtitulo = input<string | null>(null);
+  /** Clases extra del panel (p. ej. el tema de una ventana concreta). */
+  readonly clase = input<string>('');
 
   protected readonly idTitulo = idUnico('ns-drawer-titulo');
 

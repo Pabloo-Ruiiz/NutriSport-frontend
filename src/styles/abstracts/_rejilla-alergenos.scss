@@ -1,0 +1,104 @@
+// Rejilla simétrica de los 14 alérgenos (ns-chip-group), común a la revisión de alérgenos y al
+// formulario de edición del administrador. Se incluye en el contenedor del grupo:
+//
+//   .mi-contenedor { @include ra.rejilla-alergenos; }               // «Contiene»
+//   .mi-contenedor--trazas { @include ra.rejilla-alergenos-trazas; } // «Puede contener trazas»
+//
+// Estrecho: 2 columnas × 7 filas, chips horizontales. Desde 720 px de contenedor: 7 columnas × 2
+// filas, casillas con el icono encima. Marcado en verde: relleno en «Contiene», borde discontinuo
+// en «Trazas», para que se distingan sin depender solo del color.
+@mixin rejilla-alergenos {
+  container: ns-alergenos / inline-size;
+
+  ::ng-deep .ns-chip-group__lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  ::ng-deep .ns-chip {
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-md);
+    background: var(--ns-va-hueco, rgba(5, 13, 10, 0.5));
+    color: var(--ns-text-secondary);
+    font: 500 0.8125rem/1.125rem var(--ns-font-body);
+    text-align: left;
+    box-shadow: none;
+    transition:
+      background-color var(--ns-duration-fast) var(--ns-ease-out),
+      border-color var(--ns-duration-fast) var(--ns-ease-out),
+      color var(--ns-duration-fast) var(--ns-ease-out);
+
+    svg {
+      box-sizing: content-box;
+      flex-shrink: 0;
+      padding: 6px;
+      border-radius: 50%;
+      background: var(--ns-surface-muted);
+      color: var(--ns-text-secondary);
+    }
+
+    &:hover:not(:disabled):not(.ns-chip--marcado) {
+      border-color: var(--ns-brand-border);
+      color: var(--ns-text);
+
+      svg {
+        background: var(--ns-brand-bg);
+        color: var(--ns-brand);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  ::ng-deep .ns-chip--marcado {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+    font-weight: 600;
+
+    svg {
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  @container ns-alergenos (min-width: 720px) {
+    ::ng-deep .ns-chip-group__lista {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    ::ng-deep .ns-chip {
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      min-height: 84px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+  }
+}
+
+// Solo lo que cambia en «Trazas» (se incluye además de rejilla-alergenos).
+@mixin rejilla-alergenos-trazas {
+  ::ng-deep .ns-chip--marcado {
+    border-style: dashed;
+    background: rgba(50, 213, 131, 0.05);
+    box-shadow: none;
+
+    svg {
+      background: transparent;
+      box-shadow: inset 0 0 0 1.5px var(--ns-brand);
+      color: var(--ns-brand);
+    }
+  }
+}

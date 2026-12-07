@@ -171,9 +171,11 @@ describe('AsistenteStore (lista y bloqueos)', () => {
 describe('AsistenteComponent', () => {
   let http: HttpTestingController;
   const cuenta = signal({ nombre: 'Álex', email: 'alex@example.com', emailVerificado: true });
+  const esAdmin = signal(false);
 
   beforeEach(() => {
     cuenta.set({ nombre: 'Álex', email: 'alex@example.com', emailVerificado: true });
+    esAdmin.set(false);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -190,7 +192,10 @@ describe('AsistenteComponent', () => {
             esXl: signal(false),
           },
         },
-        { provide: AuthService, useValue: { cuenta, reenviarVerificacion: vi.fn(() => of({ mensaje: 'ok' })) } },
+        {
+          provide: AuthService,
+          useValue: { cuenta, esAdmin, reenviarVerificacion: vi.fn(() => of({ mensaje: 'ok' })) },
+        },
         {
           provide: InteractivityChecker,
           useValue: { isFocusable: () => true, isTabbable: () => true, isVisible: () => true, isDisabled: () => false },
@@ -218,6 +223,22 @@ describe('AsistenteComponent', () => {
     await new Promise((r) => setTimeout(r));
     harness.fixture.detectChanges();
   };
+
+  it('administración: asistente del panel, sin «Contexto de hoy» ni datos de nutrición', async () => {
+    esAdmin.set(true);
+    const { harness, el } = await abrir();
+    lista([]);
+    sugerencias(['¿Cuántas recetas hay sin publicar?']);
+    await harness.fixture.whenStable();
+
+    expect(el().textContent).toContain('Asistente del panel de administración');
+    expect(el().textContent).toContain('Pregunta sobre el catálogo, los usuarios');
+    expect(el().textContent).toContain('Catálogo');
+    expect(el().textContent).not.toContain('Tus comidas');
+    expect(el().querySelector('[aria-label="Ver el contexto de hoy"]')).toBeNull();
+    expect(el().querySelector('app-panel-contexto')).toBeNull();
+    expect(el().querySelector('.ns-composer__chip')!.textContent).toContain('¿Cuántas recetas hay sin publicar?');
+  });
 
   it('conversación nueva: sugerencias, el primer mensaje crea la conversación, pasa a la URL y se anuncia', async () => {
     const { harness, el } = await abrir();

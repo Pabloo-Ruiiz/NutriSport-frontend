@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '@env/environment';
 import type { ActualizarUsuarioAdminRequest, EstadoUsuario, Pagina, UsuarioAdminResponse } from '../../models';
@@ -47,6 +47,13 @@ export class AdminUsuariosService {
   /** GET /admin/usuarios/{id}: nombre, email, roles, estado, verificación, último acceso y alta. 404 si no existe. */
   detalle(id: string): Observable<UsuarioAdminResponse> {
     return this.http.get<UsuarioAdminResponse>(`${this.url}/${encodeURIComponent(id)}`);
+  }
+
+  /** GET /admin/usuarios/{id}/foto: la foto de perfil como data URL, o null si no tiene. 404 si no existe. */
+  foto(id: string): Observable<string | null> {
+    return this.http
+      .get<{ foto: string | null }>(`${this.url}/${encodeURIComponent(id)}/foto`)
+      .pipe(map((r) => r.foto ?? null));
   }
 
   /**

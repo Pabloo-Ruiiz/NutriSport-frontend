@@ -88,6 +88,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // El detalle pide también la foto de perfil (GET /admin/usuarios/{id}/foto); se comprueba en su test.
+  http.match((r) => r.url.endsWith('/foto'));
   http.verify();
   vi.useRealTimers();
   document.querySelector('.cdk-overlay-container')?.replaceChildren();
@@ -148,6 +150,23 @@ describe('UsuariosAdminComponent', () => {
     expect(filas[0].textContent).toContain('2 mar 2025');
     expect(filas[1].textContent).toContain('Bloqueado');
     expect(raiz().querySelector('th[aria-sort="descending"]')?.textContent).toContain('Email');
+  });
+
+  it('pinta la foto de perfil de cada fila (iniciales si no tiene; logotipo si es administrador)', async () => {
+    await abrir(
+      '/admin/usuarios',
+      pagina([usuario('u1'), usuario('u2'), usuario('u3', { roles: ['DEPORTISTA', 'ADMIN'] })]),
+    );
+    http.expectOne(`${URL_USUARIOS}/u1/foto`).flush({ foto: 'data:image/png;base64,AAAA' });
+    http.expectOne(`${URL_USUARIOS}/u2/foto`).flush({ foto: null });
+    http.expectNone(`${URL_USUARIOS}/u3/foto`);
+    await esperar();
+
+    const avatares = [...raiz().querySelectorAll('tbody tr .ns-ut__avatar')];
+    expect(avatares[0].querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    expect(avatares[1].querySelector('img')).toBeNull();
+    expect(avatares[1].textContent?.trim()).toBeTruthy();
+    expect(avatares[2].querySelector('img')?.getAttribute('src')).toContain('logo-mark.svg');
   });
 
   it('busca 300 ms después de la última tecla, con q en la URL y volviendo a la página 0', async () => {
@@ -254,6 +273,18 @@ describe('UsuarioDetalleComponent', () => {
       [...el.querySelectorAll('ns-checkbox')].find((c) => c.textContent?.includes(texto))!.querySelector('input')!;
     return { fixture, el, casilla };
   }
+
+  it('muestra la foto de perfil del usuario (o sus iniciales si no tiene)', async () => {
+    const FOTO = 'data:image/jpeg;base64,AAAA';
+    const { fixture, el } = await crear(usuario('u1'));
+    expect(el.querySelector('.ns-detalle__avatar')?.textContent?.trim()).toBeTruthy();
+    http.expectOne(`${URL_USUARIOS}/u1/foto`).flush({ foto: FOTO });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const img = el.querySelector<HTMLImageElement>('.ns-detalle__avatar img');
+    expect(img?.getAttribute('src')).toBe(FOTO);
+    expect(img?.alt).toContain('Foto de perfil de');
+  });
 
   it('roles: al menos uno, y PATCH solo con los roles', async () => {
     const { fixture, el, casilla } = await crear(usuario('u1'));

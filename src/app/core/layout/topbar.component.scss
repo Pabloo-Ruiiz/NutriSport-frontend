@@ -116,8 +116,41 @@
   font-size: 1.125rem;
 }
 
+// Distintivo "Admin": píldora verde con escudo, al lado del título.
 .ns-topbar__admin {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.6875rem/1 var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// Administrador: línea verde muy sutil bajo la cabecera.
+:host(.ns-topbar--admin) {
+  border-bottom-color: var(--ns-brand-border);
+}
+
+// Móvil (administrador): Asistente y Configuración en círculos verdes, simétricos al logotipo.
+.ns-topbar__icono--marca {
+  border: 1px solid var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+
+  &:hover,
+  &[aria-expanded='true'],
+  &.ns-topbar__icono--activo {
+    border-color: var(--ns-brand);
+    background: color-mix(in srgb, var(--ns-brand) 18%, transparent);
+    color: var(--ns-brand);
+  }
 }
 
 .ns-topbar__hueco {

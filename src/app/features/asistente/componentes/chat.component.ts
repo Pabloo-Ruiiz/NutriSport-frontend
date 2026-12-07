@@ -38,6 +38,13 @@ const CAPACIDADES = [
   { icono: 'chart-column', titulo: 'Tu progreso', texto: 'Tendencias de las últimas semanas y qué ajustar' },
 ] as const;
 
+/** Lo mismo para una cuenta de administración: el asistente del panel, nunca datos de salud. */
+const CAPACIDADES_ADMIN = [
+  { icono: 'library', titulo: 'Catálogo', texto: 'Alimentos, alérgenos sin revisar, categorías y recetas' },
+  { icono: 'users', titulo: 'Usuarios', texto: 'Cuentas por estado y rol, bloqueos y permisos' },
+  { icono: 'circle-question-mark', titulo: 'Cómo se hace', texto: 'Pasos y reglas de cada tarea del panel' },
+] as const;
+
 /**
  * Conversación con el asistente (DESIGN.md «Asistente IA», columna central): cabecera con la marca
  * y el estado, hilo de mensajes centrado a ancho de lectura, "Escribiendo…" mientras se espera la
@@ -49,6 +56,8 @@ const CAPACIDADES = [
  *   email" y "Reenviar". 429: "Has llegado al límite de 50 mensajes de hoy" con la espera, y el
  *   compositor desactivado mientras dure. 503: el mensaje queda con "Reintentar".
  * - En una conversación vacía, las preguntas de GET /asistente/sugerencias en el compositor.
+ * - Cuenta de administración: el backend responde como asistente del panel (catálogo, usuarios y
+ *   cómo se hace cada tarea, sin datos de salud); aquí cambian los textos y las capacidades.
  */
 @Component({
   selector: 'app-chat',
@@ -79,7 +88,9 @@ const CAPACIDADES = [
           @if (store.enviando()) {
             Escribiendo…
           } @else {
-            <span class="ns-chat__estado-texto">Conectado a tus datos</span>
+            <span class="ns-chat__estado-texto">{{
+              esAdmin() ? 'Asistente del panel de administración' : 'Conectado a tus datos'
+            }}</span>
             <span class="ns-chat__estado-conv">· {{ titulo() }}</span>
           }
         </p>
@@ -135,10 +146,15 @@ const CAPACIDADES = [
               ¿En qué te ayudo hoy?
             </p>
             <p class="ns-chat__bienvenida-texto">
-              Pregunta sobre tus comidas, tu plan o tu progreso: consulto tus datos para responder.
+              @if (esAdmin()) {
+                Pregunta sobre el catálogo, los usuarios o cómo hacer una tarea del panel. Nunca veo datos de salud de
+                nadie.
+              } @else {
+                Pregunta sobre tus comidas, tu plan o tu progreso: consulto tus datos para responder.
+              }
             </p>
             <ul class="ns-chat__capacidades" role="list">
-              @for (c of capacidades; track c.titulo) {
+              @for (c of capacidades(); track c.titulo) {
                 <li class="ns-chat__capacidad">
                   <span class="ns-chat__capacidad-icono" aria-hidden="true">
                     <svg [lucideIcon]="c.icono" [size]="18"></svg>
@@ -655,7 +671,9 @@ export class ChatComponent {
 
   protected readonly max = MAX_CARACTERES_MENSAJE;
   protected readonly limite = LIMITE_MENSAJES_DIA;
-  protected readonly capacidades = CAPACIDADES;
+  /** Cuenta de administración: asistente del panel. */
+  protected readonly esAdmin = this.auth.esAdmin;
+  protected readonly capacidades = computed(() => (this.esAdmin() ? CAPACIDADES_ADMIN : CAPACIDADES));
   protected readonly esperaLimite = new EsperaLimite();
   protected readonly esperaCorreo = new EsperaLimite();
   protected readonly reenviando = signal(false);

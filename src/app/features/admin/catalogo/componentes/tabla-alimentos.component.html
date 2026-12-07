@@ -1,0 +1,199 @@
+<div
+  #marco
+  class="ns-ta"
+  [class.ns-ta--actualizando]="actualizando()"
+  tabindex="-1"
+  role="region"
+  aria-label="Alimentos del catálogo"
+  [attr.aria-busy]="cargando() || actualizando()"
+>
+  <table class="ns-ta__tabla">
+    <colgroup>
+      <col class="ns-ta__c-alimento" />
+      <col class="ns-ta__c-codigo" />
+      <col class="ns-ta__c-nutricion" />
+      <col class="ns-ta__c-origen" />
+      <col class="ns-ta__c-alergenos" />
+      <col class="ns-ta__c-estado" />
+      <col class="ns-ta__c-acciones" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col" [attr.aria-sort]="ariaSort('nombre')">
+          <button type="button" class="ns-ta__orden" (click)="alternar('nombre')">
+            Alimento
+            <svg
+              [lucideIcon]="
+                direccion('nombre') === 'desc' ? 'arrow-down' : direccion('nombre') ? 'arrow-up' : 'arrow-up-down'
+              "
+              [size]="14"
+              aria-hidden="true"
+            ></svg>
+          </button>
+        </th>
+        <th scope="col">Código de barras</th>
+        <th scope="col">Nutrición</th>
+        <th scope="col">Origen</th>
+        <th scope="col">Alérgenos</th>
+        <th scope="col">Estado</th>
+        <th scope="col" class="ns-ta__th-acciones">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (cargando()) {
+        @for (n of esqueleto(); track n) {
+          <tr class="ns-ta__esqueleto" aria-hidden="true">
+            <td>
+              <span class="ns-ta__alimento">
+                <span class="ns-ta__inicial ns-ta__hueso"></span>
+                <span class="ns-ta__hueso ns-ta__hueso--largo"></span>
+              </span>
+            </td>
+            <td><span class="ns-ta__hueso"></span></td>
+            <td><span class="ns-ta__hueso"></span></td>
+            <td><span class="ns-ta__hueso"></span></td>
+            <td><span class="ns-ta__hueso"></span></td>
+            <td><span class="ns-ta__hueso ns-ta__hueso--corto"></span></td>
+            <td><span class="ns-ta__hueso ns-ta__hueso--acciones"></span></td>
+          </tr>
+        }
+      } @else {
+        @for (a of filas(); track a.id) {
+          @let codigo = codigoBarras(a);
+          <tr [class.ns-ta__fila--inactiva]="!a.activo">
+            <!-- Alimento: inicial, nombre (abre la ficha), marca · categoría · preparación -->
+            <td>
+              <span class="ns-ta__alimento">
+                <span class="ns-ta__inicial" aria-hidden="true">{{ inicial(a.nombre) }}</span>
+                <span class="ns-ta__textos">
+                  <button type="button" class="ns-ta__nombre" (click)="ver.emit(a)">
+                    {{ a.nombre }}<span class="ns-sr-only">: ver ficha</span>
+                  </button>
+                  <span class="ns-ta__sub">
+                    @if (a.marca) {
+                      <span class="ns-ta__marca">{{ a.marca }}</span> ·
+                    }
+                    {{ a.categoriaNombre ?? 'Sin categoría' }}
+                    @if (a.preparacion) {
+                      · {{ preparaciones[a.preparacion] }}
+                    }
+                  </span>
+                </span>
+              </span>
+            </td>
+
+            <!-- Código de barras (referencia externa EAN/UPC) -->
+            <td>
+              @if (codigo) {
+                <span class="ns-ta__codigo">
+                  <svg lucideIcon="scan-barcode" [size]="14" aria-hidden="true"></svg>
+                  <span class="ns-ta__codigo-valor">{{ codigo }}</span>
+                </span>
+              } @else {
+                <span class="ns-ta__vacio"
+                  ><span aria-hidden="true">—</span><span class="ns-sr-only">Sin código</span></span
+                >
+              }
+            </td>
+
+            <!-- Nutrición por 100 g/ml -->
+            <td>
+              <span class="ns-ta__nutri">
+                <span class="ns-ta__kcal"
+                  ><strong>{{ cifra(a.kcal100) }}</strong> kcal<span class="ns-ta__unidad">
+                    / {{ unidad100(a) }}</span
+                  ></span
+                >
+                <span class="ns-ta__macros">
+                  <span class="ns-ta__macro ns-ta__macro--p" title="Proteínas (g)">P {{ cifra(a.proteinas100) }}</span>
+                  <span class="ns-ta__macro ns-ta__macro--c" title="Hidratos (g)"
+                    >HC {{ cifra(a.carbohidratos100) }}</span
+                  >
+                  <span class="ns-ta__macro ns-ta__macro--g" title="Grasas (g)">G {{ cifra(a.grasas100) }}</span>
+                </span>
+              </span>
+            </td>
+
+            <!-- Origen: fuente y visibilidad -->
+            <td>
+              <span class="ns-ta__pila">
+                <ns-source-badge [fuente]="a.fuente" />
+                <span class="ns-ta__sub ns-ta__visibilidad">
+                  @if (a.visibilidad === 'PRIVADO') {
+                    <svg lucideIcon="lock" [size]="12" aria-hidden="true"></svg>Privado
+                  } @else {
+                    <svg lucideIcon="users" [size]="12" aria-hidden="true"></svg>Público
+                  }
+                </span>
+              </span>
+            </td>
+
+            <!-- Alérgenos -->
+            <td>
+              <span class="ns-ta__pila">
+                <span
+                  class="ns-pa-pill"
+                  [class.ns-pa-pill--ok]="a.alergenosRevisados"
+                  [class.ns-pa-pill--aviso]="!a.alergenosRevisados"
+                >
+                  <svg
+                    [lucideIcon]="a.alergenosRevisados ? 'circle-check' : 'triangle-exclamation-point'"
+                    [size]="13"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ a.alergenosRevisados ? 'Revisados' : 'Sin revisar' }}
+                </span>
+                @if (totalAlergenos(a) > 0) {
+                  <span class="ns-ta__sub">
+                    {{ totalAlergenos(a) === 1 ? '1 declarado' : totalAlergenos(a) + ' declarados' }}
+                  </span>
+                }
+              </span>
+            </td>
+
+            <!-- Estado -->
+            <td>
+              <span class="ns-ta__estado" [class.ns-ta__estado--activo]="a.activo">
+                <span class="ns-pa-punto" aria-hidden="true"></span>{{ a.activo ? 'Activo' : 'Desactivado' }}
+              </span>
+            </td>
+
+            <!-- Acciones: Ver ficha · Alérgenos · ⋯ (con Editar y, al final, Eliminar en rojo).
+                 Con la tabla estrecha, Ver y Alérgenos quedan solo en el ⋯ para no desbordar. -->
+            <td class="ns-ta__td-acciones">
+              <span class="ns-ta__acciones">
+                <button
+                  type="button"
+                  class="ns-ta__accion ns-ta__accion--secundaria"
+                  title="Ver ficha"
+                  (click)="ver.emit(a)"
+                >
+                  <svg lucideIcon="eye" [size]="18" aria-hidden="true"></svg>
+                  <span class="ns-sr-only">Ver ficha de {{ a.nombre }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="ns-ta__accion ns-ta__accion--secundaria"
+                  [class.ns-ta__accion--aviso]="!a.alergenosRevisados"
+                  [title]="a.alergenosRevisados ? 'Revisar alérgenos' : 'Alérgenos pendientes de revisar'"
+                  (click)="revisar.emit(a)"
+                >
+                  <svg lucideIcon="shield-check" [size]="18" aria-hidden="true"></svg>
+                  <span class="ns-sr-only">Alérgenos de {{ a.nombre }}</span>
+                </button>
+                <app-menu-alimento
+                  [alimento]="a"
+                  [ocupado]="eliminando() === a.id"
+                  (ver)="ver.emit(a)"
+                  (editar)="editar.emit(a)"
+                  (revisar)="revisar.emit(a)"
+                  (eliminar)="eliminar.emit(a)"
+                />
+              </span>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>

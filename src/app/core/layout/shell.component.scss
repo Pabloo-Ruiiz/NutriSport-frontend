@@ -54,7 +54,7 @@
   }
 }
 
-// Zona de administración (DESIGN.md §7.17): franja de 3 px ai-600 arriba del todo.
+// Administrador: franja verde de 3 px arriba del todo, en degradado de marca.
 .ns-shell__franja-admin {
   position: fixed;
   top: 0;
@@ -62,7 +62,19 @@
   left: 0;
   z-index: calc(var(--ns-z-sidebar) + 1);
   height: 3px;
-  background: var(--ns-accent);
+  background: linear-gradient(90deg, var(--ns-brand-strong) 0%, var(--ns-brand) 50%, var(--ns-brand-strong) 100%);
+}
+
+// Administrador: halo verde algo más presente y marca de agua centrada en el contenido.
+:host(.ns-shell--admin) {
+  background:
+    radial-gradient(55% 45% at 100% 0%, rgba(11, 154, 93, 0.1) 0%, rgba(11, 154, 93, 0) 70%),
+    radial-gradient(45% 40% at 0% 100%, rgba(50, 213, 131, 0.05) 0%, rgba(50, 213, 131, 0) 70%), var(--ns-bg);
+  background-attachment: fixed;
+}
+
+:host(.ns-shell--admin) .ns-shell__marca-agua {
+  opacity: 0.045;
 }
 
 .ns-shell__sidebar {
@@ -115,57 +127,4 @@
 :host(.ns-shell--movil) .ns-shell__contenido {
   padding: var(--ns-space-4) max(var(--ns-space-4), env(safe-area-inset-right))
     calc(64px + var(--ns-space-6) + env(safe-area-inset-bottom)) max(var(--ns-space-4), env(safe-area-inset-left));
-}
-
-:host(.ns-shell--movil.ns-shell--admin) .ns-shell__contenido {
-  padding-bottom: calc(var(--ns-space-6) + env(safe-area-inset-bottom));
-}
-
-// Pie del drawer móvil: usuario y Cerrar sesión.
-.ns-shell__drawer-pie {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--ns-space-3);
-  min-width: 0;
-}
-
-.ns-shell__drawer-usuario {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ns-shell__drawer-nombre {
-  @include m.truncate;
-  font-weight: 600;
-}
-
-.ns-shell__drawer-email {
-  @include m.truncate;
-  color: var(--ns-text-secondary);
-  font-size: 0.75rem;
-}
-
-.ns-shell__cerrar-sesion {
-  display: flex;
-  align-items: center;
-  gap: var(--ns-space-3);
-  min-height: 44px;
-  padding: 0 var(--ns-space-3);
-  border: 1px solid var(--ns-border);
-  border-radius: var(--ns-radius-md);
-  background: transparent;
-  color: var(--ns-text-inverse);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--ns-surface-sunken);
-  }
-
-  &:focus-visible {
-    @include m.focus-ring($sobre-oscuro: true);
-  }
 }

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import type { CuentaResponse, LoginRequest, TokenResponse } from '../models';
-import { AuthService } from './auth.service';
+import { AuthService, CLAVE_HAY_SESION } from './auth.service';
 import { PerfilService } from './perfil.service';
 
 const CUENTA: CuentaResponse = {
@@ -53,7 +53,10 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
 
   it('empieza sin sesión', () => {
     expect(servicio.autenticado()).toBe(false);
@@ -63,7 +66,7 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
-    it('guarda el token y la cuenta en memoria y nunca en el almacenamiento del navegador', () => {
+    it('guarda el token y la cuenta en memoria; en el navegador solo queda el indicador de sesión', () => {
       const antes = Date.now();
       let respuesta: TokenResponse | undefined;
       servicio
@@ -82,7 +85,8 @@ describe('AuthService', () => {
       expect(servicio.emailVerificado()).toBe(true);
       expect(servicio.consentimientoVigente()).toBe(true);
       expect(servicio.caducaEn()).toBeGreaterThanOrEqual(antes + 900_000);
-      expect(localStorage.length).toBe(0);
+      expect(Object.keys(localStorage)).toEqual([CLAVE_HAY_SESION]);
+      expect(localStorage.getItem(CLAVE_HAY_SESION)).toBe('1');
       expect(sessionStorage.length).toBe(0);
     });
 
@@ -153,30 +157,41 @@ describe('AuthService', () => {
   });
 
   describe('restaurarSesion', () => {
-    it('con 401 deja autenticado() en false sin lanzar error', async () => {
-      const promesa = servicio.restaurarSesion();
-      http.expectOne('/api/v1/auth/refresh').flush(NO_AUTENTICADO, { status: 401, statusText: 'Unauthorized' });
-
-      await expect(promesa).resolves.toBeUndefined();
+    it('sin indicador de sesión no llama al backend', async () => {
+      await expect(servicio.restaurarSesion()).resolves.toBeUndefined();
+      http.expectNone('/api/v1/auth/refresh');
       expect(servicio.autenticado()).toBe(false);
     });
 
-    it('con 200 recupera la sesión', async () => {
-      const promesa = servicio.restaurarSesion();
-      http.expectOne('/api/v1/auth/refresh').flush(token('jwt-restaurado'));
-      await promesa;
-      expect(servicio.autenticado()).toBe(true);
-      expect(servicio.cuenta()?.nombre).toBe('Ana');
-    });
+    describe('con indicador de sesión', () => {
+      beforeEach(() => localStorage.setItem(CLAVE_HAY_SESION, '1'));
 
-    it('sin conexión arranca sin sesión y sin lanzar error', async () => {
-      const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const promesa = servicio.restaurarSesion();
-      http.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
-      await expect(promesa).resolves.toBeUndefined();
-      expect(servicio.autenticado()).toBe(false);
-      expect(aviso).toHaveBeenCalled();
-      aviso.mockRestore();
+      it('con 401 deja autenticado() en false y borra el indicador, sin lanzar error', async () => {
+        const promesa = servicio.restaurarSesion();
+        http.expectOne('/api/v1/auth/refresh').flush(NO_AUTENTICADO, { status: 401, statusText: 'Unauthorized' });
+
+        await expect(promesa).resolves.toBeUndefined();
+        expect(servicio.autenticado()).toBe(false);
+        expect(localStorage.getItem(CLAVE_HAY_SESION)).toBeNull();
+      });
+
+      it('con 200 recupera la sesión', async () => {
+        const promesa = servicio.restaurarSesion();
+        http.expectOne('/api/v1/auth/refresh').flush(token('jwt-restaurado'));
+        await promesa;
+        expect(servicio.autenticado()).toBe(true);
+        expect(servicio.cuenta()?.nombre).toBe('Ana');
+      });
+
+      it('sin conexión arranca sin sesión y sin lanzar error', async () => {
+        const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const promesa = servicio.restaurarSesion();
+        http.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
+        await expect(promesa).resolves.toBeUndefined();
+        expect(servicio.autenticado()).toBe(false);
+        expect(aviso).toHaveBeenCalled();
+        aviso.mockRestore();
+      });
     });
   });
 

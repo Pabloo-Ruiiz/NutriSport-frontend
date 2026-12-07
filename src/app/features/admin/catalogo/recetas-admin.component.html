@@ -1,178 +1,381 @@
-<div class="ns-radm__barra">
-  <ns-form-field class="ns-radm__buscar" label="Buscar recetas">
+<!-- Cabecera: qué es, cuántas hay y la acción principal -->
+<header class="ns-radm__cabecera">
+  <img class="ns-radm__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <span class="ns-radm__cabecera-icono" aria-hidden="true"><svg lucideIcon="chef-hat" [size]="24"></svg></span>
+  <div class="ns-radm__cabecera-textos">
+    <h3 class="ns-radm__titulo">Recetas</h3>
+    <p class="ns-radm__resumen ns-tnum">
+      @if (resultado()) {
+        <strong>{{ total() }}</strong>
+        @if (porImportar() > 0) {
+          <span aria-hidden="true">·</span>
+          {{ porImportar() === 1 ? '1 de TheMealDB por importar' : porImportar() + ' de TheMealDB por importar' }}
+        }
+      } @else {
+        Propias de NutriSport e importadas de TheMealDB
+      }
+    </p>
+  </div>
+  <button nsButton type="button" icon="plus" class="ns-radm__nueva" (click)="crear()">Nueva receta</button>
+</header>
+
+<!-- Buscador y Filtros -->
+<div class="ns-radm__barra" role="search">
+  <label class="ns-radm__buscador">
+    <svg class="ns-radm__lupa" lucideIcon="search" [size]="18" aria-hidden="true"></svg>
+    <span class="ns-sr-only">Buscar recetas</span>
     <input
-      nsInput
       type="search"
       autocomplete="off"
-      placeholder="Pollo, lentejas…"
+      placeholder="Buscar recetas: pollo, lentejas…"
       [value]="texto()"
       (input)="alEscribir($event)"
     />
-  </ns-form-field>
-  <button nsButton type="button" icon="plus" (click)="crear()">Nueva receta</button>
+    @if (texto()) {
+      <button type="button" class="ns-radm__borrar" aria-label="Borrar la búsqueda" (click)="borrarBusqueda()">
+        <svg lucideIcon="x" [size]="16" aria-hidden="true"></svg>
+      </button>
+    }
+  </label>
+  <button
+    type="button"
+    class="ns-radm__filtros"
+    [class.ns-radm__filtros--activos]="numeroFiltros() > 0"
+    aria-haspopup="dialog"
+    (click)="abrirFiltros()"
+  >
+    <svg lucideIcon="sliders-horizontal" [size]="18" aria-hidden="true"></svg>
+    Filtros
+    @if (numeroFiltros() > 0) {
+      <span class="ns-radm__contador">{{ numeroFiltros() }}<span class="ns-sr-only"> activos</span></span>
+    }
+  </button>
 </div>
 
-<ns-alert type="info">
-  La búsqueda no muestra las recetas propias sin publicar: las que crees o edites ahora aparecen en «Creadas en esta
-  sesión» para que puedas publicarlas.
-</ns-alert>
+@if (chips().length) {
+  <ul class="ns-radm__chips" role="list" aria-label="Filtros aplicados">
+    @for (c of chips(); track c.clave) {
+      <li>
+        <button type="button" class="ns-radm__chip" (click)="quitarFiltro(c.clave)">
+          {{ c.etiqueta }}
+          <svg lucideIcon="x" [size]="14" aria-hidden="true"></svg>
+          <span class="ns-sr-only">: quitar filtro</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button type="button" class="ns-radm__limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </li>
+  </ul>
+}
 
-@if (sesion.recetas().length > 0) {
+<p class="ns-radm__nota">
+  <svg lucideIcon="info" [size]="16" aria-hidden="true"></svg>
+  <span>
+    La búsqueda no muestra las recetas propias sin publicar: las que crees o edites ahora aparecen en «Creadas en esta
+    sesión» para que puedas publicarlas.
+  </span>
+</p>
+
+<!-- Creadas en esta sesión -->
+@if (filasSesion().length > 0) {
   <section class="ns-radm__sesion" aria-labelledby="ns-radm-sesion-titulo">
-    <h3 class="ns-text-h4 ns-radm__titulo" id="ns-radm-sesion-titulo">Creadas en esta sesión</h3>
-    <ul class="ns-radm__lista" role="list">
-      @for (s of sesion.recetas(); track s.receta.id) {
-        <li class="ns-radm__item">
-          <div class="ns-radm__item-info">
-            <span class="ns-radm__nombre">{{ s.receta.nombre }}</span>
-            <span class="ns-radm__badges">
-              <ns-badge>{{ s.accion === 'creada' ? 'Creada' : 'Editada' }}</ns-badge>
-              @if (s.publicada === true) {
-                <ns-badge variant="success" icon="eye">Publicada</ns-badge>
-              } @else if (s.publicada === false) {
-                <ns-badge variant="warning" icon="eye-off">Sin publicar</ns-badge>
-              }
-              <ns-badge [variant]="s.receta.estadoNutricional === 'INCOMPLETO' ? 'warning' : 'neutral'">
-                {{ s.receta.estadoNutricional | etiqueta: 'estadoNutricional' }}
-              </ns-badge>
-            </span>
-          </div>
-          <span class="ns-radm__acciones">
-            <button nsButton type="button" variant="ghost" size="sm" icon="pencil" (click)="editar(s.receta.id)">
-              Editar<span class="ns-sr-only"> {{ s.receta.nombre }}</span>
-            </button>
-            <button nsButton type="button" variant="ghost" size="sm" icon="eye" (click)="abrirPublicacion(s.receta)">
-              Publicación<span class="ns-sr-only"> de {{ s.receta.nombre }}</span>
-            </button>
-            <button
-              nsButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              icon="trash"
-              [loading]="ocupada() === s.receta.id"
-              (click)="eliminar(s.receta)"
-            >
-              Eliminar<span class="ns-sr-only"> {{ s.receta.nombre }}</span>
-            </button>
-          </span>
-        </li>
-      }
-    </ul>
+    <header class="ns-radm__sesion-cabecera">
+      <span class="ns-radm__sesion-icono" aria-hidden="true"><svg lucideIcon="sparkles" [size]="16"></svg></span>
+      <h4 class="ns-radm__sesion-titulo" id="ns-radm-sesion-titulo">Creadas en esta sesión</h4>
+      <span class="ns-radm__sesion-total ns-tnum">{{ filasSesion().length }}</span>
+    </header>
+    <ng-container
+      [ngTemplateOutlet]="tabla"
+      [ngTemplateOutletContext]="{ $implicit: filasSesion(), etiqueta: 'Recetas creadas en esta sesión' }"
+    />
   </section>
 }
 
+<!-- Listado -->
 @if (error(); as mensaje) {
-  <ns-alert type="error" titulo="No hemos podido buscar recetas">
-    {{ mensaje }}
-    <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="reintentar()">
-      Reintentar
-    </button>
-  </ns-alert>
+  <section class="ns-radm__estado ns-radm__estado--error" role="alert">
+    <span class="ns-radm__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="24"></svg></span>
+    <h4 class="ns-radm__estado-titulo">No hemos podido buscar recetas</h4>
+    <p class="ns-radm__estado-texto">{{ mensaje }}</p>
+    <button nsButton type="button" variant="secondary" (click)="reintentar()">Reintentar</button>
+  </section>
 } @else {
   @if (resultado()?.themealdbDisponible === false) {
     <ns-alert type="info">TheMealDB no está disponible ahora: se muestran solo las recetas del catálogo.</ns-alert>
   }
-  <ns-table
-    etiqueta="Recetas"
-    [columns]="columnas"
-    [data]="filas()"
-    [claveFila]="clave"
-    [cargando]="cargando() && !resultado()"
-    [actualizando]="cargando() && !!resultado()"
-    [filasCarga]="8"
-    [textoVacio]="texto().trim() ? 'Ninguna receta coincide con la búsqueda' : 'No hay recetas'"
-  >
-    <ng-template nsCelda="nombre" [nsCeldaDe]="filas()" let-r>
-      <span class="ns-radm__nombre">{{ r.nombre }}</span>
-      @if (!r.id) {
-        <span class="ns-radm__nota">Sin importar</span>
-      }
-    </ng-template>
-    <ng-template nsCelda="origen" [nsCeldaDe]="filas()" let-r>
-      <ns-badge [variant]="r.origen === 'PROPIA' ? 'success' : 'info'">{{
-        r.origen | etiqueta: 'origenReceta'
-      }}</ns-badge>
-    </ng-template>
-    <ng-template nsCelda="estadoNutricional" [nsCeldaDe]="filas()" let-r>
-      @if (r.estadoNutricional) {
-        <span class="ns-radm__estado" [class.ns-radm__estado--incompleto]="r.estadoNutricional === 'INCOMPLETO'">
-          <svg
-            [lucideIcon]="r.estadoNutricional === 'INCOMPLETO' ? 'triangle-exclamation-point' : 'circle-check'"
-            [size]="16"
-            aria-hidden="true"
-          ></svg>
-          {{ r.estadoNutricional | etiqueta: 'estadoNutricional' }}
-        </span>
+
+  @if (!cargaInicial() && filasVista().length === 0) {
+    <section class="ns-radm__estado" role="status">
+      <span class="ns-radm__estado-icono" aria-hidden="true"><svg lucideIcon="search" [size]="24"></svg></span>
+      <h4 class="ns-radm__estado-titulo">
+        {{ hayFiltros() ? 'Ninguna receta coincide con la búsqueda' : 'No hay recetas' }}
+      </h4>
+      <p class="ns-radm__estado-texto">
+        {{ hayFiltros() ? 'Prueba con otro texto o quita algún filtro.' : 'Crea la primera o busca en TheMealDB.' }}
+      </p>
+      @if (hayFiltros()) {
+        <button nsButton type="button" variant="secondary" icon="x" (click)="limpiarFiltros()">Limpiar filtros</button>
       } @else {
-        <span class="ns-text-tertiary">Sin calcular</span>
+        <button nsButton type="button" icon="plus" (click)="crear()">Nueva receta</button>
       }
-    </ng-template>
-    <ng-template nsCelda="acciones" [nsCeldaDe]="filas()" let-r>
-      <span class="ns-radm__acciones">
-        @if (r.origen === 'PROPIA' && r.id) {
-          <button nsButton type="button" variant="ghost" size="sm" icon="pencil" (click)="editar(r.id)">
-            Editar<span class="ns-sr-only"> {{ r.nombre }}</span>
-          </button>
-        }
-        <button
-          nsButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          icon="eye"
-          [loading]="ocupada() === clave(r)"
-          (click)="publicar(r)"
-        >
-          Publicar o despublicar<span class="ns-sr-only"> {{ r.nombre }}</span>
-        </button>
-        @if (r.origen === 'PROPIA' && r.id) {
-          <button
-            nsButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon="trash"
-            [loading]="ocupada() === r.id"
-            (click)="eliminar({ id: r.id, nombre: r.nombre })"
-          >
-            Eliminar<span class="ns-sr-only"> {{ r.nombre }}</span>
-          </button>
-        }
-      </span>
-    </ng-template>
-  </ns-table>
-  <ns-sources-note [fuentes]="origenes()" />
+    </section>
+  } @else {
+    <ng-container
+      [ngTemplateOutlet]="tabla"
+      [ngTemplateOutletContext]="{ $implicit: filasVista(), etiqueta: 'Recetas' }"
+    />
+  }
 
   @if (resultado(); as res) {
-    <footer class="ns-radm__pie">
-      <p class="ns-radm__total ns-tnum" role="status">{{ total() }}</p>
-      <ns-paginator
-        etiqueta="Páginas de recetas"
-        [page]="res.catalogo.page"
-        [totalPages]="res.catalogo.totalPages"
-        (pageChange)="irAPagina($event)"
-      />
-    </footer>
+    @if (filasVista().length > 0) {
+      <footer class="ns-radm__pie">
+        <p class="ns-radm__total" role="status">
+          <span class="ns-tnum">{{ total() }}</span>
+          @if (res.catalogo.totalPages > 1) {
+            <span class="ns-radm__pagina">· página {{ res.catalogo.page + 1 }} de {{ res.catalogo.totalPages }}</span>
+          }
+        </p>
+        <ns-paginator
+          class="ns-radm__paginador"
+          etiqueta="Páginas de recetas"
+          [page]="res.catalogo.page"
+          [totalPages]="res.catalogo.totalPages"
+          (pageChange)="irAPagina($event)"
+        />
+      </footer>
+      <ns-sources-note [fuentes]="origenes()" />
+    }
   }
 }
 
+<!--
+  Tabla de recetas: desde 960 px de ancho, columnas Receta · Origen · Cálculo · Publicación ·
+  Acciones; por debajo, cada fila es una tarjeta. Las acciones ocupan siempre las mismas tres
+  posiciones (Editar · publicación · Eliminar) para que todo quede alineado.
+-->
+<ng-template #tabla let-filas let-etiqueta="etiqueta">
+  <div class="ns-rt" [class.ns-rt--actualizando]="cargando() && !!resultado()">
+    <table class="ns-rt__tabla" role="table" [attr.aria-label]="etiqueta" [attr.aria-busy]="cargando() || null">
+      <thead class="ns-rt__cabeza" role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">Receta</th>
+          <th role="columnheader" scope="col">Origen</th>
+          <th role="columnheader" scope="col">Cálculo nutricional</th>
+          <th role="columnheader" scope="col">Publicación</th>
+          <th role="columnheader" scope="col" class="ns-rt__fin">Acciones</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @if (cargaInicial() && etiqueta === 'Recetas') {
+          @for (n of esqueletos; track n) {
+            <tr class="ns-rt__fila ns-rt__fila--esqueleto" aria-hidden="true">
+              <td class="ns-rt__receta">
+                <span class="ns-rt__miniatura ns-rt__hueso"></span>
+                <span class="ns-rt__textos">
+                  <span class="ns-rt__hueso ns-rt__hueso--largo"></span>
+                  <span class="ns-rt__hueso"></span>
+                </span>
+              </td>
+            </tr>
+          }
+        } @else {
+          @for (r of $any(filas); track r.clave) {
+            @let fila = $any(r);
+            @let accion = accionFila(fila);
+            <tr
+              class="ns-rt__fila"
+              role="row"
+              [class.ns-rt__fila--publicada]="fila.publicacion === 'publicada'"
+              [class.ns-rt__fila--borrador]="fila.publicacion === 'sin-publicar' || fila.publicacion === 'sin-importar'"
+            >
+              <!-- Receta: miniatura, nombre y categoría -->
+              <td class="ns-rt__receta" role="cell">
+                @if (fila.imagenUrl) {
+                  <img class="ns-rt__miniatura" [src]="fila.imagenUrl" alt="" loading="lazy" decoding="async" />
+                } @else {
+                  <span class="ns-rt__miniatura ns-rt__miniatura--vacia" aria-hidden="true">
+                    <svg lucideIcon="chef-hat" [size]="20"></svg>
+                  </span>
+                }
+                <span class="ns-rt__textos">
+                  <span class="ns-rt__nombre">{{ fila.nombre }}</span>
+                  <span class="ns-rt__sub">
+                    @if (fila.sesion) {
+                      <span class="ns-rt__sesion">{{ fila.sesion === 'creada' ? 'Creada' : 'Editada' }}</span>
+                    }
+                    {{ subtitulo(fila) }}
+                  </span>
+                </span>
+              </td>
+
+              <!-- Origen -->
+              <td class="ns-rt__celda" role="cell">
+                <span class="ns-rt__rotulo">Origen</span>
+                <span class="ns-rt__origen" [class.ns-rt__origen--mealdb]="fila.origen === 'THEMEALDB'">
+                  <svg
+                    [lucideIcon]="fila.origen === 'THEMEALDB' ? 'database' : 'badge-check'"
+                    [size]="14"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ fila.origen | etiqueta: 'origenReceta' }}
+                </span>
+              </td>
+
+              <!-- Cálculo nutricional -->
+              <td class="ns-rt__celda" role="cell">
+                <span class="ns-rt__rotulo">Cálculo</span>
+                <span
+                  class="ns-rt__calculo"
+                  [class.ns-rt__calculo--completo]="fila.estadoNutricional === 'COMPLETO'"
+                  [class.ns-rt__calculo--aproximado]="fila.estadoNutricional === 'APROXIMADO'"
+                  [class.ns-rt__calculo--incompleto]="fila.estadoNutricional === 'INCOMPLETO'"
+                >
+                  <svg [lucideIcon]="iconoCalculo(fila.estadoNutricional)" [size]="14" aria-hidden="true"></svg>
+                  {{ textoCalculo(fila.estadoNutricional) }}
+                </span>
+              </td>
+
+              <!-- Publicación -->
+              <td class="ns-rt__celda" role="cell">
+                <span class="ns-rt__rotulo">Publicación</span>
+                <span class="ns-rt__publicacion" [class]="'ns-rt__publicacion--' + fila.publicacion">
+                  <svg [lucideIcon]="iconoPublicacion(fila.publicacion)" [size]="14" aria-hidden="true"></svg>
+                  {{ textoPublicacion(fila.publicacion) }}
+                </span>
+              </td>
+
+              <!-- Acciones: Editar · publicación · Eliminar (siempre en las mismas posiciones) -->
+              <td class="ns-rt__acciones" role="cell">
+                @if (fila.origen === 'PROPIA' && fila.id) {
+                  <button type="button" class="ns-rt__accion ns-rt__accion--editar" (click)="editar(fila.id)">
+                    <svg lucideIcon="pencil" [size]="16" aria-hidden="true"></svg>
+                    Editar<span class="ns-sr-only"> {{ fila.nombre }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="ns-rt__accion ns-rt__accion--publicacion"
+                  [class]="'ns-rt__accion--' + accion"
+                  [disabled]="ocupada() === fila.clave"
+                  [attr.aria-busy]="ocupada() === fila.clave || null"
+                  (click)="publicarFila(fila)"
+                >
+                  @if (ocupada() === fila.clave) {
+                    <ns-spinner [size]="16" />
+                  } @else {
+                    <svg [lucideIcon]="iconoAccion(accion)" [size]="16" aria-hidden="true"></svg>
+                  }
+                  {{ textoAccion(accion) }}<span class="ns-sr-only"> {{ fila.nombre }}</span>
+                </button>
+                @if (fila.origen === 'PROPIA' && fila.id) {
+                  <button
+                    type="button"
+                    class="ns-rt__accion ns-rt__accion--eliminar"
+                    title="Eliminar receta"
+                    [disabled]="ocupada() === fila.id"
+                    (click)="eliminar({ id: fila.id, nombre: fila.nombre })"
+                  >
+                    @if (ocupada() === fila.id) {
+                      <ns-spinner [size]="16" />
+                    } @else {
+                      <svg lucideIcon="trash" [size]="16" aria-hidden="true"></svg>
+                    }
+                    <span class="ns-sr-only">Eliminar {{ fila.nombre }}</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>
+
+<!-- Panel de filtros -->
+<ns-drawer
+  [(abierto)]="panelFiltros"
+  titulo="Filtros"
+  subtitulo="Acota las recetas; se aplican al pulsar «Aplicar filtros»"
+  icono="sliders-horizontal"
+  variante="marca"
+  clase="ns-ventana-alimento"
+  [ancho]="480"
+  etiquetaCerrar="Cerrar sin aplicar"
+>
+  @if (panelFiltros()) {
+    <div class="ns-radm__panel">
+      <ns-form-field label="Origen">
+        <ns-segmented
+          class="ns-radm__segmento"
+          [opciones]="opcionesOrigen"
+          [ngModel]="borrador().origen"
+          (ngModelChange)="cambiarBorrador('origen', $event)"
+        />
+      </ns-form-field>
+      <ns-form-field label="Categoría">
+        <ns-select
+          [opciones]="opcionesCategoria()"
+          [ngModel]="borrador().categoria"
+          (ngModelChange)="cambiarBorrador('categoria', $event)"
+        />
+      </ns-form-field>
+      <ns-form-field label="Franja del día" hint="Solo recetas con el cálculo completo o aproximado.">
+        <ns-select
+          [opciones]="opcionesFranja"
+          [ngModel]="borrador().franja"
+          (ngModelChange)="cambiarBorrador('franja', $event)"
+        />
+      </ns-form-field>
+    </div>
+  }
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    icon="x"
+    class="ns-radm__pie-boton"
+    (click)="limpiarPanel()"
+  >
+    Limpiar filtros
+  </button>
+  <button nsDrawerAcciones nsButton type="button" icon="check" class="ns-radm__pie-boton" (click)="aplicarFiltros()">
+    Aplicar filtros{{ numeroBorrador() > 0 ? ' (' + numeroBorrador() + ')' : '' }}
+  </button>
+</ns-drawer>
+
+<!-- Crear y editar -->
 <ns-drawer
   [(abierto)]="drawerAbierto"
   [titulo]="editando() ? 'Editar receta' : 'Nueva receta'"
-  [ancho]="560"
+  [subtitulo]="editando() ? 'Receta del catálogo de NutriSport' : 'Se crea sin publicar; después eliges si publicarla'"
+  [icono]="editando() ? 'pencil' : 'plus'"
+  variante="marca"
+  clase="ns-ventana-alimento"
+  [ancho]="720"
   etiquetaCerrar="Cerrar sin guardar"
 >
   @if (drawerAbierto()) {
     <app-receta-admin-form [recetaId]="editando()" (guardado)="alGuardar($event)" />
   }
-  <button nsDrawerAcciones nsButton type="button" variant="secondary" (click)="drawerAbierto.set(false)">
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    class="ns-radm__pie-boton"
+    (click)="drawerAbierto.set(false)"
+  >
     Cancelar
   </button>
   <button
     nsDrawerAcciones
     nsButton
     type="submit"
+    icon="check"
+    class="ns-radm__pie-boton"
     [attr.form]="formulario()?.idFormulario"
     [loading]="formulario()?.enviando() ?? false"
   >

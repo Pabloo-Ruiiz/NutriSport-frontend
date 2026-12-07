@@ -56,7 +56,7 @@ beforeEach(async () => {
       { provide: PerfilService, useValue: perfil },
       {
         provide: LayoutService,
-        useValue: { esMovil: signal(false), esTablet: signal(false), esEscritorio: signal(true) },
+        useValue: { esMovil: signal(false), esTablet: signal(false), esEscritorio: signal(true), esXl: signal(true) },
       },
     ],
   });
@@ -83,14 +83,15 @@ describe('rutas', () => {
     expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-dashboard')).not.toBeNull();
   });
 
-  it('con sesión, /login lleva a /inicio (o a /admin/usuarios si solo es ADMIN)', async () => {
+  it('con sesión, /login lleva a /inicio (o a /admin/inicio si es ADMIN)', async () => {
     auth.entrar('DEPORTISTA');
     await harness.navigateByUrl('/login');
     expect(url()).toBe('/inicio');
 
-    auth.entrar('ADMIN');
+    auth.entrar('ADMIN', 'DEPORTISTA');
     await harness.navigateByUrl('/registro');
-    expect(url()).toBe('/admin/usuarios');
+    expect(url()).toBe('/admin/inicio');
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 
   it('verificar-email y restablecer-password valen con o sin sesión', async () => {
@@ -143,13 +144,35 @@ describe('rutas', () => {
     expect(texto()).toContain('No tienes permiso');
   });
 
-  it('un admin entra en /admin, que lleva a /admin/usuarios con el layout de administración', async () => {
+  it('un admin entra en /admin, que lleva a /admin/inicio con el layout de administración', async () => {
     auth.entrar('ADMIN');
     await harness.navigateByUrl('/admin');
-    expect(url()).toBe('/admin/usuarios');
+    expect(url()).toBe('/admin/inicio');
     expect(harness.fixture.nativeElement.querySelector('ns-admin-layout')).not.toBeNull();
-    expect(harness.fixture.nativeElement.querySelector('app-usuarios-admin')).not.toBeNull();
-    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/v1/admin/usuarios');
+    expect(harness.fixture.nativeElement.querySelector('app-inicio-admin')).not.toBeNull();
+    const http = TestBed.inject(HttpTestingController);
+    expect(http.match((r) => r.url === '/api/v1/admin/usuarios').length).toBeGreaterThan(0);
+    http.match(() => true);
+  });
+
+  it('el admin no entra en los apartados del deportista: van a /admin/inicio sin pedir el perfil', async () => {
+    auth.entrar('ADMIN', 'DEPORTISTA');
+    await harness.navigateByUrl('/comidas');
+    expect(url()).toBe('/admin/inicio');
+    expect(perfil.existe).not.toHaveBeenCalled();
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
+  it('el admin entra en el Asistente IA sin perfil deportivo y en su Perfil de cuenta', async () => {
+    auth.entrar('ADMIN', 'DEPORTISTA');
+    perfil.existe.mockResolvedValue(false);
+    await harness.navigateByUrl('/asistente');
+    expect(url()).toBe('/asistente');
+    expect(perfil.existe).not.toHaveBeenCalled();
+    TestBed.inject(HttpTestingController).match(() => true);
+
+    await harness.navigateByUrl('/admin/perfil');
+    expect(harness.fixture.nativeElement.querySelector('app-perfil-admin')?.textContent).toContain('Ana López');
   });
 
   it('una ruta que no existe muestra el 404', async () => {

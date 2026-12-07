@@ -74,11 +74,17 @@ class InteractivityCheckerJsdom {
 @Component({ template: '<p>Categorías</p>' })
 class CategoriasFalsas {}
 
+/** Tabla desde 1280 px; tarjetas por debajo. */
+const layout = { esMovil: signal(false), esEscritorio: signal(true), esXl: signal(true) };
+
 let http: HttpTestingController;
 let harness: RouterTestingHarness;
 let confirmar: ReturnType<typeof vi.spyOn>;
 
 beforeEach(async () => {
+  layout.esMovil.set(false);
+  layout.esEscritorio.set(true);
+  layout.esXl.set(true);
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(withInterceptors([errorInterceptor])),
@@ -98,7 +104,7 @@ beforeEach(async () => {
         withComponentInputBinding(),
       ),
       provideLucideIcons(...ICONOS_APP),
-      { provide: LayoutService, useValue: { esMovil: signal(false) } },
+      { provide: LayoutService, useValue: layout },
       { provide: InteractivityChecker, useClass: InteractivityCheckerJsdom },
     ],
   });
@@ -206,7 +212,10 @@ describe('AlimentosAdminComponent', () => {
     http.expectOne('/api/v1/categorias?tipo=ALIMENTO').flush(CATEGORIAS);
     await esperar();
     const drawer = () => document.querySelector('.ns-drawer') as HTMLElement;
-    expect(drawer().querySelector('legend')?.textContent).toBe('Origen');
+    const leyendas = [...drawer().querySelectorAll('legend')].map((l) => l.textContent?.trim());
+    expect(leyendas.slice(0, 2)).toEqual(['Información general', 'Categoría e identificación']);
+    expect(drawer().querySelector('ns-select[formcontrolname="fuente"]')).not.toBeNull();
+    expect(drawer().textContent).toContain('Referencia externa');
 
     // Rellena el formulario (el drawer vive en el overlay, fuera del fixture) y crea con la fuente elegida.
     const formulario = getDebugNode(document.querySelector('app-alimento-form')!)!
@@ -232,10 +241,16 @@ describe('AlimentosAdminComponent', () => {
     await esperar();
     expect(document.querySelector('app-alimento-form')).toBeNull();
 
-    boton('Editar', raiz())!.click();
+    // «Editar» solo está en el menú ⋯.
+    raiz().querySelector<HTMLButtonElement>('[aria-label="Más acciones de Avena"]')!.click();
     await esperar();
-    expect(drawer().textContent).not.toContain('Origen');
+    boton('Editar', document.querySelector('.ns-menu') as HTMLElement)!.click();
+    await esperar();
+    expect(drawer().querySelector('ns-select[formcontrolname="fuente"]')).toBeNull();
     expect(drawer().textContent).toContain('Editar alimento');
+    // Estado y verificación, de solo lectura, y «Guardar cambios» como acción principal.
+    expect(drawer().textContent).toContain('Estado y verificación');
+    expect(boton('Guardar cambios', drawer())).toBeTruthy();
   });
 
   it('revisar alérgenos: chips, lactosa y PUT; la fila queda revisada', async () => {
@@ -267,26 +282,126 @@ describe('AlimentosAdminComponent', () => {
     expect(raiz().querySelector('tbody tr')!.textContent).toContain('Revisados');
   });
 
-  it('eliminar pide confirmación de peligro, hace DELETE y recarga', async () => {
+  it('eliminar (menú ⋯) pide confirmación de peligro, hace DELETE y recarga', async () => {
     await abrir('/admin/catalogo/alimentos');
+    const eliminarDelMenu = async () => {
+      raiz().querySelector<HTMLButtonElement>('[aria-label="Más acciones de Alimento a1"]')!.click();
+      await esperar();
+      const menu = document.querySelector('.ns-menu') as HTMLElement;
+      expect(menu.querySelector('.ns-menu__titulo')?.textContent).toContain('Alimento a1');
+      menu.querySelector<HTMLButtonElement>('.ns-menu__item--peligro')!.click();
+      await esperar();
+    };
     confirmar.mockResolvedValue(false);
-    boton('Eliminar', raiz())!.click();
-    await esperar();
+    await eliminarDelMenu();
     expect(confirmar).toHaveBeenCalledWith(
       expect.objectContaining({ peligro: true, mensaje: expect.stringContaining('se desactiva') }),
     );
 
     confirmar.mockResolvedValue(true);
-    boton('Eliminar', raiz())!.click();
-    await esperar();
+    await eliminarDelMenu();
     http.expectOne((r) => r.url === `${URL_ALIMENTOS}/a1` && r.method === 'DELETE').flush(null);
     await esperar();
     listado().flush(pagina([alimento('a1', { activo: false })]));
     await esperar();
     expect(raiz().querySelector('tbody tr')!.textContent).toContain('Desactivado');
-    expect(boton('Eliminar', raiz())!.disabled).toBe(true);
-    // El botón quedó deshabilitado: el foco pasa a la tabla, no se pierde en el <body>.
-    expect(document.activeElement?.classList).toContain('ns-table__marco');
+    // La fila cambió: el foco pasa al marco de la tabla, no se pierde en el <body>.
+    expect(document.activeElement?.classList).toContain('ns-ta');
+    // Ya desactivado: el menú no ofrece «Eliminar».
+    raiz().querySelector<HTMLButtonElement>('[aria-label="Más acciones de Alimento a1"]')!.click();
+    await esperar();
+    expect(document.querySelector('.ns-menu__item--peligro')).toBeNull();
+  });
+  it('«Filtros» abre el panel: opciones en verde, «Aplicar filtros» con el número y chips para quitarlos', async () => {
+    await abrir('/admin/catalogo/alimentos?q=avena');
+    expect(boton('Filtros', raiz())!.textContent).not.toContain('activos');
+    boton('Filtros', raiz())!.click();
+    await esperar();
+    const panel = () => document.querySelector('.ns-drawer') as HTMLElement;
+    const opcion = (grupo: string, texto: string) =>
+      [
+        ...panel().querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`),
+      ].find((b) => b.textContent?.trim() === texto)!;
+    const grupos = [...panel().querySelectorAll('[role="radiogroup"]')].map((g) => g.getAttribute('aria-label'));
+    expect(grupos).toEqual(['Origen', 'Alérgenos', 'Estado', 'Visibilidad']);
+    expect(opcion('Alérgenos', 'Todos').getAttribute('aria-checked')).toBe('true');
+    opcion('Alérgenos', 'Pendientes').click();
+    opcion('Origen', 'USDA').click();
+    await esperar();
+    expect(opcion('Origen', 'USDA').classList).toContain('ns-fa__opcion--elegida');
+    expect(boton('Aplicar filtros', panel())!.textContent).toContain('(2)');
+    boton('Aplicar filtros', panel())!.click();
+    await esperar();
+    expect(url()).toBe('/admin/catalogo/alimentos?q=avena&fuente=USDA&revisados=false');
+    listado().flush(pagina([alimento('a1')]));
+    await esperar();
+
+    expect(boton('Filtros', raiz())!.textContent).toContain('2');
+    const chips = [...raiz().querySelectorAll('.ns-al__chip')].map((c) => c.textContent?.replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['Origen: USDA : quitar filtro', 'Alérgenos: Pendientes : quitar filtro']);
+    raiz().querySelectorAll<HTMLButtonElement>('.ns-al__chip')[1].click();
+    await esperar();
+    expect(url()).toBe('/admin/catalogo/alimentos?q=avena&fuente=USDA');
+    listado().flush(pagina([alimento('a1')]));
+    await esperar();
+
+    boton('Filtros', raiz())!.click();
+    await esperar();
+    boton('Limpiar filtros', panel())!.click();
+    await esperar();
+    expect(url()).toBe('/admin/catalogo/alimentos?q=avena');
+    listado().flush(pagina([alimento('a1')]));
+    await esperar();
+  });
+
+  it('el nombre abre la ficha (solo lectura) y desde ella se puede editar', async () => {
+    await abrir('/admin/catalogo/alimentos');
+    raiz().querySelector<HTMLButtonElement>('.ns-ta__nombre')!.click();
+    await esperar();
+    const ficha = document.querySelector('app-alimento-ficha-dialog') as HTMLElement;
+    expect(ficha.textContent).toContain('Alimento a1');
+    expect(ficha.textContent).toContain('Alérgenos sin revisar');
+    expect(ficha.querySelector('.ns-af__macro--kcal')?.textContent).toContain('kcal');
+    boton('Editar', ficha)!.click();
+    await esperar();
+    http.expectOne('/api/v1/categorias?tipo=ALIMENTO').flush(CATEGORIAS);
+    await esperar();
+    expect((document.querySelector('.ns-drawer') as HTMLElement).textContent).toContain('Editar alimento');
+  });
+
+  it('sin resultados: mensaje y «Limpiar filtros»; con error, «Reintentar»', async () => {
+    await abrir('/admin/catalogo/alimentos?fuente=BEDCA', []);
+    expect(raiz().querySelector('.ns-al__estado')?.textContent).toContain('Ningún alimento coincide con los filtros');
+    expect(boton('Limpiar filtros', raiz().querySelector('.ns-al__estado')!)).toBeTruthy();
+
+    await harness.navigateByUrl('/admin/catalogo/alimentos');
+    listado().flush(
+      { status: 500, codigo: 'ERROR_INTERNO', title: 'Error', detail: 'Algo ha fallado' },
+      { status: 500, statusText: 'Error' },
+    );
+    await esperar();
+    expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('Algo ha fallado');
+    boton('Reintentar', raiz())!.click();
+    await esperar();
+    listado().flush(pagina([alimento('a1')]));
+    await esperar();
+    expect(raiz().querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('por debajo de 1280 px, tarjetas con cifras, origen, estado y acciones (sin tabla)', async () => {
+    layout.esXl.set(false);
+    await abrir('/admin/catalogo/alimentos');
+    expect(raiz().querySelector('table')).toBeNull();
+    const tarjetas = raiz().querySelectorAll('app-tarjeta-alimento');
+    expect(tarjetas.length).toBe(2);
+    const t = tarjetas[0] as HTMLElement;
+    expect(t.querySelectorAll('.ns-tj__cifra').length).toBe(4);
+    expect(t.textContent).toContain('Sin revisar');
+    expect(t.textContent).toContain('Activo');
+    expect(boton('Alérgenos', t)).toBeTruthy();
+    expect(boton('Editar', t)).toBeUndefined();
+    expect(t.querySelector('[aria-label="Más acciones de Alimento a1"]')).not.toBeNull();
+    expect(tarjetas[1].textContent).toContain('Privado');
   });
 });
 

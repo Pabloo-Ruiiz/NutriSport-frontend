@@ -1,0 +1,126 @@
+// Publicación de una receta: misma identidad que las ventanas del catálogo (.ns-ventana-alimento).
+// Solo tokens --ns-*.
+.ns-pub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+.ns-pub__receta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-3);
+  margin-bottom: var(--ns-space-4);
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-gradient-hero);
+}
+
+.ns-pub__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(145deg, var(--ns-leaf), var(--ns-action-primary));
+  color: var(--ns-text-on-accent);
+}
+
+.ns-pub__identidad {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-pub__nombre {
+  font: 800 1.0625rem/1.5rem var(--ns-font-display);
+  overflow-wrap: anywhere;
+}
+
+.ns-pub__sub {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.ns-pub__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-4) var(--ns-space-5);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+}
+
+.ns-pub__titulo {
+  margin: 0;
+  color: var(--ns-text-tertiary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// «Publicada | Sin publicar»: dos mitades iguales, la elegida en verde.
+.ns-pub__estados {
+  display: flex;
+  width: 100%;
+
+  ::ng-deep .ns-segmented__grupo {
+    padding: 3px;
+    border: 1px solid var(--ns-border-input);
+    border-radius: var(--ns-radius-full);
+    background: var(--ns-va-hueco, var(--ns-surface-muted));
+  }
+
+  ::ng-deep .ns-segmented__opcion {
+    height: 40px;
+    border-radius: var(--ns-radius-full);
+    font-weight: 600;
+  }
+
+  ::ng-deep .ns-segmented__opcion--activa {
+    border-color: transparent;
+    background: var(--ns-action-primary);
+    color: #fff;
+  }
+}
+
+.ns-pub ::ng-deep .ns-input {
+  height: 44px;
+  background-color: var(--ns-va-hueco, var(--ns-surface));
+}
+
+// Franjas: chips iguales en rejilla.
+.ns-pub__franjas ::ng-deep {
+  .ns-chip-group__lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: var(--ns-space-2);
+  }
+
+  .ns-chip {
+    justify-content: center;
+    height: 40px;
+    border-color: var(--ns-border-tinted);
+    background: var(--ns-va-hueco, var(--ns-surface));
+  }
+
+  .ns-chip--marcado {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+    color: var(--ns-text);
+  }
+}
+
+.ns-pub__error {
+  margin: calc(-1 * var(--ns-space-3)) 0 0;
+  color: var(--ns-error);
+  font-size: 0.8125rem;
+}

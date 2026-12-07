@@ -24,6 +24,7 @@ import { AlimentosService } from '@core/services/alimentos.service';
 import { CategoriasService } from '@core/services/categorias.service';
 import { aApiError } from '@core/util/api-error';
 import { aplicarErroresServidor } from '@core/util/formularios';
+import { NsSourceBadgeComponent } from '@shared/ui/data/source-badge.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
 import { NsCheckboxComponent } from '@shared/ui/form/checkbox.component';
 import { NsChipGroupComponent } from '@shared/ui/form/chip-group.component';
@@ -74,6 +75,11 @@ export interface RepartoEnergia {
 /**
  * Crear o editar un alimento propio (NutriSport_API.md §5 AlimentoRequest, POST y PUT /alimentos).
  *
+ * Bloques, en orden: 1 Información general (nombre y marca) · 2 Categoría e identificación
+ * (categoría, preparación, unidad y, al crear en administración, fuente y referencia externa) ·
+ * 3 Valores nutricionales · 4 Alérgenos e intolerancias · 5 Información adicional (dietas y porciones
+ * caseras) · 6 Estado y verificación (solo administración, al editar; de solo lectura).
+ *
  * Con  guarda con POST y PUT /admin/alimentos (alimentos públicos o de cualquier
  * usuario) y, solo al crear, añade la fuente y la referencia externa, que viajan en la query.
  * No pinta botones: quien lo usa pone el de guardar con `form` = `idFormulario` (p. ej. en el pie
@@ -95,9 +101,16 @@ export interface RepartoEnergia {
     NsQuantityInputComponent,
     NsSegmentedComponent,
     NsSelectComponent,
+    NsSourceBadgeComponent,
   ],
   templateUrl: './alimento-form.component.html',
-  styleUrls: ['./alimento-form.component.scss', './alimento-form-nutricion.scss', './alimento-form-opciones.scss'],
+  styleUrls: [
+    './alimento-form.component.scss',
+    './alimento-form-nutricion.scss',
+    './alimento-form-opciones.scss',
+    './alimento-form-admin.scss',
+  ],
+  host: { '[class.ns-af--admin]': "modo() === 'admin'" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlimentoFormComponent implements OnInit {
@@ -159,6 +172,9 @@ export class AlimentoFormComponent implements OnInit {
   }));
   protected readonly maxReferencia = MAX_REFERENCIA;
   protected readonly conOrigen = computed(() => this.modo() === 'admin' && !this.alimento());
+  /** Alimento que edita un administrador: su estado y verificación se muestran (solo lectura). */
+  protected readonly estado = computed(() => (this.modo() === 'admin' ? this.alimento() : null));
+  protected readonly idEstado = idUnico('ns-af-estado');
 
   private readonly valor = signal(this.form.getRawValue());
   protected readonly unidad = computed(() => (this.valor().unidadBase === 'ML' ? 'ml' : 'g'));

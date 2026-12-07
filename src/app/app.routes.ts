@@ -4,7 +4,7 @@ import { adminGuard } from '@core/guards/admin.guard';
 import { autenticadoGuard } from '@core/guards/autenticado.guard';
 import { cambiosSinGuardarGuard } from '@core/guards/cambios-sin-guardar.guard';
 import { invitadoGuard } from '@core/guards/invitado.guard';
-import { perfilGuard } from '@core/guards/perfil.guard';
+import { asistenteGuard, zonaDeportistaGuard } from '@core/guards/zona-deportista.guard';
 import { environment } from '@env/environment';
 
 /**
@@ -125,9 +125,10 @@ export const routes: Routes = [
     canActivate: [autenticadoGuard],
     children: [
       {
-        // Sin perfil → /bienvenida (salvo con el consentimiento revocado: ver perfilGuard).
+        // Apartados de nutrición y deporte. El ADMIN va a /admin/inicio; el resto, sin perfil →
+        // /bienvenida (salvo con el consentimiento revocado: ver perfilGuard).
         path: '',
-        canActivate: [perfilGuard],
+        canActivate: [zonaDeportistaGuard],
         children: [
           {
             path: 'inicio',
@@ -221,13 +222,6 @@ export const routes: Routes = [
             loadComponent: () => import('@features/actividad/actividad.component').then((m) => m.ActividadComponent),
           },
           {
-            // /asistente y /asistente/:id son la misma ruta, así el componente (y su conversación) se
-            // reutiliza cuando la conversación nueva pasa a tener id.
-            matcher: rutaAsistente,
-            title: 'Asistente IA',
-            loadComponent: () => import('@features/asistente/asistente.component').then((m) => m.AsistenteComponent),
-          },
-          {
             path: 'estadisticas',
             title: 'Estadísticas',
             loadComponent: () =>
@@ -240,6 +234,14 @@ export const routes: Routes = [
             canDeactivate: [cambiosSinGuardarGuard],
           },
         ],
+      },
+      {
+        // /asistente y /asistente/:id son la misma ruta, así el componente (y su conversación) se
+        // reutiliza cuando la conversación nueva pasa a tener id. El ADMIN entra sin perfil deportivo.
+        matcher: rutaAsistente,
+        title: 'Asistente IA',
+        canActivate: [asistenteGuard],
+        loadComponent: () => import('@features/asistente/asistente.component').then((m) => m.AsistenteComponent),
       },
       // Sin perfilGuard: la cuenta se gestiona aunque no haya perfil o se haya revocado el consentimiento.
       {
@@ -256,7 +258,19 @@ export const routes: Routes = [
     loadComponent: () => import('@core/layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     canActivate: [autenticadoGuard, adminGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'usuarios' },
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+      {
+        path: 'inicio',
+        title: 'Inicio',
+        loadComponent: () =>
+          import('@features/admin/inicio/inicio-admin.component').then((m) => m.InicioAdminComponent),
+      },
+      {
+        path: 'perfil',
+        title: 'Perfil',
+        loadComponent: () =>
+          import('@features/admin/perfil/perfil-admin.component').then((m) => m.PerfilAdminComponent),
+      },
       {
         path: 'usuarios',
         title: 'Usuarios',

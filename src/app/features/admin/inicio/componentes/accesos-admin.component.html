@@ -1,0 +1,45 @@
+<a class="ns-ia-acceso ns-pa-tarjeta" routerLink="/admin/usuarios">
+  <span class="ns-ia-acceso__icono" aria-hidden="true"><svg lucideIcon="users" [size]="24"></svg></span>
+  <span class="ns-ia-acceso__textos">
+    <span class="ns-ia-acceso__titulo">Usuarios</span>
+    <span class="ns-ia-acceso__descripcion">Busca cuentas, bloquea accesos y gestiona roles.</span>
+  </span>
+  <span class="ns-ia-acceso__pie">
+    <span class="ns-ia-acceso__dato">
+      @if (usuarios() != null) {
+        {{ numero(usuarios()) }} cuentas
+      } @else {
+        Gestión de cuentas
+      }
+    </span>
+    <span class="ns-ia-acceso__flecha" aria-hidden="true"><svg lucideIcon="arrow-right" [size]="18"></svg></span>
+  </span>
+</a>
+<a class="ns-ia-acceso ns-pa-tarjeta" routerLink="/admin/catalogo">
+  <span class="ns-ia-acceso__icono" aria-hidden="true"><svg lucideIcon="library" [size]="24"></svg></span>
+  <span class="ns-ia-acceso__textos">
+    <span class="ns-ia-acceso__titulo">Catálogo</span>
+    <span class="ns-ia-acceso__descripcion">Alimentos, categorías, recetas e importación CSV.</span>
+  </span>
+  <span class="ns-ia-acceso__pie">
+    <span class="ns-ia-acceso__dato">
+      @if (alimentos() != null && recetas() != null) {
+        {{ numero(alimentos()) }} alimentos · {{ numero(recetas()) }} recetas
+      } @else {
+        Catálogo público
+      }
+    </span>
+    <span class="ns-ia-acceso__flecha" aria-hidden="true"><svg lucideIcon="arrow-right" [size]="18"></svg></span>
+  </span>
+</a>
+<a class="ns-ia-acceso ns-pa-tarjeta" routerLink="/asistente">
+  <span class="ns-ia-acceso__icono" aria-hidden="true"><svg lucideIcon="sparkles" [size]="24"></svg></span>
+  <span class="ns-ia-acceso__textos">
+    <span class="ns-ia-acceso__titulo">Asistente IA</span>
+    <span class="ns-ia-acceso__descripcion">Pregunta al asistente nutricional de NutriSport.</span>
+  </span>
+  <span class="ns-ia-acceso__pie">
+    <span class="ns-ia-acceso__dato">Abrir conversación</span>
+    <span class="ns-ia-acceso__flecha" aria-hidden="true"><svg lucideIcon="arrow-right" [size]="18"></svg></span>
+  </span>
+</a>

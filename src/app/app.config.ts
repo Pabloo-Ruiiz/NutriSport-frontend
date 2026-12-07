@@ -8,6 +8,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
 import { TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideLucideIcons } from '@lucide/angular';
 import { provideEchartsCore } from 'ngx-echarts';
@@ -26,6 +27,10 @@ registerLocaleData(localeEs, 'es-ES');
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Las páginas públicas llegan prerenderizadas (app.routes.server.ts): Angular reutiliza ese DOM.
+    // Sin hidratación incremental ni repetición de eventos (activas por defecto): meten <script> en
+    // línea en el HTML y la CSP de nginx (script-src 'self') los bloquearía.
+    provideClientHydration(withNoIncrementalHydration()),
     // authInterceptor: token y refresh ante 401. errorInterceptor: HttpErrorResponse → ApiError.
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),

@@ -96,6 +96,7 @@ Catálogo de recetas propias e importadas de TheMealDB: búsqueda, detalle con c
 |---|---|---|---|---|---|---|
 | GET | `/recetas` | Buscar recetas | `q?` (string), `ingrediente?` (string), `categoria?` (string), `area?` (string), `origen?` (string), `franja?` (TipoComida), `maxKcal?` (number), `minProteina?` (number), `page?=0` (integer), `size?=20` (integer), `sort?` (string[]) | — | `200` `BusquedaRecetasResponse` | 400, 401 |
 | GET | `/recetas/{id}` | Detalle de una receta | `raciones?` (integer) | — | `200` `RecetaResponse` | 400, 401, 404 |
+| GET | `/recetas/{id}/imagen` | Imagen generada con IA de una receta pública (sin token) | — | — | `200` imagen (`image/jpeg`) | 404 |
 | PUT | `/recetas/{id}/favorita` | Marcar como favorita | — | — | `204` sin cuerpo | 401, 403, 404 |
 | DELETE | `/recetas/{id}/favorita` | Quitar de favoritas | — | — | `204` sin cuerpo | 401, 403, 404 |
 | GET | `/recetas/{id}/nutricion` | Desglose del cálculo nutricional | `raciones?` (integer) | — | `200` `NutricionRecetaResponse` | 400, 401, 404 |
@@ -107,6 +108,7 @@ Catálogo de recetas propias e importadas de TheMealDB: búsqueda, detalle con c
 **Reglas de cada endpoint** (resumen de la descripción del OpenAPI):
 
 - `GET /recetas`: Recetas del catálogo (públicas publicadas y propias) paginadas y, en la primera página, las de TheMealDB aún no importadas (estadoNutricional PENDIENTE, con referenciaExterna). TheMealDB se consulta con el texto o, si no, con el ingrediente, la categoría o el área; no se consulta si se filtra por franja, kcal o proteína, que solo se aplican a recetas con cálculo COMPLETO o APROXIMADO. Si TheMealDB no está disponible, themealdbDisponible = false y la cabecera X-Proveedor-No-Disponible.
+- `GET /recetas/{id}/imagen`: Pública, sin token (la pide `<img>`). Las recetas del catálogo de NutriSport sin foto reciben una imagen generada con IA a partir de su nombre (Pollinations.ai, una por minuto por el límite de su plan gratuito), guardada en el almacenamiento; su `imagenUrl` apunta aquí (`/api/v1/recetas/{id}/imagen?v=…`) y su `creditoImagen` es `{autor: null, fuente: "Imagen generada con IA"}`. 404 si la receta no es pública o no tiene imagen generada.
 - `GET /recetas/{id}`: Ingredientes con las cantidades para las raciones pedidas, instrucciones, nutrientes por ración (si hay cálculo), alérgenos y si es compatible con tus restricciones.
 - `PUT /recetas/{id}/favorita`: Si ya lo era, no cambia nada.
 - `DELETE /recetas/{id}/favorita`: Si no lo era, no cambia nada.

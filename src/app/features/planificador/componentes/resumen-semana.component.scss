@@ -171,16 +171,43 @@ dd strong.ns-rs__proteina {
 
 .ns-rs__texto {
   margin: 0;
-  color: var(--ns-text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.375rem;
+  padding-left: var(--ns-space-3);
+  border-left: 2px solid var(--ns-brand);
+  color: var(--ns-text);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
   white-space: pre-line;
 }
 
-.ns-rs__bloques {
+// Rejilla simétrica: una columna en móvil y dos desde md; si el número de elementos es impar, el
+// último ocupa la fila entera para que no quede un hueco a la derecha.
+.ns-rs__bloques,
+.ns-rs__detalles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ns-space-2);
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.ns-rs__bloque-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ns-space-2);
+}
+
+.ns-rs__bloque-dato {
+  color: var(--ns-rs-tono);
+  font: 700 0.8125rem/1.25rem var(--ns-font-body);
+  white-space: nowrap;
 }
 
 .ns-rs__bloque {

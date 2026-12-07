@@ -14,7 +14,7 @@ import { ICONOS_APP } from '@shared/design/iconos';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { CategoriaFormComponent } from './categoria-form.component';
 import { CategoriasAdminComponent } from './categorias-admin.component';
-import { arbolCategorias, conDescendientes } from './categorias';
+import { arbolCategorias, conDescendientes, iconoCategoria, resumenCategorias } from './categorias';
 
 const cat = (id: string, cambios: Partial<CategoriaResponse> = {}): CategoriaResponse => ({
   id,
@@ -45,6 +45,18 @@ describe('arbolCategorias y conDescendientes', () => {
     expect(
       arbolCategorias([cat('a', { padreId: 'x' }), cat('b', { padreId: 'c' }), cat('c', { padreId: 'b' })]).length,
     ).toBe(1);
+  });
+
+  it('iconoCategoria elige por el nombre (sin tildes) y cae en tag o chef-hat', () => {
+    expect(iconoCategoria('Cítricos', 'ALIMENTO')).toBe('citrus');
+    expect(iconoCategoria('Lácteos', 'ALIMENTO')).toBe('milk');
+    expect(iconoCategoria('Otros', 'ALIMENTO')).toBe('tag');
+    expect(iconoCategoria('Postres', 'RECETA')).toBe('cake-slice');
+    expect(iconoCategoria('Varios', 'RECETA')).toBe('chef-hat');
+  });
+
+  it('resumenCategorias cuenta principales y subcategorías de todos los niveles', () => {
+    expect(resumenCategorias(arbolCategorias(ALIMENTOS))).toEqual({ total: 4, principales: 2, subcategorias: 2 });
   });
 
   it('conDescendientes incluye la propia y todas sus hijas', () => {
@@ -134,7 +146,7 @@ describe('CategoriasAdminComponent', () => {
     const formulario = getDebugNode(drawer.querySelector('app-categoria-form')!)!
       .componentInstance as CategoriaFormComponent;
     formulario['form'].patchValue({ nombre: 'Limones', seccionCompra: ' Fruta ', orden: 3 });
-    boton('Crear categoría', drawer)!.click();
+    boton('Crear subcategoría', drawer)!.click();
     await esperar();
     const crear = http.expectOne('/api/v1/admin/categorias');
     expect(crear.request.body).toEqual({

@@ -33,6 +33,13 @@
   }
 }
 
+// Administración: sin «Contexto de hoy», el chat ocupa también esa columna.
+:host(.ns-asis--admin) {
+  @include bp.up(xl) {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+}
+
 // Las tres columnas comparten la piel de tarjeta tintada.
 .ns-asis__lista,
 .ns-asis__chat,

@@ -1,0 +1,394 @@
+// Piezas comunes de las páginas del administrador (/admin/inicio y /admin/perfil): héroe de
+// marca, tarjetas tintadas, bloques con cabecera, casillas de icono verdes, botones en píldora,
+// filas de acceso, barras de progreso y estados vacíos. Clases .ns-pa-*. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+// ---- Héroe de marca
+
+.ns-pa-heroe {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ns-space-6);
+  overflow: hidden;
+  padding: var(--ns-space-8);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-2xl);
+  background: var(--ns-gradient-hero);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-5);
+    padding: var(--ns-space-5);
+    border-radius: var(--ns-radius-xl);
+  }
+}
+
+.ns-pa-heroe__marca {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -4%;
+  width: min(46%, 340px);
+  height: auto;
+  opacity: 0.075;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-pa-heroe__textos {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-pa-heroe__overline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ns-brand);
+  font: 700 0.75rem/1rem var(--ns-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ns-pa-heroe__titulo {
+  margin: 0;
+  font: 800 2rem/2.5rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+
+  @include bp.down(md) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+.ns-pa-heroe__texto {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font: 400 1rem/1.5rem var(--ns-font-body);
+}
+
+.ns-pa-heroe__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ns-space-3);
+
+  @include bp.down(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
+
+// ---- Botones en píldora
+
+.ns-pa-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  min-height: 44px;
+  padding: 0 var(--ns-space-5);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.875rem/1 var(--ns-font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand);
+    background: color-mix(in srgb, var(--ns-brand) 16%, transparent);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include bp.down(md) {
+    padding: 0 var(--ns-space-3);
+  }
+}
+
+.ns-pa-boton--principal {
+  border-color: transparent;
+  background: var(--ns-action-primary);
+  color: var(--ns-text-on-accent);
+
+  &:hover {
+    border-color: transparent;
+    background: var(--ns-action-primary-hover);
+  }
+}
+
+.ns-pa-boton--peligro {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+
+  &:hover {
+    border-color: var(--ns-error);
+    background: var(--ns-error-bg);
+  }
+}
+
+// ---- Tarjetas y casillas de icono
+
+.ns-pa-tarjeta {
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-xl);
+  background: var(--ns-surface-tinted);
+}
+
+.ns-pa-icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-pa-icono--pequeno {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ns-radius-md);
+}
+
+// ---- Filas de acceso (icono, texto y flecha)
+
+.ns-pa-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-height: 60px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ns-radius-lg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+
+    .ns-pa-fila__flecha {
+      color: var(--ns-brand);
+      transform: translateX(2px);
+    }
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-pa-fila__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ns-pa-fila__etiqueta {
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+}
+
+.ns-pa-fila__descripcion {
+  @include m.truncate;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-pa-fila__flecha {
+  flex-shrink: 0;
+  color: var(--ns-text-tertiary);
+  transition:
+    color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+// ---- Bloques (cabecera común)
+
+.ns-pa-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-5);
+  min-width: 0;
+  padding: var(--ns-space-6);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-pa-bloque__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+}
+
+.ns-pa-bloque__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-pa-bloque__titulo {
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--ns-font-display);
+}
+
+.ns-pa-bloque__ayuda {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.ns-pa-bloque__enlace {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 var(--ns-space-3);
+  border-radius: var(--ns-radius-full);
+  color: var(--ns-brand);
+  font: 600 0.875rem/1 var(--ns-font-body);
+  text-decoration: none;
+  transition: background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    background: var(--ns-brand-bg);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+// Barra de progreso fina (verde sobre pista tenue).
+.ns-pa-barra {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-sunken);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--ns-brand-strong), var(--ns-brand));
+  }
+}
+
+// ---- Vacíos y errores parciales
+
+.ns-pa-vacio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: var(--ns-space-8) var(--ns-space-4);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  color: var(--ns-text-secondary);
+  font: 400 0.875rem/1.25rem var(--ns-font-body);
+  text-align: center;
+
+  svg {
+    color: var(--ns-brand);
+    opacity: 0.8;
+  }
+}
+
+.ns-pa-boton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+// ---- Píldoras de estado (nunca solo color: llevan icono o texto)
+
+.ns-pa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1 var(--ns-font-body);
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.ns-pa-pill--ok {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-pa-pill--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+.ns-pa-pill--peligro {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+// Punto de estado (Activo / Desactivado) delante del texto.
+.ns-pa-punto {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--ns-radius-full);
+  background: currentColor;
+}
+
+@include m.reduced-motion {
+  .ns-pa-boton,
+  .ns-pa-fila,
+  .ns-pa-fila__flecha,
+  .ns-pa-bloque__enlace {
+    transition: none;
+  }
+}
