@@ -110,13 +110,20 @@ export class PlanificadorComponent {
   protected readonly menu = this.store.menu;
   protected readonly etiqueta = computed(() => etiquetaSemana(this.store.semana()));
   protected readonly esSemanaActual = computed(() => this.store.semana() === this.lunesActual);
-  /** Menús de la semana para el selector; los que no están activos llevan su estado. */
-  protected readonly opcionesMenu = computed<NsOpcion<string>[]>(() =>
-    this.store.menusSemana().map((m) => ({
-      valor: m.id,
-      etiqueta: m.estado === 'ACTIVO' ? m.nombre : `${m.nombre} · ${ETIQUETAS_ESTADO_MENU[m.estado]}`,
-    })),
-  );
+  /**
+   * Menús de la semana para el selector; los que no están activos llevan su estado. Los archivados
+   * (p. ej. los que sustituyó un menú generado después) no se ofrecen, salvo el que se está viendo.
+   */
+  protected readonly opcionesMenu = computed<NsOpcion<string>[]>(() => {
+    const actual = this.menu()?.id;
+    return this.store
+      .menusSemana()
+      .filter((m) => m.estado !== 'ARCHIVADO' || m.id === actual)
+      .map((m) => ({
+        valor: m.id,
+        etiqueta: m.estado === 'ACTIVO' ? m.nombre : `${m.nombre} · ${ETIQUETAS_ESTADO_MENU[m.estado]}`,
+      }));
+  });
 
   /**
    * Día elegido en la vista móvil: se conserva si sigue en la semana visible; si no, hoy (si está en
@@ -155,10 +162,13 @@ export class PlanificadorComponent {
         if (primeraVez) {
           primeraVez = false;
           // Sin ?semana= (p. ej. al volver desde el menú lateral) se recupera la última semana vista,
-          // para no perder de vista un menú recién generado para la semana siguiente.
+          // para no perder de vista un menú recién generado para la semana siguiente. Si es la primera
+          // visita de la sesión (tras recargar o volver a entrar) y la semana actual no tiene menú, se
+          // abre la del próximo menú que el usuario ya generó (los menús se guardan en el servidor).
           const lunes = conParam ? lunesDeLaSemana(param) : (this.memoria.semana ?? this.lunesActual);
+          const irAlProximo = !conParam && this.memoria.semana === null;
           this.store.semana.set(lunes);
-          this.store.cargar(this.memoria.menuId ?? undefined);
+          this.store.cargar(this.memoria.menuId ?? undefined, irAlProximo);
         } else {
           const lunes = conParam ? lunesDeLaSemana(param) : this.lunesActual;
           this.store.irASemana(lunes);

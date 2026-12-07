@@ -1,95 +1,318 @@
-// Detalle de usuario (administración). Solo tokens --ns-*.
+// Detalle de usuario (administración), dentro del drawer .ns-ventana-alimento: identidad, cuatro
+// casillas de datos, Roles y, al final, «Acceso a la cuenta» como zona de riesgo. Solo tokens --ns-*.
+@use 'abstracts/breakpoints' as bp;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--ns-space-6);
+  gap: var(--ns-space-5);
+}
+
+/* ---------- Identidad ---------- */
+
+.ns-detalle__cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
 }
 
 .ns-detalle__identidad {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ns-space-2);
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-5);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-gradient-hero);
+}
+
+.ns-detalle__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--ns-brand);
+  border-radius: var(--ns-radius-full);
+  background: radial-gradient(circle at 30% 25%, var(--ns-leaf), var(--ns-action-primary) 70%);
+  box-shadow: 0 0 0 4px var(--ns-brand-bg);
+  color: var(--ns-text-inverse);
+  font: 800 1.375rem/1 var(--ns-font-display);
+}
+
+.ns-detalle__avatar--foto {
+  background: var(--ns-surface-sunken);
+}
+
+.ns-detalle__titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .ns-detalle__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ns-space-2);
   margin: 0;
+  font: 800 1.25rem/1.625rem var(--ns-font-display);
   overflow-wrap: anywhere;
 }
 
-.ns-detalle__datos {
-  display: grid;
-  gap: var(--ns-space-3);
-  margin: var(--ns-space-4) 0 0;
-
-  div {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: var(--ns-space-3);
-  }
-
-  dt {
-    color: var(--ns-text-secondary);
-    font: 600 0.75rem/1.25rem var(--ns-font-body);
-  }
-
-  dd {
-    min-width: 0;
-    margin: 0;
-  }
+.ns-detalle__tu {
+  padding: 1px 8px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1.125rem var(--ns-font-body);
 }
 
 .ns-detalle__email {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ns-space-1) var(--ns-space-3);
+  margin: 0;
+  color: var(--ns-text-secondary);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
-.ns-detalle__verificado {
+.ns-detalle__pildoras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--ns-space-2);
+}
+
+.ns-detalle__pildora {
   display: inline-flex;
   align-items: center;
-  gap: var(--ns-space-1);
-  color: var(--ns-success);
-  font-size: 0.8125rem;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px var(--ns-space-2);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-secondary);
+  font: 600 0.75rem/1rem var(--ns-font-body);
+}
 
-  &--no {
-    color: var(--ns-text-secondary);
+.ns-detalle__pildora--activo {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-detalle__pildora--bloqueado {
+  border-color: var(--ns-error-border);
+  background: var(--ns-error-bg);
+  color: var(--ns-error);
+}
+
+.ns-detalle__pildora--eliminado {
+  border-style: dashed;
+  color: var(--ns-text-tertiary);
+}
+
+.ns-detalle__pildora--admin {
+  border-color: transparent;
+  background: var(--ns-action-primary);
+  color: #fff;
+}
+
+/* ---------- Datos: 2 × 2 casillas ---------- */
+
+.ns-detalle__datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+}
+
+.ns-detalle__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ns-text-tertiary);
+    font: 700 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+
+    svg {
+      color: var(--ns-brand);
+    }
+  }
+
+  dd {
+    margin: 0;
+    font: 600 0.875rem/1.25rem var(--ns-font-body);
+    overflow-wrap: anywhere;
   }
 }
 
-.ns-detalle__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ns-space-1);
+.ns-detalle__verificado {
+  color: var(--ns-brand);
 }
 
-.ns-detalle__nota,
-.ns-detalle__ayuda {
-  margin: var(--ns-space-3) 0 0;
+.ns-detalle__verificado--no {
+  color: var(--ns-warning);
+}
+
+.ns-detalle__nota {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  margin: 0;
   color: var(--ns-text-tertiary);
   font-size: 0.8125rem;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--ns-brand);
+  }
 }
 
-.ns-detalle__ayuda {
-  margin: 0;
-}
+/* ---------- Bloques: Roles y Acceso ---------- */
 
 .ns-detalle__bloque {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: var(--ns-space-4);
+  padding: var(--ns-space-5);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tinted);
+}
+
+// Zona de riesgo: filo rojo; si está bloqueada, ámbar (la acción es desbloquear).
+.ns-detalle__bloque--riesgo {
+  border-color: var(--ns-error-border);
+
+  .ns-detalle__icono {
+    border-color: var(--ns-error-border);
+    background: var(--ns-error-bg);
+    color: var(--ns-error);
+  }
+}
+
+.ns-detalle__bloque--aviso {
+  border-color: var(--ns-warning-border);
+
+  .ns-detalle__icono {
+    border-color: var(--ns-warning-border);
+    background: var(--ns-warning-bg);
+    color: var(--ns-warning);
+  }
+}
+
+.ns-detalle__cabecera {
+  display: flex;
+  align-items: center;
   gap: var(--ns-space-3);
-  padding-top: var(--ns-space-6);
-  border-top: 1px solid var(--ns-border);
+  padding: 0;
+}
+
+.ns-detalle__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+}
+
+.ns-detalle__cabecera-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .ns-detalle__subtitulo {
-  margin: 0 0 var(--ns-space-1);
+  margin: 0;
+  font: 700 1rem/1.375rem var(--ns-font-display);
+}
+
+.ns-detalle__ayuda-bloque {
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.ns-detalle__roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+  min-width: 0;
+  margin: 0;
   padding: 0;
-  font: 600 1rem/1.5rem var(--ns-font-body);
+  border: 0;
+}
+
+.ns-detalle__opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+
+  @include bp.down(sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ns-detalle__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+  transition: border-color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-detalle__opcion--activa {
+  border-color: var(--ns-brand);
+  background: var(--ns-brand-bg);
+}
+
+.ns-detalle__opcion-ayuda {
+  padding-left: 28px;
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.ns-detalle__pie-bloque {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ns-detalle__boton {
+  min-width: 180px;
+  height: 44px;
+
+  @include bp.down(sm) {
+    width: 100%;
+  }
+}
+
+.ns-detalle__boton--aviso {
+  border-color: var(--ns-warning-border);
+  color: var(--ns-warning);
 }
 
 .ns-detalle__texto {
@@ -97,13 +320,10 @@
   color: var(--ns-text-secondary);
 }
 
-.ns-detalle__roles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ns-space-2);
+.ns-detalle__ayuda {
   margin: 0;
-  padding: 0;
-  border: 0;
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
 }
 
 .ns-detalle__error {

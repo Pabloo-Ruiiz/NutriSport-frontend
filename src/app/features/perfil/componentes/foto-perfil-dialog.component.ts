@@ -13,6 +13,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 
 import { iniciales } from '@core/layout/navegacion';
 import { AuthService } from '@core/services/auth.service';
+import { aApiError } from '@core/util/api-error';
 import { FotoPerfilService } from '@core/services/foto-perfil.service';
 import { archivoACuadrado, motivoFotoNoValida, recortarCuadrado } from '@core/util/foto-perfil';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
@@ -39,7 +40,8 @@ function mensajeDeCamara(error: unknown): string {
  *
  * - Cámara: getUserMedia con vista en directo (en espejo, como un selfie). Sin getUserMedia (p. ej.
  *   sin HTTPS), la cámara nativa del móvil con <input capture>.
- * - Se guarda en este navegador (FotoPerfilService): la API no admite fotos de perfil.
+ * - Se guarda en el servidor (FotoPerfilService, PUT /cuenta/foto): se ve en cualquier dispositivo y
+ *   la ven también los administradores. Si falla, el panel sigue abierto con el error.
  *
  *   dialogos.open(FotoPerfilDialogComponent, { titulo: 'Foto de perfil', size: 'sm' });
  */
@@ -84,7 +86,12 @@ function mensajeDeCamara(error: unknown): string {
                 </span>
               </button>
               @if (foto()) {
-                <button type="button" class="ns-fp__opcion ns-fp__opcion--peligro" (click)="eliminar()">
+                <button
+                  type="button"
+                  class="ns-fp__opcion ns-fp__opcion--peligro"
+                  [disabled]="guardando()"
+                  (click)="eliminar()"
+                >
                   <span class="ns-fp__opcion-icono" aria-hidden="true"><svg lucideIcon="trash" [size]="20"></svg></span>
                   <span class="ns-fp__opcion-textos">
                     <strong>Eliminar la foto</strong>
@@ -128,7 +135,7 @@ function mensajeDeCamara(error: unknown): string {
 
         <p class="ns-fp__nota">
           <svg lucideIcon="lock" [size]="12" aria-hidden="true"></svg>
-          La foto se guarda solo en este navegador: no se envía a nuestros servidores.
+          La verás en todos tus dispositivos. También la ve el equipo de administración de NutriSport.
         </p>
       </div>
 
@@ -149,7 +156,9 @@ function mensajeDeCamara(error: unknown): string {
           }
           @case ('previa') {
             <button nsButton type="button" variant="secondary" icon="refresh-cw" (click)="volver()">Elegir otra</button>
-            <button nsButton type="button" icon="check" (click)="guardar()">Guardar foto</button>
+            <button nsButton type="button" icon="check" [loading]="guardando()" (click)="guardar()">
+              Guardar foto
+            </button>
           }
         }
       </ng-container>
@@ -324,6 +333,8 @@ export class FotoPerfilDialogComponent {
   protected readonly flujo = signal<MediaStream | null>(null);
   protected readonly camaraLista = signal(false);
   protected readonly errorCamara = signal<string | null>(null);
+  /** Guardando o borrando en el servidor. */
+  protected readonly guardando = signal(false);
 
   /** Si se sale mientras el navegador pide permiso, la cámara concedida después debe apagarse. */
   private peticionCamara = 0;
@@ -386,21 +397,35 @@ export class FotoPerfilDialogComponent {
     this.vista.set('opciones');
   }
 
-  protected guardar(): void {
+  protected async guardar(): Promise<void> {
     const nueva = this.nueva();
-    if (!nueva) return;
-    if (this.fotos.guardar(nueva)) {
+    if (!nueva || this.guardando()) return;
+    this.guardando.set(true);
+    this.error.set(null);
+    try {
+      await this.fotos.guardar(nueva);
       this.toasts.exito('Foto de perfil actualizada');
-    } else {
-      this.toasts.info('Foto actualizada solo por ahora', 'Este navegador no deja guardarla: se perderá al recargar.');
+      this.ref.close();
+    } catch (e) {
+      this.error.set(aApiError(e).errores[0]?.mensaje ?? 'No se ha podido guardar la foto. Inténtalo de nuevo.');
+    } finally {
+      this.guardando.set(false);
     }
-    this.ref.close();
   }
 
-  protected eliminar(): void {
-    this.fotos.eliminar();
-    this.toasts.exito('Foto de perfil eliminada');
-    this.ref.close();
+  protected async eliminar(): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    this.error.set(null);
+    try {
+      await this.fotos.eliminar();
+      this.toasts.exito('Foto de perfil eliminada');
+      this.ref.close();
+    } catch {
+      this.error.set('No se ha podido eliminar la foto. Inténtalo de nuevo.');
+    } finally {
+      this.guardando.set(false);
+    }
   }
 
   private mostrarPrevia(foto: string): void {

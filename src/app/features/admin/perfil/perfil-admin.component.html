@@ -1,0 +1,111 @@
+@if (cuenta(); as c) {
+  <section class="ns-pa-heroe ns-pe-heroe" aria-labelledby="ns-pe-nombre">
+    <img class="ns-pa-heroe__marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+    <span class="ns-pe-avatar" aria-hidden="true">
+      @if (foto(); as f) {
+        <img class="ns-avatar-foto" [src]="f" alt="" />
+      } @else {
+        {{ avatar() }}
+      }
+    </span>
+    <div class="ns-pa-heroe__textos">
+      <p class="ns-pa-heroe__overline">
+        <svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>
+        Cuenta de administrador
+      </p>
+      <h2 class="ns-pa-heroe__titulo" id="ns-pe-nombre">{{ c.nombre }}</h2>
+      <p class="ns-pe-email">
+        {{ c.email }}
+        @if (c.emailVerificado !== false) {
+          <span class="ns-pe-estado">
+            <svg lucideIcon="circle-check" [size]="14" aria-hidden="true"></svg>Verificado
+          </span>
+        } @else {
+          <span class="ns-pe-estado ns-pe-estado--aviso">
+            <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>Sin verificar
+          </span>
+        }
+      </p>
+      <ul class="ns-pe-roles" role="list" aria-label="Roles">
+        @for (r of roles(); track r.rol) {
+          <li class="ns-pe-rol" [class.ns-pe-rol--admin]="r.rol === 'ADMIN'">
+            <svg [lucideIcon]="r.rol === 'ADMIN' ? 'shield-check' : 'user'" [size]="14" aria-hidden="true"></svg>
+            {{ r.etiqueta }}
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <div class="ns-pe-columnas">
+    <section class="ns-pa-tarjeta ns-pe-bloque" aria-labelledby="ns-pe-datos">
+      <header class="ns-pe-bloque__cabecera">
+        <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="user" [size]="20"></svg></span>
+        <span class="ns-pe-bloque__textos">
+          <h3 class="ns-pe-bloque__titulo" id="ns-pe-datos">Datos de la cuenta</h3>
+          <span class="ns-pe-bloque__ayuda">Lo que ve el resto de administradores</span>
+        </span>
+      </header>
+      <dl class="ns-pe-datos">
+        <div class="ns-pe-dato">
+          <dt>Nombre</dt>
+          <dd>{{ c.nombre }}</dd>
+        </div>
+        <div class="ns-pe-dato">
+          <dt>Email</dt>
+          <dd>{{ c.email }}</dd>
+        </div>
+        <div class="ns-pe-dato">
+          <dt>Roles</dt>
+          <dd>
+            @for (r of roles(); track r.rol; let ultimo = $last) {
+              {{ r.etiqueta }}{{ ultimo ? '' : ' · ' }}
+            }
+          </dd>
+        </div>
+        <div class="ns-pe-dato">
+          <dt>Estado</dt>
+          <dd class="ns-pe-dato--activo">{{ estado() }}</dd>
+        </div>
+      </dl>
+      <footer class="ns-pe-bloque__pie">
+        <a class="ns-pa-boton ns-pa-boton--principal" routerLink="/configuracion/cuenta">
+          <svg lucideIcon="pencil" [size]="16" aria-hidden="true"></svg>
+          Editar datos
+        </a>
+      </footer>
+    </section>
+
+    <section class="ns-pa-tarjeta ns-pe-bloque" aria-labelledby="ns-pe-ajustes">
+      <header class="ns-pe-bloque__cabecera">
+        <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="settings" [size]="20"></svg></span>
+        <span class="ns-pe-bloque__textos">
+          <h3 class="ns-pe-bloque__titulo" id="ns-pe-ajustes">Configuración</h3>
+          <span class="ns-pe-bloque__ayuda">Cuenta, seguridad y privacidad</span>
+        </span>
+      </header>
+      <ul class="ns-pe-ajustes" role="list">
+        @for (a of ajustes; track a.ruta) {
+          <li>
+            <a class="ns-pa-fila" [routerLink]="a.ruta">
+              <span class="ns-pa-icono ns-pa-icono--pequeno" aria-hidden="true">
+                <svg [lucideIcon]="a.icono" [size]="18"></svg>
+              </span>
+              <span class="ns-pa-fila__textos">
+                <span class="ns-pa-fila__etiqueta">{{ a.etiqueta }}</span>
+                <span class="ns-pa-fila__descripcion">{{ a.descripcion }}</span>
+              </span>
+              <svg class="ns-pa-fila__flecha" lucideIcon="chevron-right" [size]="18" aria-hidden="true"></svg>
+            </a>
+          </li>
+        }
+      </ul>
+      <footer class="ns-pe-bloque__pie">
+        <button type="button" class="ns-pa-boton ns-pa-boton--peligro ns-pe-salir" (click)="cerrarSesion()">
+          <svg lucideIcon="log-out" [size]="16" aria-hidden="true"></svg>
+          Cerrar sesión
+        </button>
+      </footer>
+    </section>
+  </div>
+}

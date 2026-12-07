@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
@@ -12,7 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import {
@@ -28,29 +27,26 @@ import {
   tap,
 } from 'rxjs';
 
-import type { AlimentoResponse, FuenteAlimento, Pagina, ResultadoImportacion, Visibilidad } from '@core/models';
-import { ETIQUETAS_FUENTE_ALIMENTO } from '@core/models/etiquetas';
+import { LayoutService } from '@core/layout/layout.service';
+import type { AlimentoResponse, Pagina, ResultadoImportacion } from '@core/models';
 import { AdminCatalogoService, FiltroAlimentosAdmin } from '@core/services/admin/admin-catalogo.service';
 import { aApiError } from '@core/util/api-error';
 import { AlimentoFormComponent } from '@features/alimentos/alimento-form.component';
-import { EtiquetaPipe } from '@shared/pipes/etiqueta.pipe';
 import { formatearNumero } from '@shared/pipes/formato';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
-import { NsSourceBadgeComponent } from '@shared/ui/data/source-badge.component';
 import { NsSourcesNoteComponent } from '@shared/ui/data/sources-note.component';
-import { NsCeldaDirective } from '@shared/ui/data/table-cell.directive';
-import { NsColumna, NsTableComponent } from '@shared/ui/data/table.component';
-import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
+import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
-import type { NsOpcion } from '@shared/ui/form/control-valor';
-import { NsFormFieldComponent } from '@shared/ui/form/form-field.component';
-import { NsInputDirective } from '@shared/ui/form/input.directive';
-import { NsSelectComponent } from '@shared/ui/form/select.component';
 import { NsPaginatorComponent } from '@shared/ui/nav/paginator.component';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDialogService } from '@shared/ui/overlay/dialog.service';
 import { NsDrawerComponent } from '@shared/ui/overlay/drawer.component';
+import {
+  type AccionFicha,
+  type AlimentoFichaData,
+  AlimentoFichaDialogComponent,
+} from './alimento-ficha-dialog.component';
+import { type FiltrosAlimentos, SIN_FILTROS, chipsFiltros, contarFiltros } from './alimentos-admin';
 import {
   TAMANOS_PAGINA_CATALOGO,
   TAMANO_CATALOGO_POR_DEFECTO,
@@ -61,6 +57,10 @@ import {
   leerTamanoCatalogo,
   leerVisibilidad,
 } from './catalogo-admin';
+import { FiltrosAlimentosComponent } from './componentes/filtros-alimentos.component';
+import { IdentidadAlimentoComponent } from './componentes/identidad-alimento.component';
+import { TablaAlimentosComponent } from './componentes/tabla-alimentos.component';
+import { TarjetaAlimentoComponent } from './componentes/tarjeta-alimento.component';
 import { ImportarCsvComponent } from './importar-csv.component';
 import { RevisionAlergenosData, RevisionAlergenosDialogComponent } from './revision-alergenos-dialog.component';
 
@@ -71,33 +71,33 @@ const DEBOUNCE_BUSQUEDA_MS = 300;
 type CambiosUrl = Record<string, string | number | boolean | null>;
 
 /**
- * Alimentos del catálogo (/admin/catalogo/alimentos, DESIGN.md §7.17): todos, también los privados
- * de usuarios y los desactivados. Filtros (texto, fuente, revisados, visibilidad, activo), orden y
- * página viven en la URL; "Pendientes de revisar" es revisados=false.
+ * Alimentos del catálogo (/admin/catalogo/alimentos): todos, también los privados de usuarios y los
+ * desactivados. Búsqueda, filtros, orden y página viven en la URL; "Pendientes de revisar" es
+ * revisados=false.
  *
- * Crear y editar en un drawer de 560 px con AlimentoFormComponent en modo admin; revisar alérgenos
- * en RevisionAlergenosDialogComponent; eliminar con confirmación (si ya se usó en comidas, el
- * backend solo lo desactiva).
+ * - Cabecera con el total y las acciones (Pendientes de revisar, Importar CSV, Nuevo alimento).
+ * - Barra: buscador y un único botón «Filtros» con el número de filtros activos, que abre un panel
+ *   de marca (Origen, Alérgenos, Estado, Visibilidad) con «Limpiar filtros» a la izquierda y
+ *   «Aplicar filtros» a la derecha; debajo, un chip por filtro activo para quitarlo.
+ * - Desde 1280 px, tabla (TablaAlimentosComponent); por debajo, tarjetas (TarjetaAlimentoComponent).
+ * - Ver la ficha (AlimentoFichaDialogComponent), crear y editar en un drawer con
+ *   AlimentoFormComponent en modo admin, revisar alérgenos (RevisionAlergenosDialogComponent) y
+ *   eliminar con confirmación (si ya se usó en comidas, el backend solo lo desactiva).
  */
 @Component({
   selector: 'app-alimentos-admin',
   imports: [
-    ReactiveFormsModule,
     LucideDynamicIcon,
-    EtiquetaPipe,
     AlimentoFormComponent,
-    NsAlertComponent,
-    NsBadgeComponent,
+    FiltrosAlimentosComponent,
+    IdentidadAlimentoComponent,
     NsButtonComponent,
-    NsCeldaDirective,
     NsDrawerComponent,
-    NsFormFieldComponent,
-    NsInputDirective,
     NsPaginatorComponent,
-    NsSelectComponent,
-    NsSourceBadgeComponent,
+    NsSkeletonComponent,
     NsSourcesNoteComponent,
-    NsTableComponent,
+    TablaAlimentosComponent,
+    TarjetaAlimentoComponent,
   ],
   templateUrl: './alimentos-admin.component.html',
   styleUrl: './alimentos-admin.component.scss',
@@ -110,6 +110,11 @@ export class AlimentosAdminComponent {
   private readonly dialogos = inject(NsDialogService);
   private readonly toasts = inject(NsToastService);
   private readonly injector = inject(Injector);
+  /**
+   * Tabla desde 1280 px, donde caben sus siete columnas sin scroll horizontal (con la barra lateral
+   * de 248 px); tarjetas por debajo (dos columnas en tableta y portátil pequeño, una en móvil).
+   */
+  protected readonly enTabla = inject(LayoutService).esXl;
 
   // ---- Query params
   readonly q = input<string>();
@@ -133,10 +138,19 @@ export class AlimentosAdminComponent {
   }));
   protected readonly orden = computed(() => this.filtro().sort as string | null);
   protected readonly soloPendientes = computed(() => this.filtro().revisados === false);
-  protected readonly hayFiltros = computed(() => {
+  /** Los filtros del panel aplicados (de la URL). */
+  protected readonly filtrosAplicados = computed<FiltrosAlimentos>(() => {
     const f = this.filtro();
-    return !!f.q || !!f.fuente || f.revisados !== null || !!f.visibilidad || f.activo !== null;
+    return {
+      fuente: f.fuente ?? null,
+      revisados: f.revisados ?? null,
+      visibilidad: f.visibilidad ?? null,
+      activo: f.activo ?? null,
+    };
   });
+  protected readonly numeroFiltros = computed(() => contarFiltros(this.filtrosAplicados()));
+  protected readonly chips = computed(() => chipsFiltros(this.filtrosAplicados()));
+  protected readonly hayFiltros = computed(() => !!this.filtro().q || this.numeroFiltros() > 0);
 
   // ---- Datos
   protected readonly pagina = signal<Pagina<AlimentoResponse> | null>(null);
@@ -149,61 +163,31 @@ export class AlimentosAdminComponent {
     const n = this.pagina()?.totalElements ?? 0;
     return n === 1 ? '1 alimento' : `${formatearNumero(n, 0)} alimentos`;
   });
+  /** Primera carga (sin datos que enseñar todavía). */
+  protected readonly cargaInicial = computed(() => this.cargando() && !this.pagina());
+  protected readonly sinResultados = computed(() => !this.cargando() && !!this.pagina() && this.filas().length === 0);
   protected readonly tamanos = TAMANOS_PAGINA_CATALOGO;
+  protected readonly esqueletos = [1, 2, 3, 4];
 
   // ---- Búsqueda
   protected readonly texto = linkedSignal(() => this.q() ?? '');
   private readonly escritura = new Subject<string>();
 
-  // ---- Filtros (ns-select es un ControlValueAccessor)
-  protected readonly filtros = new FormGroup({
-    fuente: new FormControl<FuenteAlimento | null>(null),
-    revisados: new FormControl<boolean | null>(null),
-    visibilidad: new FormControl<Visibilidad | null>(null),
-    activo: new FormControl<boolean | null>(null),
-  });
-  protected readonly opcionesFuente: NsOpcion<FuenteAlimento | null>[] = [
-    { valor: null, etiqueta: 'Todas' },
-    ...(Object.keys(ETIQUETAS_FUENTE_ALIMENTO) as FuenteAlimento[]).map((valor) => ({
-      valor,
-      etiqueta: ETIQUETAS_FUENTE_ALIMENTO[valor],
-    })),
-  ];
-  protected readonly opcionesRevisados: NsOpcion<boolean | null>[] = [
-    { valor: null, etiqueta: 'Todos' },
-    { valor: true, etiqueta: 'Revisados' },
-    { valor: false, etiqueta: 'Pendientes de revisar' },
-  ];
-  protected readonly opcionesVisibilidad: NsOpcion<Visibilidad | null>[] = [
-    { valor: null, etiqueta: 'Todas' },
-    { valor: 'PUBLICO', etiqueta: 'Públicos' },
-    { valor: 'PRIVADO', etiqueta: 'Privados (de usuarios)' },
-  ];
-  protected readonly opcionesActivo: NsOpcion<boolean | null>[] = [
-    { valor: null, etiqueta: 'Todos' },
-    { valor: true, etiqueta: 'Activos' },
-    { valor: false, etiqueta: 'Desactivados' },
-  ];
-
-  protected readonly columnas: NsColumna[] = [
-    { clave: 'nombre', titulo: 'Nombre', ordenable: true },
-    { clave: 'marca', titulo: 'Marca', ordenable: true },
-    { clave: 'categoriaNombre', titulo: 'Categoría' },
-    { clave: 'fuente', titulo: 'Fuente' },
-    { clave: 'visibilidad', titulo: 'Visibilidad' },
-    { clave: 'alergenosRevisados', titulo: 'Alérgenos' },
-    { clave: 'activo', titulo: 'Estado' },
-    { clave: 'acciones', titulo: 'Acciones', alinear: 'end' },
-  ];
+  // ---- Panel de filtros
+  protected readonly panelFiltros = signal(false);
+  /** Lo elegido en el panel, sin aplicar. */
+  protected readonly borrador = signal<FiltrosAlimentos>(SIN_FILTROS);
+  protected readonly numeroBorrador = computed(() => contarFiltros(this.borrador()));
 
   // ---- Drawer de crear/editar
   protected readonly drawerAbierto = signal(false);
   /** null = crear; un alimento = editar. */
   protected readonly editando = signal<AlimentoResponse | null>(null);
   protected readonly formulario = viewChild(AlimentoFormComponent);
-  private readonly tabla = viewChild(NsTableComponent);
-  /** Tras la próxima carga, el foco va a la tabla (la fila que lo tenía ya no existe o está deshabilitada). */
-  private enfocarTablaTrasCarga = false;
+  private readonly tabla = viewChild(TablaAlimentosComponent);
+  private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
+  /** Tras la próxima carga, el foco va a la lista (la fila que lo tenía ya no existe o está deshabilitada). */
+  private enfocarTrasCarga = false;
   protected readonly eliminando = signal<string | null>(null);
 
   constructor() {
@@ -226,9 +210,9 @@ export class AlimentosAdminComponent {
       .subscribe((pagina) => {
         this.pagina.set(pagina);
         this.cargando.set(false);
-        if (this.enfocarTablaTrasCarga) {
-          this.enfocarTablaTrasCarga = false;
-          afterNextRender(() => this.tabla()?.enfocar(), { injector: this.injector });
+        if (this.enfocarTrasCarga) {
+          this.enfocarTrasCarga = false;
+          afterNextRender(() => this.enfocarLista(), { injector: this.injector });
         }
       });
 
@@ -241,24 +225,6 @@ export class AlimentosAdminComponent {
       .subscribe((q) => {
         if (q !== (this.filtro().q ?? '')) this.navegar({ q: q || null, page: null }, true);
       });
-
-    // Los selects siguen a la URL; un cambio del usuario la actualiza.
-    effect(() => {
-      const f = this.filtro();
-      this.filtros.setValue(
-        {
-          fuente: f.fuente ?? null,
-          revisados: f.revisados ?? null,
-          visibilidad: f.visibilidad ?? null,
-          activo: f.activo ?? null,
-        },
-        { emitEvent: false },
-      );
-    });
-    this.filtros.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      const { fuente, revisados, visibilidad, activo } = this.filtros.getRawValue();
-      this.navegar({ fuente, revisados, visibilidad, activo, page: null });
-    });
   }
 
   protected alEscribir(evento: Event): void {
@@ -267,14 +233,43 @@ export class AlimentosAdminComponent {
     this.escritura.next(valor);
   }
 
+  protected borrarBusqueda(): void {
+    this.texto.set('');
+    this.navegar({ q: null, page: null }, true);
+  }
+
   /** Alterna la cola "Pendientes de revisar" (revisados=false). */
   protected alternarPendientes(): void {
     this.navegar({ revisados: this.soloPendientes() ? null : false, page: null });
   }
 
+  // ---- Filtros
+
+  protected abrirFiltros(): void {
+    this.borrador.set(this.filtrosAplicados());
+    this.panelFiltros.set(true);
+  }
+
+  protected aplicarFiltros(): void {
+    this.panelFiltros.set(false);
+    this.navegar({ ...this.borrador(), page: null });
+  }
+
+  /** «Limpiar filtros» del panel: quita los cuatro y cierra. */
+  protected limpiarPanel(): void {
+    this.borrador.set(SIN_FILTROS);
+    this.panelFiltros.set(false);
+    this.navegar({ ...SIN_FILTROS, page: null });
+  }
+
+  protected quitarFiltro(clave: keyof FiltrosAlimentos): void {
+    this.navegar({ [clave]: null, page: null });
+  }
+
+  /** Quita la búsqueda y todos los filtros. */
   protected limpiarFiltros(): void {
     this.texto.set('');
-    this.navegar({ q: null, fuente: null, revisados: null, visibilidad: null, activo: null, page: null });
+    this.navegar({ q: null, ...SIN_FILTROS, page: null });
   }
 
   protected reintentar(): void {
@@ -305,6 +300,19 @@ export class AlimentosAdminComponent {
     this.drawerAbierto.set(true);
   }
 
+  protected ver(alimento: AlimentoResponse): void {
+    this.dialogos
+      .open<AlimentoFichaDialogComponent, AccionFicha, AlimentoFichaData>(AlimentoFichaDialogComponent, {
+        titulo: 'Ficha del alimento',
+        size: 'xl',
+        data: { alimento },
+      })
+      .closed.subscribe((accion) => {
+        if (accion === 'editar') this.editar(alimento);
+        else if (accion === 'revisar') this.revisar(alimento);
+      });
+  }
+
   protected alGuardar(alimento: AlimentoResponse): void {
     const creado = !this.editando();
     this.drawerAbierto.set(false);
@@ -330,7 +338,7 @@ export class AlimentosAdminComponent {
         RevisionAlergenosDialogComponent,
         {
           titulo: 'Revisar alérgenos',
-          size: 'md',
+          size: 'xl',
           data: { alimento },
         },
       )
@@ -348,6 +356,10 @@ export class AlimentosAdminComponent {
       titulo: `¿Eliminar «${alimento.nombre}»?`,
       mensaje:
         'Si algún usuario lo ha registrado en sus comidas, no se borra: se desactiva, deja de aparecer en las búsquedas y su historial lo conserva.',
+      consecuencias: [
+        'Deja de aparecer en el buscador de alimentos.',
+        'Las comidas ya registradas conservan sus datos.',
+      ],
       textoConfirmar: 'Eliminar',
       peligro: true,
     });
@@ -364,8 +376,14 @@ export class AlimentosAdminComponent {
     }
   }
 
+  private enfocarLista(): void {
+    const tabla = this.tabla();
+    if (tabla) tabla.enfocar();
+    else this.lista()?.nativeElement.focus();
+  }
+
   private recargarYEnfocar(): void {
-    this.enfocarTablaTrasCarga = true;
+    this.enfocarTrasCarga = true;
     this.recargas.next();
   }
 

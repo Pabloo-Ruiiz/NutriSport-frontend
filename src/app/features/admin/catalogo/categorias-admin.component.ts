@@ -15,6 +15,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Subject, catchError, combineLatest, firstValueFrom, of, startWith, switchMap, tap } from 'rxjs';
 
 import type { CategoriaResponse, TipoCategoria } from '@core/models';
@@ -22,39 +23,41 @@ import { AdminCatalogoService } from '@core/services/admin/admin-catalogo.servic
 import { aApiError } from '@core/util/api-error';
 import { NsButtonComponent } from '@shared/ui/button/button.component';
 import { NsAlertComponent } from '@shared/ui/feedback/alert.component';
-import { NsBadgeComponent } from '@shared/ui/feedback/badge.component';
 import { NsEmptyStateComponent } from '@shared/ui/feedback/empty-state.component';
-import { NsSkeletonComponent } from '@shared/ui/feedback/skeleton.component';
+import { NsSpinnerComponent } from '@shared/ui/feedback/spinner.component';
 import { NsToastService } from '@shared/ui/feedback/toast.service';
 import type { NsOpcion } from '@shared/ui/form/control-valor';
 import { NsSegmentedComponent } from '@shared/ui/form/segmented.component';
 import { NsConfirmService } from '@shared/ui/overlay/confirm.service';
 import { NsDrawerComponent } from '@shared/ui/overlay/drawer.component';
 import { CategoriaFormComponent } from './categoria-form.component';
-import { NodoCategoria, arbolCategorias, leerTipoCategoria } from './categorias';
+import { NodoCategoria, arbolCategorias, iconoCategoria, leerTipoCategoria, resumenCategorias } from './categorias';
 
 /**
  * Categorías del catálogo (/admin/catalogo/categorias?tipo=ALIMENTO|RECETA, DESIGN.md §7.17):
  * árbol por padreId con el orden y, en las de alimentos, la sección de la compra. Crear, editar y
  * añadir subcategorías en un drawer con CategoriaFormComponent; eliminar con confirmación (409 si
- * tiene alimentos o subcategorías → aviso con el detail).
+ * tiene alimentos o subcategorías → aviso con el detail). Listado en columnas alineadas desde
+ * 900 px de ancho y en tarjetas por debajo; principales y subcategorías se distinguen por tamaño,
+ * sangría y rama. Misma identidad verde que /admin/catalogo/alimentos (.ns-ventana-alimento).
  */
 @Component({
   selector: 'app-categorias-admin',
   imports: [
     NgTemplateOutlet,
     ReactiveFormsModule,
+    LucideDynamicIcon,
     CategoriaFormComponent,
     NsAlertComponent,
-    NsBadgeComponent,
     NsButtonComponent,
     NsDrawerComponent,
     NsEmptyStateComponent,
     NsSegmentedComponent,
-    NsSkeletonComponent,
+    NsSpinnerComponent,
   ],
   templateUrl: './categorias-admin.component.html',
-  styleUrl: './categorias-admin.component.scss',
+  styleUrls: ['./categorias-admin-cabecera.scss', './categorias-admin.component.scss'],
+  host: { class: 'ns-ventana-alimento' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoriasAdminComponent {
@@ -70,8 +73,8 @@ export class CategoriasAdminComponent {
 
   protected readonly tipoControl = new FormControl<TipoCategoria>('ALIMENTO', { nonNullable: true });
   protected readonly tipos: NsOpcion<TipoCategoria>[] = [
-    { valor: 'ALIMENTO', etiqueta: 'Alimentos' },
-    { valor: 'RECETA', etiqueta: 'Recetas' },
+    { valor: 'ALIMENTO', etiqueta: 'Alimentos', icono: 'apple' },
+    { valor: 'RECETA', etiqueta: 'Recetas', icono: 'chef-hat' },
   ];
 
   // ---- Datos
@@ -88,6 +91,7 @@ export class CategoriasAdminComponent {
   private readonly botonNueva = viewChild('botonNueva', { read: ElementRef<HTMLElement> });
   private readonly injector = inject(Injector);
   protected readonly arbol = computed(() => arbolCategorias(this.categorias()));
+  protected readonly resumen = computed(() => resumenCategorias(this.arbol()));
   /** Texto de la región role="status" tras cargar (también al cambiar de tipo o tras un cambio). */
   protected readonly anuncio = computed(() => {
     if (this.cargando() || this.error()) return '';
@@ -107,6 +111,12 @@ export class CategoriasAdminComponent {
     if (this.editando()) return 'Editar categoría';
     const padre = this.padreNueva();
     return padre ? `Nueva subcategoría de «${padre.nombre}»` : 'Nueva categoría';
+  });
+  protected readonly subtituloDrawer = computed(() => {
+    const editando = this.editando();
+    if (editando) return editando.nombre;
+    if (this.padreNueva()) return 'Se creará dentro de su categoría padre';
+    return this.esAlimento() ? 'Categoría de alimentos' : 'Categoría de recetas';
   });
 
   constructor() {
@@ -150,6 +160,10 @@ export class CategoriasAdminComponent {
     });
   }
 
+  protected icono(categoria: CategoriaResponse): string {
+    return iconoCategoria(categoria.nombre, categoria.tipo);
+  }
+
   protected reintentar(): void {
     this.recargas.next();
   }
@@ -179,7 +193,11 @@ export class CategoriasAdminComponent {
       mensaje: nodo.hijos.length
         ? 'Tiene subcategorías: no se podrá eliminar hasta que las muevas o las elimines.'
         : `Solo se puede eliminar si no tiene ${this.esAlimento() ? 'alimentos' : 'recetas'} ni subcategorías.`,
-      textoConfirmar: 'Eliminar',
+      consecuencias: [
+        `Deja de aparecer al clasificar ${this.esAlimento() ? 'alimentos' : 'recetas'}.`,
+        'Esta acción no se puede deshacer.',
+      ],
+      textoConfirmar: 'Eliminar categoría',
       peligro: true,
     });
     if (!confirmado) return;

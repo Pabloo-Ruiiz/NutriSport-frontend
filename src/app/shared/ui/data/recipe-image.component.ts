@@ -35,13 +35,15 @@ const ICONO: Record<TamanoImagenReceta, { principal: number; secundario: number 
       />
       @if (credito(); as c) {
         <p class="ns-ri__credito">
-          Foto:
-          @if (c.autorUrl) {
-            <a [href]="c.autorUrl" target="_blank" rel="noopener">{{ c.autor ?? 'autor' }}</a>
-          } @else {
-            {{ c.autor ?? 'autor' }}
+          @if (c.autor || c.autorUrl) {
+            Foto:
+            @if (c.autorUrl) {
+              <a [href]="c.autorUrl" target="_blank" rel="noopener">{{ c.autor ?? 'autor' }}</a>
+            } @else {
+              {{ c.autor }}
+            }
+            ·
           }
-          ·
           @if (c.fuenteUrl) {
             <a [href]="c.fuenteUrl" target="_blank" rel="noopener"
               >{{ c.fuente }}<span class="ns-sr-only"> (se abre en una pestaña nueva)</span></a
@@ -89,7 +91,7 @@ export class NsRecipeImageComponent {
   readonly nombre = input.required<string>();
   readonly categoria = input<string | null | undefined>(null);
   readonly tamano = input<TamanoImagenReceta>('tarjeta');
-  /** Autoría de la foto (Pexels): se muestra sobre la foto, en la esquina. */
+  /** Autoría de la foto (Pexels) o «Imagen generada con IA»: se muestra sobre la foto, en la esquina. */
   readonly credito = input<CreditoImagen | null | undefined>(null);
   /** Sin texto alternativo (el nombre ya está al lado). */
   readonly decorativa = input(false, { transform: booleanAttribute });

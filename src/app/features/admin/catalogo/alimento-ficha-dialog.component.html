@@ -1,0 +1,174 @@
+<ns-dialog-shell>
+  <div class="ns-af">
+    <app-identidad-alimento [alimento]="a" />
+
+    <!-- Valores: cuatro macros y, debajo, cuatro secundarios en las mismas columnas -->
+    <app-bloque-alimento
+      icono="flame"
+      [titulo]="'Valores por ' + unidad"
+      ayuda="Energía, macronutrientes y detalle nutricional."
+    >
+      <div class="ns-af__rejilla-4">
+        @for (m of macros; track m.clave) {
+          <div class="ns-af__macro" [class]="'ns-af__macro--' + m.clave">
+            <span class="ns-af__macro-cabecera">
+              <span class="ns-af__macro-icono" aria-hidden="true"><svg [lucideIcon]="m.icono" [size]="16"></svg></span>
+              <span class="ns-af__etiqueta">{{ m.etiqueta }}</span>
+            </span>
+            <span class="ns-af__valor"
+              >{{ cifra(m.valor) }}<small>{{ m.unidad }}</small></span
+            >
+          </div>
+        }
+      </div>
+      <dl class="ns-af__rejilla-4">
+        @for (n of secundarios; track n.etiqueta) {
+          <div class="ns-af__secundario">
+            <dt>{{ n.etiqueta }}</dt>
+            <dd [class.ns-af__sin-dato]="n.valor === null">
+              {{ n.valor === null ? 'Sin dato' : cifra(n.valor) + ' g' }}
+            </dd>
+          </div>
+        }
+      </dl>
+    </app-bloque-alimento>
+
+    <!-- Tres bloques gemelos: tres filas cada uno, a la misma altura -->
+    <div class="ns-af__columnas">
+      <app-bloque-alimento
+        icono="shield-check"
+        titulo="Alérgenos"
+        [ayuda]="a.alergenosRevisados ? 'Revisados por el equipo.' : 'Pendientes de revisar.'"
+      >
+        <dl class="ns-af__lista">
+          <div class="ns-af__linea">
+            <dt>Contiene</dt>
+            <dd>
+              @for (x of contiene; track x) {
+                <span class="ns-pa-pill ns-pa-pill--peligro">{{ x }}</span>
+              } @empty {
+                <span class="ns-af__estado" [class.ns-af__estado--ok]="a.alergenosRevisados">
+                  <svg
+                    [lucideIcon]="a.alergenosRevisados ? 'circle-check' : 'circle-dot'"
+                    [size]="14"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ a.alergenosRevisados ? 'Ninguno' : 'Sin confirmar' }}
+                </span>
+              }
+            </dd>
+          </div>
+          <div class="ns-af__linea">
+            <dt>Trazas</dt>
+            <dd>
+              @for (x of trazas; track x) {
+                <span class="ns-pa-pill ns-pa-pill--aviso">{{ x }}</span>
+              } @empty {
+                <span class="ns-af__estado" [class.ns-af__estado--ok]="a.alergenosRevisados">
+                  <svg
+                    [lucideIcon]="a.alergenosRevisados ? 'circle-check' : 'circle-dot'"
+                    [size]="14"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ a.alergenosRevisados ? 'Ninguna' : 'Sin confirmar' }}
+                </span>
+              }
+            </dd>
+          </div>
+          <div class="ns-af__linea">
+            <dt>Lactosa</dt>
+            <dd>
+              @if (a.contieneLactosa) {
+                <span class="ns-pa-pill ns-pa-pill--aviso">
+                  <svg lucideIcon="milk" [size]="12" aria-hidden="true"></svg>Contiene lactosa
+                </span>
+              } @else {
+                <span class="ns-af__estado" [class.ns-af__estado--ok]="a.alergenosRevisados">
+                  <svg
+                    [lucideIcon]="a.alergenosRevisados ? 'circle-check' : 'circle-dot'"
+                    [size]="14"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ a.alergenosRevisados ? 'Sin lactosa' : 'Sin confirmar' }}
+                </span>
+              }
+            </dd>
+          </div>
+        </dl>
+      </app-bloque-alimento>
+
+      <app-bloque-alimento icono="leaf" titulo="Dietas compatibles" ayuda="Según sus ingredientes.">
+        <dl class="ns-af__lista">
+          @for (d of aptitudes; track d.etiqueta) {
+            <div class="ns-af__linea">
+              <dt>{{ d.etiqueta }}</dt>
+              <dd>
+                <span class="ns-af__estado" [class.ns-af__estado--ok]="d.apto">
+                  <svg [lucideIcon]="d.apto ? 'circle-check' : 'circle-x'" [size]="14" aria-hidden="true"></svg>
+                  {{ d.apto ? 'Apto' : 'No apto' }}
+                </span>
+              </dd>
+            </div>
+          }
+        </dl>
+      </app-bloque-alimento>
+
+      <app-bloque-alimento icono="badge-check" titulo="Origen y verificación" ayuda="Lo gestiona el sistema.">
+        <dl class="ns-af__lista">
+          <div class="ns-af__linea">
+            <dt>Fuente</dt>
+            <dd><ns-source-badge [fuente]="a.fuente" /></dd>
+          </div>
+          <div class="ns-af__linea">
+            <dt>Referencia externa</dt>
+            <dd>
+              <span class="ns-af__texto ns-tnum" [class.ns-af__sin-dato]="!a.referenciaExterna">
+                {{ a.referenciaExterna || 'Sin referencia' }}
+              </span>
+            </dd>
+          </div>
+          <div class="ns-af__linea">
+            <dt>Datos nutricionales</dt>
+            <dd>
+              <span class="ns-af__estado" [class.ns-af__estado--ok]="a.validado">
+                <svg [lucideIcon]="a.validado ? 'badge-check' : 'circle-dot'" [size]="14" aria-hidden="true"></svg>
+                {{ a.validado ? 'Validados' : 'Sin validar' }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </app-bloque-alimento>
+    </div>
+
+    <!-- Raciones caseras: casillas del mismo tamaño -->
+    <app-bloque-alimento icono="scale" titulo="Raciones caseras" ayuda="Medidas para registrarlo más rápido.">
+      <span bloqueExtra class="ns-af__contador ns-tnum">{{ a.porciones.length }}</span>
+      @if (a.porciones.length) {
+        <ul class="ns-af__rejilla-4 ns-af__porciones" role="list" aria-label="Raciones caseras">
+          @for (p of a.porciones; track p.nombre) {
+            <li>
+              <span class="ns-af__porcion-nombre">{{ p.nombre }}</span>
+              <strong class="ns-tnum">{{ cifra(p.gramos) }} {{ unidadBase }}</strong>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ns-af__vacio">Sin raciones caseras.</p>
+      }
+    </app-bloque-alimento>
+  </div>
+
+  <button nsDialogAcciones nsButton type="button" variant="secondary" (click)="ref.close()">Cerrar</button>
+  <button
+    nsDialogAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    icon="shield-check"
+    [class.ns-af__boton-aviso]="!a.alergenosRevisados"
+    (click)="ref.close('revisar')"
+  >
+    Revisar alérgenos
+  </button>
+  <button nsDialogAcciones nsButton type="button" icon="pencil" (click)="ref.close('editar')">Editar</button>
+</ns-dialog-shell>

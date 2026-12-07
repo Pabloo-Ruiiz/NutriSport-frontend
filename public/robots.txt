@@ -1,0 +1,8 @@
+# NutriSport AI: solo son públicas las pantallas de acceso y la política de privacidad.
+# El resto de la aplicación necesita sesión y no aporta nada a un buscador.
+User-agent: *
+Allow: /login
+Allow: /registro
+Allow: /politica-de-privacidad
+Disallow: /api/
+Disallow: /admin/

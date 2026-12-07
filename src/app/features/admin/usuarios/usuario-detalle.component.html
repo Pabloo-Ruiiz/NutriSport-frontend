@@ -1,36 +1,56 @@
 @let u = actual();
 
+<!-- Identidad: foto (o iniciales), nombre, email y estado -->
 <section class="ns-detalle__cuenta" aria-labelledby="ns-detalle-cuenta">
   <div class="ns-detalle__identidad">
-    <p class="ns-text-h4 ns-detalle__nombre" id="ns-detalle-cuenta">{{ u.nombre }}</p>
-    <ns-badge [variant]="varianteEstado[u.estado]">{{ u.estado | etiqueta: 'estadoUsuario' }}</ns-badge>
-  </div>
-
-  <dl class="ns-detalle__datos">
-    <div>
-      <dt>Email</dt>
-      <dd class="ns-detalle__email">
-        {{ u.email }}
-        <span class="ns-detalle__verificado" [class.ns-detalle__verificado--no]="!u.emailVerificado">
+    <span class="ns-detalle__avatar" [class.ns-detalle__avatar--foto]="avatar()">
+      @if (avatar(); as f) {
+        <img class="ns-avatar-foto" [src]="f" [alt]="'Foto de perfil de ' + u.nombre" />
+      } @else {
+        <span aria-hidden="true">{{ iniciales() }}</span>
+      }
+    </span>
+    <div class="ns-detalle__titulo">
+      <p class="ns-detalle__nombre" id="ns-detalle-cuenta">
+        {{ u.nombre }}
+        @if (esUnoMismo()) {
+          <span class="ns-detalle__tu">Tú</span>
+        }
+      </p>
+      <p class="ns-detalle__email">{{ u.email }}</p>
+      <div class="ns-detalle__pildoras">
+        <span class="ns-detalle__pildora" [class]="'ns-detalle__pildora--' + u.estado.toLowerCase()">
           <svg
-            [lucideIcon]="u.emailVerificado ? 'circle-check' : 'circle-exclamation-point'"
-            [size]="16"
+            [lucideIcon]="u.estado === 'ACTIVO' ? 'circle-check' : u.estado === 'BLOQUEADO' ? 'lock' : 'user-x'"
+            [size]="13"
             aria-hidden="true"
           ></svg>
-          {{ u.emailVerificado ? 'Verificado' : 'Sin verificar' }}
+          {{ u.estado | etiqueta: 'estadoUsuario' }}
         </span>
-      </dd>
-    </div>
-    <div>
-      <dt>Roles</dt>
-      <dd class="ns-detalle__badges">
         @for (rol of roles(); track rol) {
-          <ns-badge [variant]="varianteRol[rol]">{{ rol | etiqueta: 'rol' }}</ns-badge>
+          <span class="ns-detalle__pildora" [class.ns-detalle__pildora--admin]="rol === 'ADMIN'">
+            <svg [lucideIcon]="rol === 'ADMIN' ? 'shield-check' : 'user'" [size]="13" aria-hidden="true"></svg>
+            {{ rol | etiqueta: 'rol' }}
+          </span>
         }
+      </div>
+    </div>
+  </div>
+
+  <!-- Datos: cuatro casillas iguales -->
+  <dl class="ns-detalle__datos">
+    <div class="ns-detalle__dato">
+      <dt><svg lucideIcon="mail-check" [size]="14" aria-hidden="true"></svg>Email</dt>
+      <dd class="ns-detalle__verificado" [class.ns-detalle__verificado--no]="!u.emailVerificado">
+        {{ u.emailVerificado ? 'Verificado' : 'Sin verificar' }}
       </dd>
     </div>
-    <div>
-      <dt>Último acceso</dt>
+    <div class="ns-detalle__dato">
+      <dt><svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>Roles</dt>
+      <dd>{{ roles().length === 2 ? 'Deportista y administrador' : (roles()[0] | etiqueta: 'rol') }}</dd>
+    </div>
+    <div class="ns-detalle__dato">
+      <dt><svg lucideIcon="clock" [size]="14" aria-hidden="true"></svg>Último acceso</dt>
       <dd class="ns-tnum">
         @if (u.ultimoAcceso) {
           <time [attr.datetime]="u.ultimoAcceso">
@@ -41,14 +61,17 @@
         }
       </dd>
     </div>
-    <div>
-      <dt>Alta</dt>
+    <div class="ns-detalle__dato">
+      <dt><svg lucideIcon="calendar" [size]="14" aria-hidden="true"></svg>Alta</dt>
       <dd class="ns-tnum">
         <time [attr.datetime]="u.creadoEn">{{ u.creadoEn | fechaCorta: 'diaMesAnio' }}</time>
       </dd>
     </div>
   </dl>
-  <p class="ns-detalle__nota">Desde administración no se puede ver ningún dato de salud del usuario.</p>
+  <p class="ns-detalle__nota">
+    <svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>
+    Desde administración no se puede ver ningún dato de salud del usuario.
+  </p>
 </section>
 
 @if (error(); as mensaje) {
@@ -62,48 +85,29 @@
     El usuario eliminó su cuenta. Se muestra solo para consulta: no se puede bloquear ni cambiar sus roles.
   </ns-alert>
 } @else {
-  <section class="ns-detalle__bloque" aria-labelledby="ns-detalle-acceso">
-    <h3 class="ns-detalle__subtitulo" id="ns-detalle-acceso">Acceso</h3>
-    @if (bloqueado()) {
-      <p class="ns-detalle__texto">La cuenta está bloqueada: no puede iniciar sesión.</p>
-      <button
-        nsButton
-        type="button"
-        variant="secondary"
-        icon="lock"
-        [loading]="guardando() === 'estado'"
-        [disabled]="guardando() !== null"
-        (click)="cambiarBloqueo()"
-      >
-        Desbloquear
-      </button>
-    } @else {
-      <p class="ns-detalle__texto">Al bloquearla se cierran todas sus sesiones y no podrá volver a entrar.</p>
-      @if (esUnoMismo()) {
-        <p class="ns-detalle__ayuda">No puedes bloquear tu propia cuenta.</p>
-      }
-      <button
-        nsButton
-        type="button"
-        variant="danger"
-        icon="lock"
-        [loading]="guardando() === 'estado'"
-        [disabled]="guardando() !== null || esUnoMismo()"
-        (click)="cambiarBloqueo()"
-      >
-        Bloquear
-      </button>
-    }
-  </section>
-
+  <!-- Roles: lo que más se edita, primero -->
   <form class="ns-detalle__bloque" [formGroup]="formRoles" (ngSubmit)="guardarRoles()">
     <fieldset
       class="ns-detalle__roles"
       [attr.aria-describedby]="formRoles.hasError('sinRoles') ? 'ns-detalle-error-roles' : null"
     >
-      <legend class="ns-detalle__subtitulo">Roles</legend>
-      <ns-checkbox formControlName="deportista">Deportista</ns-checkbox>
-      <ns-checkbox formControlName="admin">Administrador</ns-checkbox>
+      <legend class="ns-detalle__cabecera">
+        <span class="ns-detalle__icono" aria-hidden="true"><svg lucideIcon="user-cog" [size]="18"></svg></span>
+        <span class="ns-detalle__cabecera-textos">
+          <span class="ns-detalle__subtitulo">Roles</span>
+          <span class="ns-detalle__ayuda-bloque">Qué puede hacer en NutriSport. Marca al menos uno.</span>
+        </span>
+      </legend>
+      <div class="ns-detalle__opciones">
+        <div class="ns-detalle__opcion" [class.ns-detalle__opcion--activa]="formRoles.controls.deportista.value">
+          <ns-checkbox formControlName="deportista">Deportista</ns-checkbox>
+          <span class="ns-detalle__opcion-ayuda">Usa la app: plan, comidas y entrenos</span>
+        </div>
+        <div class="ns-detalle__opcion" [class.ns-detalle__opcion--activa]="formRoles.controls.admin.value">
+          <ns-checkbox formControlName="admin">Administrador</ns-checkbox>
+          <span class="ns-detalle__opcion-ayuda">Gestiona el catálogo y los usuarios</span>
+        </div>
+      </div>
     </fieldset>
     @if (formRoles.hasError('sinRoles')) {
       <p class="ns-detalle__error" id="ns-detalle-error-roles" role="alert">Marca al menos un rol.</p>
@@ -111,10 +115,12 @@
     @if (esUnoMismo() && u.roles.includes('ADMIN')) {
       <p class="ns-detalle__ayuda">No puedes quitarte a ti mismo el rol de administrador.</p>
     }
-    <div>
+    <div class="ns-detalle__pie-bloque">
       <button
         nsButton
         type="submit"
+        icon="check"
+        class="ns-detalle__boton"
         [loading]="guardando() === 'roles'"
         [disabled]="guardando() !== null || formRoles.invalid || !rolesCambiados()"
       >
@@ -122,4 +128,59 @@
       </button>
     </div>
   </form>
+
+  <!-- Acceso: restrictivo, al final y separado -->
+  <section
+    class="ns-detalle__bloque ns-detalle__bloque--riesgo"
+    [class.ns-detalle__bloque--aviso]="bloqueado()"
+    aria-labelledby="ns-detalle-acceso"
+  >
+    <div class="ns-detalle__cabecera">
+      <span class="ns-detalle__icono" aria-hidden="true">
+        <svg [lucideIcon]="bloqueado() ? 'lock' : 'lock-open'" [size]="18"></svg>
+      </span>
+      <span class="ns-detalle__cabecera-textos">
+        <h3 class="ns-detalle__subtitulo" id="ns-detalle-acceso">Acceso a la cuenta</h3>
+        <span class="ns-detalle__ayuda-bloque">
+          @if (bloqueado()) {
+            La cuenta está bloqueada: no puede iniciar sesión.
+          } @else {
+            Al bloquearla se cierran todas sus sesiones y no podrá volver a entrar. No se borra ningún dato.
+          }
+        </span>
+      </span>
+    </div>
+    @if (!bloqueado() && esUnoMismo()) {
+      <p class="ns-detalle__ayuda">No puedes bloquear tu propia cuenta.</p>
+    }
+    <div class="ns-detalle__pie-bloque">
+      @if (bloqueado()) {
+        <button
+          nsButton
+          type="button"
+          variant="secondary"
+          icon="lock-open"
+          class="ns-detalle__boton ns-detalle__boton--aviso"
+          [loading]="guardando() === 'estado'"
+          [disabled]="guardando() !== null"
+          (click)="cambiarBloqueo()"
+        >
+          Desbloquear cuenta
+        </button>
+      } @else {
+        <button
+          nsButton
+          type="button"
+          variant="danger"
+          icon="lock"
+          class="ns-detalle__boton"
+          [loading]="guardando() === 'estado'"
+          [disabled]="guardando() !== null || esUnoMismo()"
+          (click)="cambiarBloqueo()"
+        >
+          Bloquear cuenta
+        </button>
+      }
+    </div>
+  </section>
 }

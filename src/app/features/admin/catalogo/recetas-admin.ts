@@ -4,10 +4,13 @@ import type {
   CategoriaResponse,
   Dificultad,
   IngredienteRecetaAdminRequest,
+  OrigenReceta,
   RecetaAdminRequest,
   RecetaResponse,
+  RecetaResumenResponse,
   TipoComida,
 } from '@core/models';
+import type { OrigenFiltroReceta } from '@core/services/recetas.service';
 import { ORDEN_TIPOS_COMIDA } from '@core/models/etiquetas';
 
 export const MAX_NOMBRE_RECETA = 150;
@@ -129,4 +132,96 @@ export function mover<T>(lista: readonly T[], desde: number, hasta: number): T[]
   const [elemento] = copia.splice(desde, 1);
   copia.splice(hasta, 0, elemento);
   return copia;
+}
+
+// ---- Listado de administración
+
+/**
+ * Estado de publicación tal como se puede saber (la API no devuelve `publicada`, Annex B):
+ * - publicada: sale en GET /recetas con id (no devuelve las propias públicas sin publicar);
+ * - sin-publicar / desconocido: recetas de esta sesión, según lo último enviado;
+ * - sin-importar: de TheMealDB, aún sin id propio.
+ */
+export type EstadoPublicacion = 'publicada' | 'sin-publicar' | 'sin-importar' | 'desconocido';
+
+/** Fila común de la tabla y de «Creadas en esta sesión». */
+export interface FilaRecetaAdmin {
+  clave: string;
+  id: string | null;
+  nombre: string;
+  origen: OrigenReceta;
+  categoria: string | null;
+  area: string | null;
+  imagenUrl: string | null;
+  estadoNutricional: string | null;
+  publicacion: EstadoPublicacion;
+  /** Solo en las de la sesión. */
+  sesion: 'creada' | 'editada' | null;
+  /** Resumen original (las de la búsqueda), para importar las de TheMealDB. */
+  resumen: RecetaResumenResponse | null;
+}
+
+export function filaDesdeResumen(r: RecetaResumenResponse, clave: string): FilaRecetaAdmin {
+  return {
+    clave,
+    id: r.id,
+    nombre: r.nombre,
+    origen: r.origen,
+    categoria: r.categoria,
+    area: r.area,
+    imagenUrl: r.imagenUrl,
+    estadoNutricional: r.estadoNutricional,
+    publicacion: r.id ? 'publicada' : 'sin-importar',
+    sesion: null,
+    resumen: r,
+  };
+}
+
+export function filaDesdeSesion(
+  r: RecetaResponse,
+  accion: 'creada' | 'editada',
+  publicada: boolean | null,
+): FilaRecetaAdmin {
+  return {
+    clave: `sesion-${r.id}`,
+    id: r.id,
+    nombre: r.nombre,
+    origen: r.origen,
+    categoria: r.categoria,
+    area: r.area,
+    imagenUrl: r.imagenUrl,
+    estadoNutricional: r.estadoNutricional,
+    publicacion: publicada === true ? 'publicada' : publicada === false ? 'sin-publicar' : 'desconocido',
+    sesion: accion,
+    resumen: null,
+  };
+}
+
+/** Acción de publicación concreta según el estado. */
+export type AccionPublicacion = 'publicar' | 'despublicar' | 'importar' | 'gestionar';
+
+export function accionPublicacion(estado: EstadoPublicacion): AccionPublicacion {
+  switch (estado) {
+    case 'publicada':
+      return 'despublicar';
+    case 'sin-publicar':
+      return 'publicar';
+    case 'sin-importar':
+      return 'importar';
+    default:
+      return 'gestionar';
+  }
+}
+
+/** Filtros del panel «Filtros» (los de GET /recetas que tienen sentido aquí). */
+export interface FiltrosRecetasAdmin {
+  origen: OrigenFiltroReceta;
+  categoria: string | null;
+  franja: TipoComida | null;
+}
+
+export const SIN_FILTROS_RECETAS: FiltrosRecetasAdmin = { origen: 'todas', categoria: null, franja: null };
+
+export function contarFiltrosRecetas(f: FiltrosRecetasAdmin): number {
+  return (f.origen !== 'todas' ? 1 : 0) + (f.categoria ? 1 : 0) + (f.franja ? 1 : 0);
 }

@@ -50,6 +50,8 @@ export interface ValoracionRequest {
 
 Conversaciones con el asistente nutricional: responde en castellano con los datos reales del usuario, que consulta con herramientas de solo lectura (resumen diario, comidas, entrenamientos, menú y tendencias); los temas sensibles reciben una respuesta segura sin llamar al modelo.
 
+**Cuentas con el rol `ADMIN`:** el mismo API responde como asistente del panel de administración. Usa otro prompt (catálogo, usuarios y cómo se hace cada tarea del panel) y solo las herramientas `estadoCatalogo` y `resumenUsuarios`, que dan recuentos sin nombres, emails ni datos de salud. Las sugerencias son del panel, no se aplica el filtro de temas sensibles ni se exige el consentimiento de salud, porque no se trata ningún dato de salud.
+
 | Método | Ruta | Qué hace | Consulta | Cuerpo | Respuesta | Errores |
 |---|---|---|---|---|---|---|
 | GET | `/asistente/conversaciones` | Mis conversaciones | `archivada?` (boolean), `page?=0` (integer), `size?=20` (integer), `sort?` (string[]) | — | `200` `Pagina<ConversacionResumenResponse>` | 400, 401, 403 |

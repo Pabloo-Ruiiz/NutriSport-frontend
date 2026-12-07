@@ -1,0 +1,250 @@
+<!-- Héroe: saludo, estado de lo pendiente y acciones principales -->
+<section class="ns-pa-heroe ns-ia-heroe" aria-labelledby="ns-ia-saludo">
+  <img class="ns-pa-heroe__marca" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <div class="ns-pa-heroe__textos">
+    <p class="ns-pa-heroe__overline">
+      <svg lucideIcon="shield-check" [size]="14" aria-hidden="true"></svg>
+      Panel de administración
+      <span class="ns-ia-heroe__punto" aria-hidden="true"></span>
+      <span class="ns-ia-heroe__fecha">{{ fecha }}</span>
+    </p>
+    <h2 class="ns-pa-heroe__titulo" id="ns-ia-saludo">
+      {{ saludo }}
+      @if (nombre()) {
+        , <span class="ns-ia-heroe__nombre">{{ nombre() }}</span>
+      }
+    </h2>
+    <p class="ns-pa-heroe__texto" aria-live="polite">
+      @if (cargando()) {
+        Cargando el estado de la plataforma…
+      } @else if (pendientes() === null) {
+        Revisa las cuentas, el catálogo y las recetas de NutriSport AI.
+      } @else if (pendientes() === 0) {
+        Todo al día: no hay revisiones pendientes en el catálogo.
+      } @else {
+        Tienes
+        <strong
+          >{{ numero(pendientes()) }} {{ pendientes() === 1 ? 'revisión pendiente' : 'revisiones pendientes' }}</strong
+        >
+        en el catálogo.
+      }
+    </p>
+  </div>
+
+  <div class="ns-ia-heroe__lateral">
+    <div class="ns-pa-heroe__acciones">
+      @if ((pendientes() ?? 0) > 0) {
+        <a
+          class="ns-pa-boton ns-pa-boton--principal"
+          [routerLink]="rutaPendientes().ruta"
+          [queryParams]="rutaPendientes().query"
+        >
+          <svg lucideIcon="shield-alert" [size]="18" aria-hidden="true"></svg>
+          Revisar pendientes
+        </a>
+      } @else {
+        <a class="ns-pa-boton ns-pa-boton--principal" routerLink="/admin/usuarios">
+          <svg lucideIcon="users" [size]="18" aria-hidden="true"></svg>
+          Gestionar usuarios
+        </a>
+      }
+      <button type="button" class="ns-pa-boton" [disabled]="cargando()" (click)="recargar()">
+        <svg lucideIcon="refresh-cw" [size]="18" aria-hidden="true" [class.ns-ia-gira]="cargando()"></svg>
+        Actualizar
+      </button>
+    </div>
+    @if (actualizado(); as hora) {
+      <span class="ns-ia-heroe__actualizado">
+        <span class="ns-ia-heroe__latido" aria-hidden="true"></span>
+        Datos en directo · actualizado a las {{ hora }}
+      </span>
+    }
+  </div>
+</section>
+
+@if (sinConexion()) {
+  <section class="ns-pa-tarjeta ns-ia-error" role="alert">
+    <span class="ns-pa-icono ns-ia-error__icono" aria-hidden="true"
+      ><svg lucideIcon="cloud-off" [size]="22"></svg
+    ></span>
+    <h3 class="ns-ia-error__titulo">No se han podido cargar los datos</h3>
+    <p class="ns-ia-error__texto">Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
+    <button type="button" class="ns-pa-boton ns-pa-boton--principal" (click)="recargar()">
+      <svg lucideIcon="refresh-cw" [size]="18" aria-hidden="true"></svg>
+      Reintentar
+    </button>
+  </section>
+} @else {
+  <div class="ns-ia-rejilla">
+    <!-- Indicadores -->
+    <section class="ns-ia-kpis" aria-label="Indicadores de la plataforma">
+      @if (datos(); as d) {
+        <a class="ns-ia-kpi ns-pa-tarjeta" routerLink="/admin/usuarios">
+          <span class="ns-ia-kpi__cabecera">
+            <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="users" [size]="20"></svg></span>
+            <span class="ns-ia-kpi__etiqueta">Usuarios registrados</span>
+          </span>
+          <span class="ns-ia-kpi__valor">{{ numero(d.usuarios) }}</span>
+          <span class="ns-ia-kpi__pie">
+            @if (resumen(); as r) {
+              <span class="ns-ia-delta" [class.ns-ia-delta--neutro]="r.altasSemana === 0">
+                <svg lucideIcon="user-plus" [size]="12" aria-hidden="true"></svg>
+                {{ r.altasSemana > 0 ? '+' : '' }}{{ numero(r.altasSemana) }}
+              </span>
+              en los últimos {{ diasActividad }} días
+            } @else {
+              Altas no disponibles
+            }
+          </span>
+        </a>
+
+        <a class="ns-ia-kpi ns-pa-tarjeta" routerLink="/admin/usuarios">
+          <span class="ns-ia-kpi__cabecera">
+            <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="activity" [size]="20"></svg></span>
+            <span class="ns-ia-kpi__etiqueta">Activos esta semana</span>
+          </span>
+          <span class="ns-ia-kpi__valor">{{ numero(resumen()?.activas) }}</span>
+          <span class="ns-ia-kpi__pie">
+            @if (pctActivas() !== null) {
+              <span class="ns-pa-barra" aria-hidden="true"><span [style.width.%]="pctActivas()"></span></span>
+              {{ pctActivas() }} %
+              {{ muestraParcial() ? 'de las ' + numero(resumen()?.cuentas) + ' más recientes' : 'de las cuentas' }}
+            } @else {
+              Actividad no disponible
+            }
+          </span>
+        </a>
+
+        <a class="ns-ia-kpi ns-pa-tarjeta" routerLink="/admin/catalogo/alimentos">
+          <span class="ns-ia-kpi__cabecera">
+            <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="apple" [size]="20"></svg></span>
+            <span class="ns-ia-kpi__etiqueta">Alimentos</span>
+          </span>
+          <span class="ns-ia-kpi__valor">{{ numero(d.alimentos) }}</span>
+          <span class="ns-ia-kpi__pie">
+            @if (d.alergenosPendientes === null) {
+              En el catálogo
+            } @else if (d.alergenosPendientes === 0) {
+              <svg class="ns-ia-ok" lucideIcon="circle-check" [size]="14" aria-hidden="true"></svg>
+              Alérgenos revisados
+            } @else {
+              <span class="ns-ia-delta ns-ia-delta--aviso">{{ numero(d.alergenosPendientes) }}</span>
+              por revisar alérgenos
+            }
+          </span>
+        </a>
+
+        <a class="ns-ia-kpi ns-pa-tarjeta" routerLink="/admin/catalogo/recetas">
+          <span class="ns-ia-kpi__cabecera">
+            <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="chef-hat" [size]="20"></svg></span>
+            <span class="ns-ia-kpi__etiqueta">Recetas</span>
+          </span>
+          <span class="ns-ia-kpi__valor">{{ numero(d.recetas) }}</span>
+          <span class="ns-ia-kpi__pie">Propias e importadas de TheMealDB</span>
+        </a>
+      } @else {
+        @for (n of [1, 2, 3, 4]; track n) {
+          <div class="ns-ia-kpi ns-pa-tarjeta" aria-hidden="true">
+            <span class="ns-ia-kpi__cabecera">
+              <ns-skeleton shape="rect" [width]="44" [height]="44" />
+              <ns-skeleton [width]="'50%'" />
+            </span>
+            <ns-skeleton [width]="'45%'" [height]="36" />
+            <ns-skeleton [width]="'75%'" />
+          </div>
+        }
+      }
+    </section>
+
+    <app-atencion-admin
+      class="ns-ia-atencion"
+      [datos]="datos()"
+      [pendientes]="pendientes()"
+      [emparejados]="emparejados()"
+    />
+
+    <app-accesos-admin
+      class="ns-ia-accesos"
+      [usuarios]="datos()?.usuarios"
+      [alimentos]="datos()?.alimentos"
+      [recetas]="datos()?.recetas"
+    />
+
+    <!-- Últimas altas -->
+    <section class="ns-pa-tarjeta ns-pa-bloque ns-ia-recientes" aria-labelledby="ns-ia-recientes-titulo">
+      <header class="ns-pa-bloque__cabecera">
+        <span class="ns-pa-icono" aria-hidden="true"><svg lucideIcon="clock" [size]="20"></svg></span>
+        <span class="ns-pa-bloque__textos">
+          <h3 class="ns-pa-bloque__titulo" id="ns-ia-recientes-titulo">Últimas altas</h3>
+          <span class="ns-pa-bloque__ayuda">Las cuentas creadas más recientemente</span>
+        </span>
+        <a class="ns-pa-bloque__enlace" routerLink="/admin/usuarios">
+          Ver todos
+          <svg lucideIcon="chevron-right" [size]="16" aria-hidden="true"></svg>
+        </a>
+      </header>
+
+      @if (recientes(); as lista) {
+        @if (lista.length) {
+          <ul class="ns-ia-altas" role="list">
+            @for (u of lista; track u.id) {
+              <li class="ns-ia-alta">
+                <span class="ns-ia-alta__avatar" aria-hidden="true">
+                  @if (avatarDe(u); as foto) {
+                    <img class="ns-avatar-foto" [src]="foto" alt="" />
+                  } @else {
+                    {{ iniciales(u.nombre) }}
+                  }
+                </span>
+                <span class="ns-ia-alta__textos">
+                  <span class="ns-ia-alta__nombre">
+                    <span>{{ u.nombre }}</span>
+                    @if (u.roles.includes('ADMIN')) {
+                      <svg
+                        class="ns-ia-alta__admin"
+                        lucideIcon="shield-check"
+                        [size]="14"
+                        aria-label="Administrador"
+                      ></svg>
+                    }
+                  </span>
+                  <span class="ns-ia-alta__email">{{ u.email }}</span>
+                </span>
+                <span class="ns-ia-alta__meta">
+                  <ns-badge [variant]="varianteEstado[u.estado]">{{ u.estado | etiqueta: 'estadoUsuario' }}</ns-badge>
+                  <span class="ns-ia-alta__fecha">{{ u.creadoEn | fechaCorta }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="ns-pa-vacio">
+            <svg lucideIcon="users" [size]="24" aria-hidden="true"></svg>
+            Aún no hay cuentas registradas.
+          </div>
+        }
+      } @else if (cargando()) {
+        <div class="ns-ia-altas" aria-hidden="true">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="ns-ia-alta">
+              <ns-skeleton shape="circle" [width]="40" [height]="40" />
+              <ns-skeleton [width]="'55%'" />
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="ns-pa-vacio">
+          <svg lucideIcon="cloud-off" [size]="24" aria-hidden="true"></svg>
+          No se han podido cargar las últimas altas.
+        </div>
+      }
+    </section>
+
+    <app-estado-cuentas
+      class="ns-ia-cuentas"
+      [resumen]="resumen()"
+      [cargando]="cargando()"
+      [parcial]="muestraParcial()"
+    />
+  </div>
+}

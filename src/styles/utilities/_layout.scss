@@ -48,6 +48,13 @@
   object-fit: cover;
 }
 
+// Avatar de las cuentas de administración: el isotipo de NutriSport (LOGO_AVATAR), entero y centrado.
+.ns-avatar-foto[src$='logo-mark.svg'] {
+  padding: 16%;
+  background: var(--ns-brand-surface);
+  object-fit: contain;
+}
+
 // Enlace "Saltar al contenido" (DESIGN.md §10): fuera de la vista hasta que recibe el foco.
 .ns-skip-link {
   position: absolute;

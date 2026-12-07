@@ -1,8 +1,10 @@
 import {
   ACCIONES_REGISTRO,
   BARRA_INFERIOR,
+  BARRA_INFERIOR_ADMIN,
   MOVIL_MAS,
   NAVEGACION,
+  NAVEGACION_ADMIN,
   gruposVisibles,
   iniciales,
   rutaDentroDe,
@@ -13,7 +15,7 @@ const rutas = (grupos: { elementos: { ruta: string; hijos?: { ruta: string }[] }
 
 describe('navegacion', () => {
   it('los grupos de la barra lateral, en el orden de DESIGN.md §6.2', () => {
-    expect(NAVEGACION.map((g) => g.titulo)).toEqual(['Principal', 'Rendimiento', 'Inteligencia', 'Administración']);
+    expect(NAVEGACION.map((g) => g.titulo)).toEqual(['Principal', 'Rendimiento', 'Inteligencia']);
     expect(rutas([...NAVEGACION])).toEqual([
       '/inicio',
       '/comidas',
@@ -22,15 +24,23 @@ describe('navegacion', () => {
       '/recetas',
       '/actividad',
       '/asistente',
-      '/admin/usuarios',
-      '/admin/catalogo',
-      '/admin/ingredientes',
     ]);
   });
 
-  it('gruposVisibles oculta Administración a quien no es ADMIN', () => {
+  it('el administrador tiene su propia navegación, sin nutrición ni deporte', () => {
+    expect(NAVEGACION_ADMIN.map((g) => g.titulo)).toEqual(['Principal', 'Administración', 'Inteligencia']);
+    expect(rutas([...NAVEGACION_ADMIN])).toEqual(['/admin/inicio', '/admin/usuarios', '/admin/catalogo', '/asistente']);
+    expect(BARRA_INFERIOR_ADMIN.map((e) => [e.etiqueta, e.ruta])).toEqual([
+      ['Inicio', '/admin/inicio'],
+      ['Usuarios', '/admin/usuarios'],
+      ['Catálogo', '/admin/catalogo'],
+      ['Perfil', '/admin/perfil'],
+    ]);
+  });
+
+  it('gruposVisibles: la navegación del deportista o, al ADMIN, la de administración', () => {
     expect(gruposVisibles(false).map((g) => g.titulo)).toEqual(['Principal', 'Rendimiento', 'Inteligencia']);
-    expect(gruposVisibles(true).map((g) => g.titulo)).toContain('Administración');
+    expect(gruposVisibles(true)).toEqual([...NAVEGACION_ADMIN]);
   });
 
   it('la barra inferior es Inicio · Comidas · [acceso rápido] · Actividad · Perfil', () => {

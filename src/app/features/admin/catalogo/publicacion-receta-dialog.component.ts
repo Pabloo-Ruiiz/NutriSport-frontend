@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { FormsModule } from '@angular/forms';
 
 import type { PublicarRecetaRequest, RecetaResponse, TipoComida } from '@core/models';
@@ -23,6 +24,11 @@ export interface PublicacionRecetaData {
   receta: Pick<RecetaResponse, 'id' | 'nombre'>;
   /** Recién creada: se sabe que está sin publicar y se propone publicarla. */
   recienCreada?: boolean;
+  /**
+   * Acción concreta pedida desde el listado según el estado conocido: «despublicar» una que sale
+   * publicada en la búsqueda, «publicar» una sin publicar o recién importada. Preselecciona el estado.
+   */
+  accion?: 'publicar' | 'despublicar';
 }
 
 export interface PublicacionRecetaResultado {
@@ -44,6 +50,7 @@ export interface PublicacionRecetaResultado {
   imports: [
     DialogShellComponent,
     FormsModule,
+    LucideDynamicIcon,
     NsAlertComponent,
     NsButtonComponent,
     NsChipGroupComponent,
@@ -54,65 +61,84 @@ export interface PublicacionRecetaResultado {
   ],
   template: `
     <ns-dialog-shell>
+      <div class="ns-pub__receta">
+        <span class="ns-pub__icono" aria-hidden="true"><svg lucideIcon="chef-hat" [size]="22"></svg></span>
+        <span class="ns-pub__identidad">
+          <span class="ns-pub__nombre">{{ data.receta.nombre }}</span>
+          <span class="ns-pub__sub">Solo las publicadas salen en el catálogo y en el planificador.</span>
+        </span>
+        @if (estadoActual(); as estado) {
+          <span
+            class="ns-pa-pill"
+            [class.ns-pa-pill--ok]="estado === 'Publicada'"
+            [class.ns-pa-pill--aviso]="estado !== 'Publicada'"
+          >
+            <svg [lucideIcon]="estado === 'Publicada' ? 'eye' : 'eye-off'" [size]="12" aria-hidden="true"></svg>
+            {{ estado }}
+          </span>
+        }
+      </div>
+
       @if (cargando()) {
         <div class="ns-pub" aria-busy="true" aria-label="Cargando la receta">
-          <ns-skeleton shape="rect" height="44px" />
-          <ns-skeleton shape="rect" height="96px" />
+          <ns-skeleton shape="rect" height="88px" />
+          <ns-skeleton shape="rect" height="120px" />
         </div>
       } @else if (errorCarga(); as error) {
         <ns-alert type="error" titulo="No hemos podido cargar la receta">{{ error }}</ns-alert>
       } @else {
         <form id="ns-pub-receta-form" class="ns-pub" (ngSubmit)="guardar()" novalidate>
-          <p class="ns-pub__intro">
-            «{{ data.receta.nombre }}». Solo las publicadas salen en el catálogo y en el planificador.
-          </p>
+          <section class="ns-pub__bloque" aria-labelledby="ns-pub-estado">
+            <h3 class="ns-pub__titulo" id="ns-pub-estado">Estado de publicación</h3>
+            <ns-form-field label="Publicación" [hint]="pistaPublicacion()">
+              <ns-segmented
+                class="ns-pub__estados"
+                name="publicada"
+                [opciones]="estados"
+                [ngModel]="publicada()"
+                (ngModelChange)="publicada.set($event); error.set(null)"
+              />
+            </ns-form-field>
+          </section>
 
-          <ns-form-field
-            label="Publicación"
-            [hint]="data.recienCreada ? 'Se ha creado sin publicar.' : 'Elige el estado: la API no informa del actual.'"
-          >
-            <ns-segmented
-              name="publicada"
-              [opciones]="estados"
-              [ngModel]="publicada()"
-              (ngModelChange)="publicada.set($event); error.set(null)"
-            />
-          </ns-form-field>
+          <section class="ns-pub__bloque" aria-labelledby="ns-pub-plan">
+            <h3 class="ns-pub__titulo" id="ns-pub-plan">En el planificador</h3>
+            <ns-form-field
+              label="Raciones reales"
+              obligatorio
+              [hint]="
+                racionesSupuestas()
+                  ? 'Ahora son supuestas: al guardar quedan fijadas como reales.'
+                  : 'Entre ' + minRaciones + ' y ' + maxRaciones + '.'
+              "
+            >
+              <input
+                nsInput
+                type="number"
+                inputmode="numeric"
+                name="raciones"
+                [min]="minRaciones"
+                [max]="maxRaciones"
+                step="1"
+                [ngModel]="raciones()"
+                (ngModelChange)="raciones.set($event); errorRaciones.set(null)"
+                [invalido]="!!errorRaciones()"
+                descritoPor="ns-pub-error-raciones"
+              />
+            </ns-form-field>
+            <p class="ns-pub__error" id="ns-pub-error-raciones" [hidden]="!errorRaciones()">{{ errorRaciones() }}</p>
 
-          <ns-form-field
-            label="Raciones reales"
-            obligatorio
-            [hint]="
-              racionesSupuestas()
-                ? 'Ahora son supuestas: al guardar quedan fijadas como reales.'
-                : minRaciones + '–' + maxRaciones
-            "
-          >
-            <input
-              nsInput
-              type="number"
-              inputmode="numeric"
-              name="raciones"
-              [min]="minRaciones"
-              [max]="maxRaciones"
-              step="1"
-              [ngModel]="raciones()"
-              (ngModelChange)="raciones.set($event); errorRaciones.set(null)"
-              [invalido]="!!errorRaciones()"
-              descritoPor="ns-pub-error-raciones"
-            />
-          </ns-form-field>
-          <p class="ns-pub__error" id="ns-pub-error-raciones" [hidden]="!errorRaciones()">{{ errorRaciones() }}</p>
-
-          <ns-form-field label="Franjas aptas" hint="En qué comidas del planificador puede salir.">
-            <ns-chip-group
-              name="franjas"
-              [opciones]="franjas"
-              multiple
-              [ngModel]="franjasAptas()"
-              (ngModelChange)="franjasAptas.set($event)"
-            />
-          </ns-form-field>
+            <ns-form-field label="Franjas aptas" hint="En qué comidas del planificador puede salir.">
+              <ns-chip-group
+                class="ns-pub__franjas"
+                name="franjas"
+                [opciones]="franjas"
+                multiple
+                [ngModel]="franjasAptas()"
+                (ngModelChange)="franjasAptas.set($event)"
+              />
+            </ns-form-field>
+          </section>
 
           @if (error(); as error) {
             <ns-alert type="error">{{ error }}</ns-alert>
@@ -135,30 +161,17 @@ export interface PublicacionRecetaResultado {
         nsButton
         type="submit"
         form="ns-pub-receta-form"
+        [variant]="publicada() === false && data.accion === 'despublicar' ? 'danger' : 'primary'"
+        [icon]="publicada() === true ? 'eye' : publicada() === false ? 'eye-off' : 'check'"
         [disabled]="cargando() || !!errorCarga()"
         [loading]="guardando()"
       >
-        Guardar
+        {{ textoGuardar() }}
       </button>
     </ns-dialog-shell>
   `,
-  styles: `
-    .ns-pub {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ns-space-4);
-    }
-    .ns-pub__intro {
-      margin: 0;
-      color: var(--ns-text-secondary);
-      font-size: 0.875rem;
-    }
-    .ns-pub__error {
-      margin: calc(-1 * var(--ns-space-3)) 0 0;
-      color: var(--ns-error);
-      font-size: 0.8125rem;
-    }
-  `,
+  styleUrl: './publicacion-receta-dialog.component.scss',
+  host: { class: 'ns-ventana-alimento' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicacionRecetaDialogComponent {
@@ -180,7 +193,34 @@ export class PublicacionRecetaDialogComponent {
 
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal<string | null>(null);
-  protected readonly publicada = signal<boolean | null>(this.data.recienCreada ? true : null);
+  protected readonly publicada = signal<boolean | null>(
+    this.data.accion === 'despublicar'
+      ? false
+      : this.data.recienCreada || this.data.accion === 'publicar'
+        ? true
+        : null,
+  );
+  /** Estado actual cuando se conoce (para la píldora de la cabecera). */
+  protected readonly estadoActual = computed(() =>
+    this.data.accion === 'despublicar'
+      ? 'Publicada'
+      : this.data.recienCreada || this.data.accion === 'publicar'
+        ? 'Sin publicar'
+        : null,
+  );
+  protected readonly pistaPublicacion = computed(() =>
+    this.data.recienCreada
+      ? 'Se ha creado sin publicar.'
+      : this.data.accion
+        ? 'Puedes cambiar también las raciones y las franjas.'
+        : 'Elige el estado: la API no informa del actual.',
+  );
+  protected readonly textoGuardar = computed(() => {
+    const publicada = this.publicada();
+    if (publicada === true) return this.estadoActual() === 'Publicada' ? 'Guardar cambios' : 'Publicar receta';
+    if (publicada === false) return this.estadoActual() === 'Sin publicar' ? 'Guardar cambios' : 'Despublicar receta';
+    return 'Guardar';
+  });
   protected readonly raciones = signal<number | null>(null);
   protected readonly racionesSupuestas = signal(false);
   protected readonly franjasAptas = signal<TipoComida[]>([]);

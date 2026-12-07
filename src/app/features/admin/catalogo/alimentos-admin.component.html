@@ -1,132 +1,179 @@
-<div class="ns-alim__barra">
-  <button
-    nsButton
-    type="button"
-    [variant]="soloPendientes() ? 'primary' : 'secondary'"
-    icon="shield-check"
-    [attr.aria-pressed]="soloPendientes()"
-    (click)="alternarPendientes()"
-  >
-    Pendientes de revisar
-  </button>
-  <button nsButton type="button" variant="secondary" icon="upload" (click)="importarCsv()">Importar CSV</button>
-  <button nsButton type="button" icon="plus" (click)="crear()">Nuevo alimento</button>
-</div>
+<!-- Cabecera: qué es, cuántos hay y las acciones principales -->
+<header class="ns-al__cabecera">
+  <img class="ns-al__marca-agua" src="marca/logo-watermark.svg" alt="" aria-hidden="true" />
+  <span class="ns-al__icono" aria-hidden="true"><svg lucideIcon="apple" [size]="24"></svg></span>
+  <div class="ns-al__textos">
+    <h3 class="ns-al__titulo">Alimentos</h3>
+    <p class="ns-al__resumen" role="status">
+      @if (pagina()) {
+        <strong>{{ total() }}</strong>
+        {{ hayFiltros() ? 'con estos filtros' : 'en el catálogo' }}
+      } @else {
+        Públicos, privados de usuarios y desactivados
+      }
+    </p>
+  </div>
+  <div class="ns-al__acciones">
+    <button
+      type="button"
+      class="ns-al__pendientes"
+      [class.ns-al__pendientes--activo]="soloPendientes()"
+      [attr.aria-pressed]="soloPendientes()"
+      (click)="alternarPendientes()"
+    >
+      <svg [lucideIcon]="soloPendientes() ? 'check' : 'shield-alert'" [size]="18" aria-hidden="true"></svg>
+      Pendientes de revisar
+    </button>
+    <button nsButton type="button" variant="secondary" icon="upload" (click)="importarCsv()">Importar CSV</button>
+    <button nsButton type="button" icon="plus" (click)="crear()">Nuevo alimento</button>
+  </div>
+</header>
 
-<div class="ns-alim__filtros" role="search" [formGroup]="filtros">
-  <ns-form-field class="ns-alim__buscar" label="Buscar por nombre o marca">
+<!-- Buscador y Filtros -->
+<div class="ns-al__barra" role="search">
+  <label class="ns-al__buscador">
+    <svg class="ns-al__lupa" lucideIcon="search" [size]="18" aria-hidden="true"></svg>
+    <span class="ns-sr-only">Buscar por nombre o marca</span>
     <input
-      nsInput
       type="search"
       autocomplete="off"
-      placeholder="Avena, Hacendado…"
+      placeholder="Buscar por nombre o marca…"
       [value]="texto()"
       (input)="alEscribir($event)"
     />
-  </ns-form-field>
-  <ns-form-field label="Fuente">
-    <ns-select formControlName="fuente" [opciones]="opcionesFuente" />
-  </ns-form-field>
-  <ns-form-field label="Alérgenos">
-    <ns-select formControlName="revisados" [opciones]="opcionesRevisados" />
-  </ns-form-field>
-  <ns-form-field label="Visibilidad">
-    <ns-select formControlName="visibilidad" [opciones]="opcionesVisibilidad" />
-  </ns-form-field>
-  <ns-form-field label="Estado">
-    <ns-select formControlName="activo" [opciones]="opcionesActivo" />
-  </ns-form-field>
-</div>
-
-@if (error(); as mensaje) {
-  <ns-alert type="error" titulo="No hemos podido cargar el catálogo">
-    {{ mensaje }}
-    <button nsAlertAcciones nsButton type="button" variant="secondary" size="sm" (click)="reintentar()">
-      Reintentar
-    </button>
-  </ns-alert>
-} @else {
-  <ns-table
-    etiqueta="Alimentos del catálogo"
-    [columns]="columnas"
-    [data]="filas()"
-    [sort]="orden()"
-    (sortChange)="ordenar($event)"
-    [cargando]="cargando() && !pagina()"
-    [actualizando]="cargando() && !!pagina()"
-    [filasCarga]="filtro().size > 10 ? 10 : filtro().size"
-    [textoVacio]="
-      soloPendientes() && !filtro().q
-        ? 'No hay alimentos pendientes de revisar'
-        : hayFiltros()
-          ? 'Ningún alimento coincide con los filtros'
-          : 'El catálogo está vacío'
-    "
-    [descripcionVacio]="hayFiltros() && !soloPendientes() ? 'Prueba con otro texto o quita algún filtro.' : undefined"
-  >
-    <ng-template nsCelda="nombre" [nsCeldaDe]="filas()" let-a>
-      <span class="ns-alim__nombre">{{ a.nombre }}</span>
-    </ng-template>
-    <ng-template nsCelda="fuente" [nsCeldaDe]="filas()" let-a>
-      <ns-source-badge [fuente]="a.fuente" />
-    </ng-template>
-    <ng-template nsCelda="visibilidad" [nsCeldaDe]="filas()" let-a>
-      <ns-badge
-        [variant]="a.visibilidad === 'PRIVADO' ? 'warning' : 'neutral'"
-        [icon]="a.visibilidad === 'PRIVADO' ? 'lock' : undefined"
-      >
-        {{ a.visibilidad | etiqueta: 'visibilidad' }}
-      </ns-badge>
-    </ng-template>
-    <ng-template nsCelda="alergenosRevisados" [nsCeldaDe]="filas()" let-a>
-      <span class="ns-alim__revision" [class.ns-alim__revision--pendiente]="!a.alergenosRevisados">
-        <svg
-          [lucideIcon]="a.alergenosRevisados ? 'circle-check' : 'triangle-exclamation-point'"
-          [size]="16"
-          aria-hidden="true"
-        ></svg>
-        {{ a.alergenosRevisados ? 'Revisados' : 'Sin revisar' }}
-      </span>
-    </ng-template>
-    <ng-template nsCelda="activo" [nsCeldaDe]="filas()" let-a>
-      <ns-badge [variant]="a.activo ? 'success' : 'neutral'">{{ a.activo ? 'Activo' : 'Desactivado' }}</ns-badge>
-    </ng-template>
-    <ng-template nsCelda="acciones" [nsCeldaDe]="filas()" let-a>
-      <span class="ns-alim__acciones">
-        <button nsButton type="button" variant="ghost" size="sm" icon="pencil" (click)="editar(a)">
-          Editar<span class="ns-sr-only"> {{ a.nombre }}</span>
-        </button>
-        <button nsButton type="button" variant="ghost" size="sm" icon="shield-check" (click)="revisar(a)">
-          Alérgenos<span class="ns-sr-only"> de {{ a.nombre }}</span>
-        </button>
-        <button
-          nsButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          icon="trash"
-          [loading]="eliminando() === a.id"
-          [disabled]="!a.activo"
-          (click)="eliminar(a)"
-        >
-          Eliminar<span class="ns-sr-only"> {{ a.nombre }}</span>
-        </button>
-      </span>
-    </ng-template>
-
-    @if (hayFiltros()) {
-      <button nsTablaVacia nsButton type="button" variant="secondary" (click)="limpiarFiltros()">
-        Limpiar filtros
+    @if (texto()) {
+      <button type="button" class="ns-al__borrar" aria-label="Borrar la búsqueda" (click)="borrarBusqueda()">
+        <svg lucideIcon="x" [size]="16" aria-hidden="true"></svg>
       </button>
     }
-  </ns-table>
-  <ns-sources-note [fuentes]="fuentes()" />
+  </label>
+  <button
+    type="button"
+    class="ns-al__filtros"
+    [class.ns-al__filtros--activos]="numeroFiltros() > 0"
+    aria-haspopup="dialog"
+    (click)="abrirFiltros()"
+  >
+    <svg lucideIcon="sliders-horizontal" [size]="18" aria-hidden="true"></svg>
+    Filtros
+    @if (numeroFiltros() > 0) {
+      <span class="ns-al__contador">{{ numeroFiltros() }}<span class="ns-sr-only"> activos</span></span>
+    }
+  </button>
+</div>
 
-  @if (pagina(); as p) {
-    <footer class="ns-alim__pie">
-      <p class="ns-alim__total ns-tnum" role="status">{{ total() }}</p>
+@if (chips().length) {
+  <ul class="ns-al__chips" role="list" aria-label="Filtros aplicados">
+    @for (c of chips(); track c.clave) {
+      <li>
+        <button type="button" class="ns-al__chip" (click)="quitarFiltro(c.clave)">
+          {{ c.etiqueta }}
+          <svg lucideIcon="x" [size]="14" aria-hidden="true"></svg>
+          <span class="ns-sr-only">: quitar filtro</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button type="button" class="ns-al__limpiar" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </li>
+  </ul>
+}
+
+<!-- Listado -->
+@if (error(); as mensaje) {
+  <section class="ns-al__estado ns-al__estado--error" role="alert">
+    <span class="ns-al__estado-icono" aria-hidden="true"><svg lucideIcon="cloud-off" [size]="24"></svg></span>
+    <h4 class="ns-al__estado-titulo">No hemos podido cargar el catálogo</h4>
+    <p class="ns-al__estado-texto">{{ mensaje }}</p>
+    <button nsButton type="button" icon="refresh-cw" (click)="reintentar()">Reintentar</button>
+  </section>
+} @else if (sinResultados()) {
+  <section class="ns-al__estado" role="status">
+    <span class="ns-al__estado-icono" aria-hidden="true">
+      <svg [lucideIcon]="soloPendientes() && !filtro().q ? 'circle-check' : 'search'" [size]="24"></svg>
+    </span>
+    <h4 class="ns-al__estado-titulo">
+      {{
+        soloPendientes() && !filtro().q
+          ? 'No hay alimentos pendientes de revisar'
+          : hayFiltros()
+            ? 'Ningún alimento coincide con los filtros'
+            : 'El catálogo está vacío'
+      }}
+    </h4>
+    <p class="ns-al__estado-texto">
+      {{
+        soloPendientes() && !filtro().q
+          ? 'Todos los alérgenos están revisados.'
+          : hayFiltros()
+            ? 'Prueba con otro texto o quita algún filtro.'
+            : 'Crea el primero o impórtalos desde un CSV.'
+      }}
+    </p>
+    @if (hayFiltros()) {
+      <button nsButton type="button" variant="secondary" icon="x" (click)="limpiarFiltros()">Limpiar filtros</button>
+    } @else {
+      <button nsButton type="button" icon="plus" (click)="crear()">Nuevo alimento</button>
+    }
+  </section>
+} @else if (enTabla()) {
+  <app-tabla-alimentos
+    [filas]="filas()"
+    [orden]="orden()"
+    [cargando]="cargaInicial()"
+    [actualizando]="cargando() && !!pagina()"
+    [filasCarga]="filtro().size"
+    [eliminando]="eliminando()"
+    (ordenar)="ordenar($event)"
+    (ver)="ver($event)"
+    (editar)="editar($event)"
+    (revisar)="revisar($event)"
+    (eliminar)="eliminar($event)"
+  />
+} @else {
+  <div
+    #lista
+    class="ns-al__tarjetas"
+    [class.ns-al__tarjetas--actualizando]="cargando() && !!pagina()"
+    role="list"
+    aria-label="Alimentos del catálogo"
+    tabindex="-1"
+    [attr.aria-busy]="cargando()"
+  >
+    @if (cargaInicial()) {
+      @for (n of esqueletos; track n) {
+        <div class="ns-al__esqueleto" role="listitem" aria-hidden="true">
+          <ns-skeleton shape="rect" [width]="44" [height]="44" />
+          <ns-skeleton [width]="'60%'" />
+          <ns-skeleton shape="rect" [height]="56" />
+        </div>
+      }
+    } @else {
+      @for (a of filas(); track a.id) {
+        <app-tarjeta-alimento
+          [alimento]="a"
+          [ocupado]="eliminando() === a.id"
+          (ver)="ver(a)"
+          (editar)="editar(a)"
+          (revisar)="revisar(a)"
+          (eliminar)="eliminar(a)"
+        />
+      }
+    }
+  </div>
+}
+
+@if (pagina(); as p) {
+  @if (p.totalElements > 0) {
+    <footer class="ns-al__pie">
+      <p class="ns-al__total">
+        <span class="ns-tnum">{{ total() }}</span>
+        @if (p.totalPages > 1) {
+          <span class="ns-al__pagina">· página {{ p.page + 1 }} de {{ p.totalPages }}</span>
+        }
+      </p>
       <ns-paginator
-        class="ns-alim__paginador"
+        class="ns-al__paginador"
         etiqueta="Páginas del catálogo"
         etiquetaTamano="Alimentos por página"
         [page]="p.page"
@@ -137,25 +184,73 @@
         (sizeChange)="cambiarTamano($event)"
       />
     </footer>
+    <ns-sources-note [fuentes]="fuentes()" />
   }
 }
 
+<!-- Panel de filtros -->
+<ns-drawer
+  [(abierto)]="panelFiltros"
+  titulo="Filtros"
+  subtitulo="Acota el catálogo; se aplican al pulsar «Aplicar filtros»"
+  icono="sliders-horizontal"
+  variante="marca"
+  [ancho]="480"
+  etiquetaCerrar="Cerrar sin aplicar"
+>
+  @if (panelFiltros()) {
+    <app-filtros-alimentos [(valor)]="borrador" />
+  }
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    icon="x"
+    class="ns-al__pie-boton"
+    (click)="limpiarPanel()"
+  >
+    Limpiar filtros
+  </button>
+  <button nsDrawerAcciones nsButton type="button" icon="check" class="ns-al__pie-cta" (click)="aplicarFiltros()">
+    Aplicar filtros{{ numeroBorrador() > 0 ? ' (' + numeroBorrador() + ')' : '' }}
+  </button>
+</ns-drawer>
+
+<!-- Crear y editar -->
 <ns-drawer
   [(abierto)]="drawerAbierto"
   [titulo]="editando() ? 'Editar alimento' : 'Nuevo alimento'"
-  [ancho]="560"
+  [subtitulo]="editando() ? 'Alimento del catálogo' : 'Alimento público del catálogo'"
+  [icono]="editando() ? 'pencil' : 'plus'"
+  variante="marca"
+  clase="ns-ventana-alimento"
+  [ancho]="960"
   etiquetaCerrar="Cerrar sin guardar"
 >
   @if (drawerAbierto()) {
+    <!-- Misma cabecera de identidad que la ficha y la revisión de alérgenos -->
+    @if (editando(); as alimento) {
+      <app-identidad-alimento class="ns-al__identidad" [alimento]="alimento" />
+    }
     <app-alimento-form modo="admin" [alimento]="editando()" (guardado)="alGuardar($event)" />
   }
-  <button nsDrawerAcciones nsButton type="button" variant="secondary" (click)="drawerAbierto.set(false)">
+  <button
+    nsDrawerAcciones
+    nsButton
+    type="button"
+    variant="secondary"
+    class="ns-al__pie-boton"
+    (click)="drawerAbierto.set(false)"
+  >
     Cancelar
   </button>
   <button
     nsDrawerAcciones
     nsButton
     type="submit"
+    icon="check"
+    class="ns-al__pie-cta"
     [attr.form]="formulario()?.idFormulario"
     [loading]="formulario()?.enviando() ?? false"
   >

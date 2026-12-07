@@ -1,0 +1,121 @@
+@use 'abstracts/mixins' as m;
+
+// «Requiere atención»: revisiones del catálogo y cuentas bloqueadas. Solo tokens --ns-*.
+
+.ns-ia-estado {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1 var(--ns-font-body);
+  white-space: nowrap;
+}
+
+.ns-ia-estado--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+.ns-ia-tareas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-ia-tarea {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-height: 64px;
+  padding: var(--ns-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    border-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:is(a):hover {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.ns-ia-tarea__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ns-ia-tarea__etiqueta {
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+}
+
+.ns-ia-tarea__ayuda {
+  @include m.truncate;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-ia-tarea__progreso {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  .ns-pa-barra {
+    flex: 1;
+    min-width: 48px;
+  }
+}
+
+.ns-ia-tarea__cifra {
+  flex-shrink: 0;
+  min-width: 40px;
+  color: var(--ns-brand);
+  font: 800 1.375rem/1 var(--ns-font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ns-ia-tarea__cifra--neutra {
+  color: var(--ns-text);
+}
+
+.ns-ia-tarea--aviso {
+  .ns-pa-icono {
+    border-color: var(--ns-warning-border);
+    background: var(--ns-warning-bg);
+    color: var(--ns-warning);
+  }
+
+  .ns-ia-tarea__cifra {
+    color: var(--ns-warning);
+  }
+}
+
+@include m.reduced-motion {
+  .ns-ia-tarea {
+    transition: none;
+  }
+}

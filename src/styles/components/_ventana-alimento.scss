@@ -1,0 +1,103 @@
+// Identidad común de las tres ventanas de un alimento en /admin/catalogo/alimentos: ficha
+// (diálogo), revisión de alérgenos (diálogo) y edición (drawer). Clase .ns-ventana-alimento en el
+// host del diálogo o en el propio drawer: superficies oscuras con matiz verde en lugar de casi
+// negro, líneas verdosas y el isotipo de marca de agua. Solo tokens --ns-* (y sus primitivas).
+@use 'abstracts/breakpoints' as bp;
+
+.ns-ventana-alimento {
+  // Superficies verdes oscuras, más claras que el lienzo para que la ventana se despegue.
+  --ns-surface: #0d1913;
+  --ns-surface-muted: rgba(120, 214, 168, 0.07);
+  --ns-surface-tinted:
+    linear-gradient(180deg, rgba(50, 213, 131, 0.07) 0%, rgba(50, 213, 131, 0.02) 45%, rgba(50, 213, 131, 0) 100%),
+    #0f1c16;
+  --ns-surface-tile: rgba(50, 213, 131, 0.05);
+  --ns-border: rgba(120, 214, 168, 0.16);
+  --ns-border-tinted: rgba(120, 214, 168, 0.17);
+  --ns-border-input: rgba(120, 214, 168, 0.3);
+  --ns-border-strong: rgba(120, 214, 168, 0.3);
+  // Fondo de las cajas interiores (campos, casillas): verde muy oscuro, no negro.
+  --ns-va-hueco: rgba(6, 18, 12, 0.6);
+}
+
+// Diálogos (ficha y revisión): el host de ns-dialog-shell.
+.ns-ventana-alimento .ns-dialog {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: var(--ns-brand-border);
+  background:
+    radial-gradient(70% 45% at 100% 0%, rgba(50, 213, 131, 0.12), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, #0f1d16 0%, #0b1510 100%);
+
+  // Isotipo de marca de agua, abajo a la derecha, detrás del contenido.
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -80px;
+    bottom: 40px;
+    width: 340px;
+    height: 320px;
+    background: url('/marca/logo-watermark.svg') no-repeat center / contain;
+    opacity: 0.045;
+    transform: rotate(-8deg);
+    pointer-events: none;
+  }
+
+  .ns-dialog__cabecera {
+    border-bottom: 1px solid var(--ns-border-tinted);
+    padding-bottom: var(--ns-space-4);
+  }
+
+  .ns-dialog__cuerpo {
+    padding-top: var(--ns-space-5);
+    scrollbar-color: var(--ns-brand-border) transparent;
+    scrollbar-width: thin;
+  }
+
+  .ns-dialog__pie {
+    border-top-color: var(--ns-border-tinted);
+    background: rgba(11, 21, 16, 0.85);
+    backdrop-filter: blur(8px);
+  }
+
+  .ns-dialog__cerrar {
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-full);
+
+    &:hover {
+      border-color: var(--ns-brand-border);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
+    }
+  }
+
+  // Pie: en escritorio, la acción secundaria a la izquierda y las demás a la derecha; botones de
+  // la misma altura.
+  .ns-dialog__pie > * {
+    min-height: 44px;
+  }
+
+  @include bp.up(md) {
+    .ns-dialog__pie > :first-child {
+      margin-right: auto;
+    }
+  }
+}
+
+// Drawer de edición.
+.ns-ventana-alimento.ns-drawer {
+  border-left-color: var(--ns-brand-border);
+  background:
+    radial-gradient(80% 40% at 100% 0%, rgba(50, 213, 131, 0.13), rgba(50, 213, 131, 0) 70%),
+    linear-gradient(180deg, #0f1d16 0%, #0b1510 100%);
+
+  .ns-drawer__pie {
+    background: rgba(11, 21, 16, 0.85);
+  }
+
+  .ns-drawer__pie > * {
+    min-height: 44px;
+  }
+}

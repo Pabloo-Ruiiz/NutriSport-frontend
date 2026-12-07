@@ -139,27 +139,9 @@
   }
 }
 
-// Nombre a lo ancho; marca, categoría, preparación y unidad debajo.
-.ns-af__fila--general {
-  @container ns-af (min-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    .ns-af__nombre {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @container ns-af (min-width: 720px) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-
-    .ns-af__nombre {
-      grid-column: span 4;
-    }
-
-    > * {
-      grid-column: span 2;
-    }
-  }
+// Un campo a lo ancho de su fila (p. ej. «Se mide en»).
+.ns-af__ancho {
+  grid-column: 1 / -1;
 }
 
 .ns-af__unidad ::ng-deep ns-segmented {
@@ -168,6 +150,12 @@
 }
 
 /* ---------- Porciones ---------- */
+
+.ns-af__porciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-3);
+}
 
 .ns-af__porcion {
   display: grid;
@@ -245,4 +233,74 @@
   &:focus-visible {
     @include m.focus-ring;
   }
+}
+
+/* ---------- Estado y verificación (solo lectura) ---------- */
+
+.ns-af__estado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-3);
+  margin: 0;
+
+  @container ns-af (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container ns-af (min-width: 720px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ns-af__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+
+  dt {
+    color: var(--ns-text-tertiary);
+    font: 700 0.6875rem/1rem var(--ns-font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    margin: 0;
+    color: var(--ns-text);
+    font: 600 0.875rem/1.25rem var(--ns-font-body);
+    overflow-wrap: anywhere;
+  }
+}
+
+.ns-af__dato--ok {
+  border-color: var(--ns-brand-border);
+
+  dd {
+    color: var(--ns-brand);
+  }
+}
+
+.ns-af__dato--aviso {
+  border-color: var(--ns-warning-border);
+  background: var(--ns-warning-bg);
+
+  dd {
+    color: var(--ns-warning);
+  }
+}
+
+.ns-af__punto-estado {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }

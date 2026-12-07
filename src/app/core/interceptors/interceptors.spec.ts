@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import type { CuentaResponse, TokenResponse } from '../models';
-import { AuthService } from '../services/auth.service';
+import { AuthService, CLAVE_HAY_SESION } from '../services/auth.service';
 import { ApiError } from '../util/api-error';
 import { authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
@@ -74,7 +74,10 @@ describe('authInterceptor + errorInterceptor', () => {
     router = TestBed.inject(Router);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    backend.verify();
+    localStorage.clear();
+  });
 
   describe('cabecera Authorization', () => {
     it('la añade a las peticiones de la API si hay token', () => {
@@ -197,6 +200,7 @@ describe('authInterceptor + errorInterceptor', () => {
     });
 
     it('restaurarSesion con 401 sigue sin lanzar error al pasar por los interceptores', async () => {
+      localStorage.setItem(CLAVE_HAY_SESION, '1');
       const promesa = auth.restaurarSesion();
       backend.expectOne('/api/v1/auth/refresh').flush(NO_AUTENTICADO.body, NO_AUTENTICADO.opciones);
       await expect(promesa).resolves.toBeUndefined();

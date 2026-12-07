@@ -1,0 +1,173 @@
+// Revisión de alérgenos. Cabecera y bloques compartidos con la ficha y el drawer de edición;
+// superficie y marca de agua en styles/components/_ventana-alimento.scss. Solo tokens --ns-*.
+@use 'abstracts/mixins' as m;
+@use 'abstracts/rejilla-alergenos' as ra;
+
+.ns-revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+// Aviso: sin revisar, «nada marcado» no es «sin alérgenos».
+.ns-revision__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ns-space-3);
+  margin: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-warning-border);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-warning-bg);
+  color: var(--ns-text-secondary);
+  font: 400 0.8125rem/1.25rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--ns-warning);
+  }
+
+  strong {
+    color: var(--ns-warning);
+    font-weight: 600;
+  }
+}
+
+/* ---------- Contadores «n de 14» ---------- */
+
+.ns-revision__contador {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 4px;
+  height: 28px;
+  padding: 0 var(--ns-space-3);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-va-hueco);
+  color: var(--ns-text-tertiary);
+  font: 500 0.75rem/26px var(--ns-font-body);
+
+  strong {
+    color: var(--ns-text-secondary);
+    font: 800 0.875rem/26px var(--ns-font-display);
+  }
+}
+
+.ns-revision__contador--activo {
+  border-color: var(--ns-brand-border);
+  background: var(--ns-brand-bg);
+
+  strong {
+    color: var(--ns-brand);
+  }
+}
+
+/* ---------- Rejillas de alérgenos ---------- */
+
+.ns-revision__rejilla {
+  @include ra.rejilla-alergenos;
+}
+
+.ns-revision__rejilla--trazas {
+  @include ra.rejilla-alergenos-trazas;
+}
+
+/* ---------- Lactosa: casilla-tarjeta ---------- */
+
+.ns-revision__opcion {
+  display: flex;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-va-hueco);
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    background-color var(--ns-duration-fast) var(--ns-ease-out);
+
+  &:hover {
+    border-color: var(--ns-brand-border);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--ns-brand);
+    background: var(--ns-brand-bg);
+    box-shadow: inset 0 0 0 1px var(--ns-brand);
+
+    .ns-revision__opcion-icono {
+      border-color: transparent;
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  // Icono y textos a la izquierda; la casilla, redonda, a la derecha.
+  ::ng-deep .ns-checkbox__fila {
+    flex: 1;
+    gap: var(--ns-space-3);
+    min-height: 68px;
+    padding: var(--ns-space-3) var(--ns-space-4);
+  }
+
+  ::ng-deep .ns-checkbox__caja {
+    order: 2;
+    width: 22px;
+    height: 22px;
+  }
+
+  ::ng-deep .ns-checkbox__nativo {
+    border-radius: 50%;
+    background: transparent;
+
+    &:checked {
+      border-color: var(--ns-brand);
+      background: var(--ns-brand);
+    }
+  }
+
+  ::ng-deep .ns-checkbox__texto {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ns-space-3);
+    min-width: 0;
+  }
+}
+
+.ns-revision__opcion-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: 50%;
+  background: var(--ns-surface-muted);
+  color: var(--ns-brand);
+  transition:
+    background-color var(--ns-duration-fast) var(--ns-ease-out),
+    color var(--ns-duration-fast) var(--ns-ease-out);
+}
+
+.ns-revision__opcion-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-revision__opcion-titulo {
+  color: var(--ns-text);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-revision__opcion-detalle {
+  color: var(--ns-text-tertiary);
+  font: 400 0.75rem/1rem var(--ns-font-body);
+}
+
+@include m.reduced-motion {
+  .ns-revision__opcion,
+  .ns-revision__opcion-icono {
+    transition: none;
+  }
+}

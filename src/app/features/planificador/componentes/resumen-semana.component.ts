@@ -78,7 +78,10 @@ import { analizarMenu, diaSemanaCorto, separarExplicacion } from '../planificado
             <li class="ns-rs__bloque" [class]="'ns-rs__bloque ns-rs__bloque--' + b.tono">
               <span class="ns-rs__bloque-icono" aria-hidden="true"><svg [lucideIcon]="b.icono" [size]="16"></svg></span>
               <span class="ns-rs__bloque-textos">
-                <strong>{{ b.titulo }}</strong>
+                <span class="ns-rs__bloque-cabecera">
+                  <strong>{{ b.titulo }}</strong>
+                  <span class="ns-rs__bloque-dato ns-tnum">{{ b.dato }}</span>
+                </span>
                 <span>{{ b.texto }}</span>
                 @if (b.valor !== undefined) {
                   <span class="ns-rs__bloque-barra" aria-hidden="true"><span [style.width.%]="b.valor"></span></span>
@@ -88,38 +91,44 @@ import { analizarMenu, diaSemanaCorto, separarExplicacion } from '../planificado
           }
         </ul>
 
-        @if (analisis().desviaciones.length) {
-          <div class="ns-rs__desviaciones">
-            <p class="ns-rs__subtitulo">
-              <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>
-              Días fuera del ±10 %
-            </p>
-            <ul role="list">
-              @for (d of analisis().desviaciones; track d.fecha) {
-                <li>
-                  <span class="ns-rs__dia">{{ diaCorto(d.fecha) }}</span>
-                  <span class="ns-rs__cifra-dia ns-tnum">
-                    {{ n(d.planificado) }} / {{ n(d.objetivo) }} kcal
-                    <span [class.ns-rs__exceso]="d.pct > 110">({{ d.pct > 100 ? '+' : '' }}{{ d.pct - 100 }} %)</span>
-                  </span>
-                  <span class="ns-rs__causa">{{ d.causa }}</span>
-                </li>
-              }
-            </ul>
-          </div>
-        }
+        @if (analisis().desviaciones.length || explicacion().avisos.length) {
+          <div class="ns-rs__detalles">
+            @if (analisis().desviaciones.length) {
+              <div class="ns-rs__desviaciones">
+                <p class="ns-rs__subtitulo">
+                  <svg lucideIcon="triangle-exclamation-point" [size]="14" aria-hidden="true"></svg>
+                  Días fuera del ±10 %
+                </p>
+                <ul role="list">
+                  @for (d of analisis().desviaciones; track d.fecha) {
+                    <li>
+                      <span class="ns-rs__dia">{{ diaCorto(d.fecha) }}</span>
+                      <span class="ns-rs__cifra-dia ns-tnum">
+                        {{ n(d.planificado) }} / {{ n(d.objetivo) }} kcal
+                        <span [class.ns-rs__exceso]="d.pct > 110"
+                          >({{ d.pct > 100 ? '+' : '' }}{{ d.pct - 100 }} %)</span
+                        >
+                      </span>
+                      <span class="ns-rs__causa">{{ d.causa }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
 
-        @if (explicacion().avisos.length) {
-          <div class="ns-rs__avisos">
-            <p class="ns-rs__subtitulo">
-              <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
-              Al generar el menú
-            </p>
-            <ul role="list">
-              @for (a of explicacion().avisos; track a) {
-                <li>{{ a }}</li>
-              }
-            </ul>
+            @if (explicacion().avisos.length) {
+              <div class="ns-rs__avisos">
+                <p class="ns-rs__subtitulo">
+                  <svg lucideIcon="info" [size]="14" aria-hidden="true"></svg>
+                  Avisos del menú
+                </p>
+                <ul role="list">
+                  @for (a of explicacion().avisos; track a) {
+                    <li>{{ a }}</li>
+                  }
+                </ul>
+              </div>
+            }
           </div>
         }
         <ns-disclaimer context="menu" />

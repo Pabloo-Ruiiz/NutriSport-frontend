@@ -1,0 +1,272 @@
+// Ficha de un alimento (consulta). Cabecera y bloques compartidos con la revisión de alérgenos y el
+// drawer de edición (componentes/identidad-alimento, componentes/bloque-alimento); superficie y
+// marca de agua en styles/components/_ventana-alimento.scss. Píldoras en _panel-admin.scss.
+// Rejilla: 4 columnas para las cifras y 3 bloques gemelos de 3 filas. Solo tokens --ns-*.
+
+.ns-af {
+  container: ns-ficha / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-4);
+}
+
+/* ---------- Rejillas ---------- */
+
+.ns-af__rejilla-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ns-space-3);
+  margin: 0;
+
+  @container ns-ficha (min-width: 600px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ns-af__columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ns-space-4);
+  align-items: stretch;
+
+  @container ns-ficha (min-width: 840px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Macros ---------- */
+
+.ns-af__macro {
+  --ns-af-dato: var(--ns-data-kcal);
+  --ns-af-dato-bg: var(--ns-data-kcal-bg);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ns-space-3);
+  min-height: 104px;
+  overflow: hidden;
+  padding: var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-lg);
+  background: linear-gradient(180deg, var(--ns-af-dato-bg), transparent 75%), var(--ns-va-hueco);
+
+  // Línea de color del dato arriba.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--ns-af-dato);
+  }
+}
+
+.ns-af__macro--proteinas {
+  --ns-af-dato: var(--ns-data-protein);
+  --ns-af-dato-bg: var(--ns-data-protein-bg);
+}
+
+.ns-af__macro--hidratos {
+  --ns-af-dato: var(--ns-data-carbs);
+  --ns-af-dato-bg: var(--ns-data-carbs-bg);
+}
+
+.ns-af__macro--grasas {
+  --ns-af-dato: var(--ns-data-fat);
+  --ns-af-dato-bg: var(--ns-data-fat-bg);
+}
+
+.ns-af__macro-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  min-width: 0;
+}
+
+.ns-af__macro-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ns-af-dato-bg);
+  color: var(--ns-af-dato);
+}
+
+.ns-af__etiqueta,
+.ns-af__secundario dt,
+.ns-af__linea dt {
+  overflow: hidden;
+  color: var(--ns-text-tertiary);
+  font: 700 0.6875rem/1rem var(--ns-font-body);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ns-af__valor {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font: 800 1.625rem/2rem var(--ns-font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    color: var(--ns-af-dato);
+    font: 600 0.8125rem/1 var(--ns-font-body);
+    letter-spacing: 0;
+  }
+}
+
+/* ---------- Secundarios ---------- */
+
+.ns-af__secundario {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+
+  dd {
+    margin: 0;
+    color: var(--ns-text);
+    font: 700 0.9375rem/1.25rem var(--ns-font-body);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------- Bloques gemelos: tres filas de la misma altura ---------- */
+
+.ns-af__lista {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(64px, auto));
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  background: var(--ns-surface-tile);
+}
+
+.ns-af__linea {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+
+  & + & {
+    border-top: 1px solid var(--ns-border-tinted);
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ns-space-2);
+    min-height: 26px;
+    margin: 0;
+  }
+}
+
+// Indicador de estado: icono + texto (nunca solo color).
+.ns-af__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ns-text-tertiary);
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.ns-af__estado--ok {
+  color: var(--ns-brand);
+}
+
+.ns-af__texto {
+  color: var(--ns-text);
+  font: 600 0.8125rem/1.25rem var(--ns-font-body);
+  overflow-wrap: anywhere;
+}
+
+.ns-af__sin-dato {
+  color: var(--ns-text-tertiary);
+  font-weight: 500;
+}
+
+/* ---------- Raciones ---------- */
+
+.ns-af__contador {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 var(--ns-space-2);
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 700 0.75rem/1 var(--ns-font-body);
+}
+
+.ns-af__porciones {
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 64px;
+    padding: var(--ns-space-3) var(--ns-space-4);
+    border: 1px solid var(--ns-border-tinted);
+    border-radius: var(--ns-radius-md);
+    background: var(--ns-surface-tile);
+  }
+
+  strong {
+    color: var(--ns-brand);
+    font: 700 0.9375rem/1.25rem var(--ns-font-body);
+  }
+}
+
+.ns-af__porcion-nombre {
+  overflow: hidden;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ns-af__vacio {
+  margin: 0;
+  padding: var(--ns-space-3) var(--ns-space-4);
+  border: 1px dashed var(--ns-border-tinted);
+  border-radius: var(--ns-radius-md);
+  color: var(--ns-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+/* ---------- Pie ---------- */
+
+// «Revisar alérgenos» en ámbar cuando está pendiente.
+.ns-af__boton-aviso {
+  border-color: var(--ns-warning-border) !important;
+  color: var(--ns-warning) !important;
+}

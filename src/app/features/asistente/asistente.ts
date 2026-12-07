@@ -16,6 +16,9 @@ export const ETIQUETAS_HERRAMIENTA: Record<string, string> = {
   entrenamientos: 'Entrenamientos',
   menuDelDia: 'Menú del día',
   tendencias: 'Tendencias',
+  // Asistente del panel de administración (backend: HerramientasAdmin)
+  estadoCatalogo: 'Estado del catálogo',
+  resumenUsuarios: 'Resumen de usuarios',
 };
 
 /** Nombres legibles y sin repetir; una herramienta desconocida se muestra "separada" ("planSemanal" → "Plan semanal"). */

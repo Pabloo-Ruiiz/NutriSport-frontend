@@ -1,3 +1,5 @@
+import { lucideLegacyIcon } from '@lucide/angular';
+
 import {
   LucideActivity,
   LucideApple,
@@ -72,6 +74,10 @@ import {
   LucideLock,
   LucideLogOut,
   LucideMailCheck,
+  LucideMail,
+  LucideLockOpen,
+  LucideCircleQuestionMark,
+  LucideChevronUp,
   LucideMenu,
   LucideMinus,
   LucideMoon,
@@ -92,7 +98,6 @@ import {
   LucideUtensils,
   LucideX,
   LucideZap,
-  lucideLegacyIcon,
   LucideBike,
   LucideCircleDot,
   LucideDisc,
@@ -123,12 +128,24 @@ import {
   LucideLeaf,
   LucideThumbsDown,
   LucideSlidersHorizontal,
-} from '@lucide/angular';
+  LucideLayoutDashboard,
+  LucideUserX,
+  LucideUserPlus,
+  LucideShieldAlert,
+  LucideKeyRound,
+  LucideArrowUpRight,
+  LucideUserCog,
+  LucideArrowRight,
+  LucideFolderPlus,
+  LucideFolderTree,
+  LucideCornerDownRight,
+} from './iconos-lucide';
 
 /**
  * Iconos de Lucide que usa la aplicación (DESIGN.md §4). Se registran una vez en app.config.ts con
  * provideLucideIcons y se pintan por nombre: <svg lucideIcon="coffee" aria-hidden="true"></svg>.
- * Solo se incluyen en el bundle los iconos de esta lista. Para usar uno nuevo, añádelo aquí.
+ * Solo se incluyen en el bundle los iconos de esta lista, como datos (iconos-lucide.ts, generado):
+ * para usar uno nuevo, añádelo al import de './iconos-lucide' y a la lista y ejecuta `npm run iconos`.
  *
  * En @lucide/angular, trash-2, triangle-alert y circle-alert se llaman trash, triangle-exclamation-point
  * y circle-exclamation-point; los nombres antiguos siguen funcionando como alias.
@@ -226,6 +243,10 @@ export const ICONOS_APP = [
   LucideWeight,
   LucideShieldCheck,
   LucideMailCheck,
+  LucideMail,
+  LucideLockOpen,
+  LucideCircleQuestionMark,
+  LucideChevronUp,
   // Interfaz
   LucidePlus,
   LucideX,
@@ -261,6 +282,19 @@ export const ICONOS_APP = [
   LucideUsers,
   LucideLibrary,
   LucideChevronsUpDown,
+  // Administración: inicio, perfil e indicadores
+  LucideLayoutDashboard,
+  LucideUserX,
+  LucideUserPlus,
+  LucideShieldAlert,
+  LucideKeyRound,
+  LucideArrowUpRight,
+  LucideUserCog,
+  LucideArrowRight,
+  // Categorías del catálogo (administración)
+  LucideFolderPlus,
+  LucideFolderTree,
+  LucideCornerDownRight,
   // Procedencia de los datos (ns-source-badge)
   LucideDatabase,
   // Registro con foto (ns-dropzone y features/analisis). Como datos con lucideLegacyIcon: cada
@@ -452,4 +486,4 @@ export const ICONOS_APP = [
 ];
 
 /** Nombres de los iconos registrados (para la página de muestra /dev/estilos). */
-export const NOMBRES_ICONOS: string[] = ICONOS_APP.map((icono) => ('icon' in icono ? icono.icon : icono).name);
+export const NOMBRES_ICONOS: string[] = ICONOS_APP.map((icono) => icono.name);

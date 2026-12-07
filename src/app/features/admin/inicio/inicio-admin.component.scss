@@ -1,0 +1,398 @@
+// Inicio del administrador. Piezas comunes (.ns-pa-*) en styles/components/_panel-admin.scss;
+// «Requiere atención», los accesos y el estado de las cuentas, en ./componentes. Solo tokens --ns-*.
+//
+// Rejilla: indicadores (4 en fila desde 1280 px; 2 × 2 por debajo), accesos 3 × 1, «Requiere
+// atención» y estado de las cuentas a partes iguales, y últimas altas a lo ancho. En móvil, una
+// columna con lo pendiente antes que los accesos.
+@use 'abstracts/breakpoints' as bp;
+@use 'abstracts/mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-6);
+
+  @include bp.down(md) {
+    gap: var(--ns-space-4);
+  }
+}
+
+// ---- Héroe
+
+.ns-ia-heroe {
+  align-items: center;
+}
+
+.ns-ia-heroe__punto {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--ns-radius-full);
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.ns-ia-heroe__fecha {
+  color: var(--ns-text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.ns-ia-heroe__nombre {
+  background: linear-gradient(90deg, var(--ns-brand) 0%, var(--ns-leaf) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ns-pa-heroe__texto strong {
+  color: var(--ns-text);
+  font-weight: 700;
+}
+
+.ns-ia-heroe__lateral {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ns-space-3);
+
+  @include bp.down(md) {
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+.ns-ia-heroe__actualizado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ns-space-2);
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+
+  @include bp.down(md) {
+    justify-content: center;
+  }
+}
+
+.ns-ia-heroe__latido {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ns-brand) 60%, transparent);
+  animation: ns-ia-latido 2.4s var(--ns-ease-out) infinite;
+}
+
+@keyframes ns-ia-latido {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ns-brand) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--ns-brand) 0%, transparent);
+  }
+}
+
+.ns-ia-gira {
+  animation: ns-ia-giro 0.9s linear infinite;
+}
+
+@keyframes ns-ia-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---- Error global
+
+.ns-ia-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ns-space-3);
+  padding: var(--ns-space-12) var(--ns-space-6);
+  text-align: center;
+}
+
+.ns-ia-error__icono {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--ns-radius-full);
+}
+
+.ns-ia-error__titulo {
+  margin: 0;
+  font: 700 1.125rem/1.5rem var(--ns-font-display);
+}
+
+.ns-ia-error__texto {
+  margin: 0 0 var(--ns-space-2);
+  color: var(--ns-text-secondary);
+  font-family: var(--ns-font-body);
+}
+
+// ---- Rejilla
+
+.ns-ia-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'kpis kpis'
+    'acce acce'
+    'aten cuen'
+    'reci reci';
+  gap: var(--ns-space-5);
+
+  @include bp.down(xl) {
+    gap: var(--ns-space-4);
+  }
+
+  @include bp.down(md) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'kpis' 'aten' 'acce' 'reci' 'cuen';
+  }
+}
+
+.ns-ia-kpis {
+  grid-area: kpis;
+}
+.ns-ia-atencion {
+  grid-area: aten;
+}
+.ns-ia-accesos {
+  grid-area: acce;
+}
+.ns-ia-recientes {
+  grid-area: reci;
+}
+.ns-ia-cuentas {
+  grid-area: cuen;
+}
+
+// ---- Indicadores
+
+.ns-ia-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ns-space-5);
+
+  @include bp.down(xl) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ns-space-4);
+  }
+
+  @include bp.down(md) {
+    gap: var(--ns-space-3);
+  }
+}
+
+.ns-ia-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--ns-space-5);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--ns-duration-fast) var(--ns-ease-out),
+    transform var(--ns-duration-fast) var(--ns-ease-out),
+    box-shadow var(--ns-duration-fast) var(--ns-ease-out);
+
+  // Brillo verde en la esquina: superficie viva sin negro plano.
+  &::after {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -30%;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: var(--ns-radius-full);
+    background: radial-gradient(circle, color-mix(in srgb, var(--ns-brand) 10%, transparent) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  &:is(a):hover {
+    border-color: var(--ns-brand-border);
+    box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--ns-brand) 45%, transparent);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include bp.down(md) {
+    gap: var(--ns-space-1);
+    padding: var(--ns-space-4);
+  }
+}
+
+.ns-ia-kpi__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-width: 0;
+  margin-bottom: var(--ns-space-2);
+
+  @include bp.down(md) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ns-space-2);
+  }
+}
+
+.ns-ia-kpi__etiqueta {
+  color: var(--ns-text-secondary);
+  font: 600 0.875rem/1.25rem var(--ns-font-body);
+}
+
+.ns-ia-kpi__valor {
+  font: 800 2.25rem/2.5rem var(--ns-font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+
+  @include bp.down(md) {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+  }
+}
+
+.ns-ia-kpi__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+
+  .ns-pa-barra {
+    flex-basis: 100%;
+    margin-bottom: 2px;
+  }
+}
+
+.ns-ia-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 var(--ns-space-2);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ns-ia-delta--neutro {
+  background: var(--ns-surface-tile);
+  color: var(--ns-text-secondary);
+}
+
+.ns-ia-delta--aviso {
+  background: var(--ns-warning-bg);
+  color: var(--ns-warning);
+}
+
+.ns-ia-ok {
+  color: var(--ns-brand);
+}
+
+// ---- Últimas altas
+
+.ns-ia-altas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ns-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ns-ia-alta {
+  display: flex;
+  align-items: center;
+  gap: var(--ns-space-3);
+  min-height: 64px;
+  padding: var(--ns-space-2) var(--ns-space-3);
+  border-radius: var(--ns-radius-lg);
+  background: var(--ns-surface-tile);
+}
+
+.ns-ia-alta__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ns-brand-border);
+  border-radius: var(--ns-radius-full);
+  background: var(--ns-brand-bg);
+  color: var(--ns-brand);
+  font: 800 0.8125rem/1 var(--ns-font-display);
+}
+
+.ns-ia-alta__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ns-ia-alta__nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 600 0.9375rem/1.25rem var(--ns-font-body);
+
+  > span {
+    @include m.truncate;
+  }
+}
+
+.ns-ia-alta__admin {
+  flex-shrink: 0;
+  color: var(--ns-brand);
+}
+
+.ns-ia-alta__email {
+  @include m.truncate;
+  color: var(--ns-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.ns-ia-alta__meta {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.ns-ia-alta__fecha {
+  color: var(--ns-text-tertiary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@include m.reduced-motion {
+  .ns-ia-kpi {
+    transition: none;
+  }
+
+  .ns-ia-kpi:is(a):hover {
+    transform: none;
+  }
+
+  .ns-ia-heroe__latido,
+  .ns-ia-gira {
+    animation: none;
+  }
+}

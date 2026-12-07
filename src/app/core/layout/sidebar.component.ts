@@ -10,8 +10,8 @@ import type { GrupoNav } from './navegacion';
 /**
  * Barra lateral (DESIGN.md §5.7): superficie de marca, 248 px; colapsada a 72 px (tableta) solo con
  * iconos. Arriba el logotipo, en medio los grupos (Principal, Entrenamiento, Inteligencia y, a los
- * administradores, Administración) y abajo «Cerrar sesión». El menú del usuario (Perfil,
- * Configuración, Cerrar sesión) está en la cabecera.
+ * administradores, Administración) y abajo «Cerrar sesión», el único de escritorio. El menú del usuario (Perfil,
+ * Configuración) está en la cabecera.
  */
 @Component({
   selector: 'ns-sidebar',

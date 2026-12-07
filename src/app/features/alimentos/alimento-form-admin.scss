@@ -1,0 +1,203 @@
+// Formulario de alimento en modo administración (drawer «Editar alimento» de
+// /admin/catalogo/alimentos). Solo actúa con :host(.ns-af--admin): el formulario del usuario no
+// cambia. Rejilla simétrica: campos de 44 px, filas de 2, 3 o 4 columnas iguales, casillas-tarjeta
+// del mismo tamaño y la misma rejilla de alérgenos que la revisión. Solo tokens --ns-*.
+@use 'abstracts/rejilla-alergenos' as ra;
+@use 'abstracts/mixins' as m;
+
+:host(.ns-af--admin) {
+  /* ---------- Bloques ---------- */
+
+  .ns-af__bloque {
+    border-color: var(--ns-border-tinted);
+    background: var(--ns-surface-tinted);
+  }
+
+  /* ---------- Campos: todos de 44 px, mismo fondo y borde ---------- */
+
+  ::ng-deep .ns-input,
+  ::ng-deep .ns-select__nativo,
+  ::ng-deep .ns-quantity__input {
+    height: 44px;
+    border-color: var(--ns-border-input);
+    background-color: var(--ns-va-hueco, var(--ns-surface));
+  }
+
+  ::ng-deep .ns-segmented__grupo {
+    padding: 3px;
+    border: 1px solid var(--ns-border-input);
+    background: var(--ns-va-hueco, var(--ns-surface-muted));
+  }
+
+  ::ng-deep .ns-segmented__opcion {
+    height: 36px;
+  }
+
+  ::ng-deep .ns-segmented__opcion--activa {
+    border-color: var(--ns-brand-border);
+    background: var(--ns-brand-bg);
+    color: var(--ns-brand);
+    font-weight: 600;
+  }
+
+  // «Categoría · Preparación · Se mide en» en tres columnas iguales cuando caben.
+  @container ns-af (min-width: 720px) {
+    .ns-af__fila--2:has(> .ns-af__unidad) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ns-af__ancho {
+      grid-column: auto;
+    }
+  }
+
+  /* ---------- Macros: misma altura, colores de cada dato ---------- */
+
+  .ns-af__macro {
+    min-height: 116px;
+    padding: var(--ns-space-4);
+    background:
+      linear-gradient(180deg, var(--ns-af-dato-bg), transparent 75%), var(--ns-va-hueco, var(--ns-surface-tile));
+
+    &::before {
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: var(--ns-radius-lg) var(--ns-radius-lg) 0 0;
+    }
+
+    ::ng-deep .ns-quantity__input {
+      height: 48px;
+      background-color: rgba(4, 12, 8, 0.55);
+    }
+  }
+
+  .ns-af__macro-icono {
+    top: var(--ns-space-4);
+    right: var(--ns-space-4);
+    width: 28px;
+    height: 28px;
+  }
+
+  /* ---------- Alérgenos: rejilla simétrica de 14 ---------- */
+
+  .ns-af__panel-alergenos {
+    @include ra.rejilla-alergenos;
+  }
+
+  .ns-af__panel-alergenos--trazas {
+    @include ra.rejilla-alergenos-trazas;
+  }
+
+  .ns-af__pestana--trazas:not(.ns-af__pestana--activa) .ns-af__contador {
+    background: var(--ns-brand);
+  }
+
+  /* ---------- Casillas-tarjeta: mismo ancho y alto ---------- */
+
+  .ns-af__opciones {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ns-space-3);
+
+    @container ns-af (min-width: 560px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    // Una sola casilla (lactosa): a lo ancho.
+    &:has(> :only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .ns-af__opcion {
+    background: var(--ns-va-hueco, rgba(5, 13, 10, 0.5));
+
+    ::ng-deep .ns-checkbox__fila {
+      min-height: 72px;
+      padding: var(--ns-space-3) var(--ns-space-4);
+    }
+  }
+
+  // La lactosa marcada también en verde, como el resto de selecciones de la ventana.
+  .ns-af__opcion--aviso {
+    --ns-af-sel: var(--ns-brand);
+    --ns-af-sel-bg: var(--ns-brand-bg);
+
+    .ns-af__opcion-icono {
+      color: var(--ns-brand);
+    }
+  }
+
+  /* ---------- Porciones caseras ---------- */
+
+  .ns-af__porcion {
+    gap: var(--ns-space-3);
+    padding: var(--ns-space-3) var(--ns-space-4);
+    background: var(--ns-va-hueco, var(--ns-surface-tile));
+
+    @container ns-af (min-width: 560px) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+
+      > :nth-child(2) {
+        grid-row: auto;
+      }
+    }
+
+    ::ng-deep .ns-quantity {
+      display: flex;
+      width: 100%;
+    }
+
+    // − y + en casillas verdes de 44 px, a la altura del campo.
+    ::ng-deep .ns-quantity__boton {
+      border-color: var(--ns-brand-border);
+      background: var(--ns-brand-bg);
+      color: var(--ns-brand);
+
+      &:hover:not(:disabled) {
+        border-color: var(--ns-brand);
+        background: rgba(50, 213, 131, 0.18);
+      }
+    }
+  }
+
+  .ns-af__quitar {
+    border-radius: var(--ns-radius-md);
+  }
+
+  .ns-af__anadir {
+    width: 100%;
+    min-height: 52px;
+    background: rgba(50, 213, 131, 0.04);
+
+    svg {
+      box-sizing: content-box;
+      padding: 4px;
+      border-radius: 50%;
+      background: var(--ns-brand);
+      color: var(--ns-brand-surface);
+    }
+  }
+
+  /* ---------- Estado y verificación: 3 × 2 casillas iguales ---------- */
+
+  .ns-af__estado {
+    grid-auto-rows: 1fr;
+  }
+
+  .ns-af__dato {
+    justify-content: center;
+    min-height: 76px;
+    background: var(--ns-va-hueco, var(--ns-surface-tile));
+  }
+
+  .ns-af__dato--ok {
+    background: linear-gradient(180deg, var(--ns-brand-bg), transparent), var(--ns-va-hueco, var(--ns-surface-tile));
+  }
+}
+
+@include m.reduced-motion {
+  :host(.ns-af--admin) .ns-af__opcion {
+    transition: none;
+  }
+}

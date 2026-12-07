@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ShellComponent } from './shell.component';
 
 /**
- * Zona de administración (DESIGN.md §7.17): el mismo shell con la franja superior de 3 px ai-600
- * y el badge "Admin" en la topbar, para diferenciar el contexto. Va con adminGuard.
+ * Zona de administración (/admin/**, con adminGuard): el mismo shell con la navegación del
+ * administrador (franja verde, distintivo "Admin", Inicio · Usuarios · Catálogo · Asistente IA).
  */
 @Component({
   selector: 'ns-admin-layout',
